@@ -37,5 +37,6 @@
 * Applied the house comments rule across the codebase: scanned all `src/`, `tests/`, `tools/`, and root JS files and converted every run of 3 or more consecutive `//` comment lines into a multi-line block comment; the scan now reports no remaining runs longer than 2 lines.
 * Added CI guardrail: GitHub Actions workflow (`.github/workflows/ci.yml`) running `npm test` and `npm run lint` on push/PR to `main`, plus husky pre-commit hook (`lint-staged`) running `eslint --max-warnings 0` on staged JS files (ticket #10).
 * Added a navigation pointer in `AGENTS.md` to `docs/adr/` (including `0004-jsonl-observability-decision-trace.md`) and CLI/debug entry points (`index.js`, `src/cli.js`, `tests/cli.test.js`), and consolidated the file-edit and comments/documentation rules into a single `## Editing & comments` section (#11).
+* Redesigned the launcher as a thin wrapper (ticket #15): `OllaSieve.cmd` and new `ollasieve.sh` only locate `node.exe`/`node` and exec `node index.js` with all args; serve/stop/restart/status lifecycle logic moved into `src/cli.js`, with `index.js` dispatching the positional subcommand and writing/removing `ollasieve.pid`.
 
 ## Released
