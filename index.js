@@ -25,7 +25,7 @@ const { PluginRegistry } = require('./src/plugin-registry');
 const { createSurfApp } = require('./src/surf-server');
 const { createClassApp } = require('./src/class-server');
 const { RealAdapter } = require('./src/adapter');
-const { parseArgs, printHelp, stop, restart, status } = require('./src/cli');
+const { parseArgs, printHelp, runCommand, writePidFile, removePidFile } = require('./src/cli');
 
 /**
  * Bootstraps and starts the OllaSieve service.
@@ -34,8 +34,8 @@ const { parseArgs, printHelp, stop, restart, status } = require('./src/cli');
  *   1. config  - load + validate configuration
  *   2. db      - open SQLite (WAL) so cap-ledger can persist usage
  *   3. adapter - create RealAdapter BEFORE apps reference it (bug fix:
- *               previously `adapter` was referenced before `const`
- *               declaration, causing Temporal Dead Zone error)
+ *                previously `adapter` was referenced before `const`
+ *                declaration, causing Temporal Dead Zone error)
  *   4. apps    - createSurfApp / createClassApp (each wires its own routes)
  *   5. plugins - registry.load() calls each plugin's init(app, config, ledger, adapter)
  *   6. listen  - bind HTTP servers to configured ports
@@ -43,13 +43,6 @@ const { parseArgs, printHelp, stop, restart, status } = require('./src/cli');
  * @returns {Promise<void>}
  */
 const path = require('path');
-
-function writePidFile() {
-  const pidfile = path.join(__dirname, 'ollasieve.pid');
-  const pid = process.pid;
-  require('fs').writeFileSync(pidfile, String(pid), 'utf8');
-  console.log(`OllaSieve: PID ${pid} written to ${pidfile}`);
-}
 
 async function main() {
   let args;
@@ -70,25 +63,13 @@ async function main() {
 
   const command = (args._ && args._[0]) || null;
 
-  // Lifecycle subcommands handled here (thin wrappers delegate to index.js).
-  if (command === 'stop') {
-    stop();
-    process.exit(0);
-  }
-  if (command === 'status') {
-    status();
-    process.exit(0);
-  }
-  if (command === 'restart') {
-    restart();
-    process.exit(0);
-  }
-  if (command === 'help') {
-    printHelp();
+  // Lifecycle subcommands delegated to cli.js; serve / default falls through.
+  if (command && command !== 'serve') {
+    runCommand(command);
     process.exit(0);
   }
 
-  // Write PID file for stop/restart support (only when serving)
+  // Write PID file for stop/restart support (only when serving).
   writePidFile();
 
   // When launched by npm's start script without the "--" separator, npm strips
@@ -175,7 +156,7 @@ async function main() {
     db.close();
     // Remove PID file on shutdown
     try {
-      require('fs').unlinkSync(path.join(__dirname, 'ollasieve.pid'));
+      removePidFile();
     } catch (_) {
       /* ignore */
     }

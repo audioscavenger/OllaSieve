@@ -19,7 +19,6 @@ const {
   readPid,
   parseListenerLines,
   status,
-  PORT_LABELS,
 } = require('../src/cli');
 
 describe('cli', () => {
@@ -92,7 +91,7 @@ describe('cli', () => {
 
 describe('cli dispatch surface', () => {
   test('commands exposes the lifecycle handlers', () => {
-    for (const name of ['serve', 'stop', 'restart', 'status', 'help']) {
+    for (const name of ['stop', 'restart', 'status', 'help']) {
       assert.equal(typeof commands[name], 'function');
     }
   });
@@ -100,19 +99,7 @@ describe('cli dispatch surface', () => {
   test('runCommand is exposed as a function', () => {
     assert.equal(typeof runCommand, 'function');
   });
-
-  test('parseArgs exposes the leading subcommand under aliases', () => {
-    const args = parseArgs(['status']);
-    assert.equal(args.command, 'status');
-    assert.equal(args.subcommand, 'status');
-    assert.equal(args.cmd, 'status');
-    // Aliases are non-enumerable so the legacy deep-equal shape is intact.
-    assert.ok(!Object.keys(args).includes('command'));
-  });
-
   test('runCommand dispatches known subcommands', () => {
-    // serve is a no-op marker (index.js performs the in-process startup).
-    assert.equal(runCommand('serve'), 0);
     // help prints and returns 0.
     const lines = [];
     const origLog = console.log;
@@ -182,12 +169,6 @@ describe('status reports active ports with PIDs', () => {
       parseListenerLines('', [11400, 11401, 9091]).map((r) => r.listening),
       [false, false, false],
     );
-  });
-
-  test('PORT_LABELS names all three checked ports', () => {
-    assert.equal(PORT_LABELS[11400], 'OllaSurf');
-    assert.equal(PORT_LABELS[11401], 'OllaClass');
-    assert.equal(PORT_LABELS[9091], 'Gateway');
   });
 
   test('status probes all three ports and only prints active ones', () => {

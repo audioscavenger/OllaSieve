@@ -51,20 +51,6 @@ Environment:
  */
 function parseArgs(argv = []) {
   const parsed = { help: false, debug: false, _: [] };
-  // Expose the leading subcommand under several aliases without adding an
-  // enumerable property (keeps the legacy deep-equal shape intact).
-  Object.defineProperty(parsed, 'command', {
-    enumerable: false,
-    get() { return this._[0] || null; },
-  });
-  Object.defineProperty(parsed, 'subcommand', {
-    enumerable: false,
-    get() { return this._[0] || null; },
-  });
-  Object.defineProperty(parsed, 'cmd', {
-    enumerable: false,
-    get() { return this._[0] || null; },
-  });
   for (const arg of argv) {
     if (arg === '--help' || arg === '-h') {
       parsed.help = true;
@@ -103,6 +89,25 @@ function getPidFilePath() {
 }
 
 /**
+ * Writes the current process PID to ollasieve.pid.
+ * @param {number} [pid] - PID to write (defaults to process.pid).
+ * @returns {string} The PID file path.
+ */
+function writePidFile(pid = process.pid) {
+  const pidfile = getPidFilePath();
+  fs.writeFileSync(pidfile, String(pid), 'utf8');
+  return pidfile;
+}
+
+/**
+ * Removes the PID file if it exists.
+ * @returns {void}
+ */
+function removePidFile() {
+  try { fs.unlinkSync(getPidFilePath()); } catch (_) { /* ignore */ }
+}
+
+/**
  * Reads the PID stored in ollasieve.pid, or null when absent/invalid.
  * @returns {number|null}
  */
@@ -131,16 +136,6 @@ function isProcessRunning(pid) {
   } catch (err) {
     return err && err.code === 'EPERM';
   }
-}
-
-/**
- * serve command: in-process startup is performed by index.js after dispatch.
- * Kept here so the lifecycle surface lives in src/cli.js.
- * @param {string[]} [args] - Extra args (e.g. --debug).
- * @returns {number} Exit code (0).
- */
-function serve(_args) {
-  return 0;
 }
 
 /**
@@ -173,12 +168,36 @@ function stop() {
 }
 
 /**
- * restart command: stop the running instance, then spawn a fresh one.
+ * Waits for a port to stop being listened on, up to a timeout.
+ * @param {number} port - Port to poll.
+ * @param {number} [timeoutMs=5000] - Max milliseconds to wait.
+ * @returns {boolean} true when the port is free, false on timeout.
+ */
+function waitPortFree(port, timeoutMs = 5000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (!isPortListening(port)) return true;
+    // Busy-wait with a short sleep to avoid spinning on CPU.
+    const until = Date.now() + 50;
+    while (Date.now() < until) { /* sleep */ }
+  }
+  return false;
+}
+
+/**
+ * restart command: stop the running instance, wait for ports to free,
+ * then spawn a fresh instance.
  * @returns {{restarted: boolean}}
  */
 function restart() {
   stop();
   const entry = path.join(__dirname, '..', 'index.js');
+  for (const { port } of resolvePorts(loadConfigSafe())) {
+    if (!waitPortFree(port)) {
+      console.log(`OllaSieve: port :${port} still in use`);
+      return { restarted: false };
+    }
+  }
   const child = spawn(process.execPath, [entry, 'serve'], {
     detached: true,
     stdio: 'ignore',
@@ -192,17 +211,44 @@ function restart() {
 /* ---- Port probing (status reports active ports with listener PIDs) ---- */
 
 /**
- * Human-readable names for the ports that `status` checks. The Gateway is
- * not implemented yet, but status checks it so a partial deployment that
- * adds it becomes visible (spec story #10, ticket #17).
- * @type {Object<number,string>}
+ * Plugin → (config key, label) mapping. Ports come from config.json's
+ * `server` block; never hardcode them here.
+ *
+ * @type {Array<{key:string,label:string}>}
  */
-const PORT_LABELS = {
-  11400: 'OllaSurf',
-  11401: 'OllaClass',
-  9091: 'Gateway',
-};
+const PORT_DEFS = [
+  { key: 'surfPort', label: 'OllaSurf' },
+  { key: 'classPort', label: 'OllaClass' },
+  { key: 'gatewayPort', label: 'Gateway' },
+];
 
+/**
+ * Resolves the list of ports that `status` must check from config.
+ * Uses config.server (surfPort, classPort, gatewayPort) and falls back to
+ * the DEFAULT_CONFIG ports when config fails to load.
+ * @returns {Array<{label:string,port:number}>}
+ */
+function resolvePorts(config) {
+  const fallbackPorts = { surfPort: 11400, classPort: 11401, gatewayPort: 9091 };
+  const cfg = config && config.server ? config.server : fallbackPorts;
+  return PORT_DEFS.map(({ key, label }) => ({
+    label,
+    port: Number(cfg[key]) || Number(fallbackPorts[key]),
+  }));
+}
+
+/**
+ * Lazy loads config (may fail in test environments without a config file).
+ * @returns {object|null}
+ */
+function loadConfigSafe() {
+  try {
+    const { loadConfig } = require('./config');
+    return loadConfig();
+  } catch (_) {
+    return null;
+  }
+}
 /**
  * Extracts the listener PID from one netstat/ss output row. Prefers an
  * explicit `pid=N` token (ss -ltnp); on `netstat -ano` (Windows) the PID is
@@ -303,13 +349,16 @@ function status() {
     console.log('OllaSieve: stopped');
   }
 
-  const ports = [11400, 11401, 9091];
+  const config = loadConfigSafe();
+  const portDefs = resolvePorts(config);
+  const ports = portDefs.map((d) => d.port);
+  const labels = Object.fromEntries(portDefs.map((d) => [d.port, d.label]));
   const results = probePorts(ports);
   const active = results.filter((row) => row.listening);
 
   // Report only active ports: the missing lines are the visibility.
   for (const row of active) {
-    const label = PORT_LABELS[row.port] || String(row.port);
+    const label = labels[row.port] || String(row.port);
     const suffix = row.pid ? ' (PID ' + row.pid + ')' : '';
     console.log('OllaSieve: ' + label + ' :' + row.port + ' running' + suffix);
   }
@@ -331,10 +380,8 @@ function status() {
  * @param {string[]} [args] - Remaining args.
  * @returns {any}
  */
-function runCommand(command, args) {
+function runCommand(command, _args) {
   switch (command) {
-  case 'serve':
-    return serve(args);
   case 'stop':
     return stop();
   case 'restart':
@@ -350,7 +397,6 @@ function runCommand(command, args) {
 }
 
 const commands = {
-  serve,
   stop,
   restart,
   status,
@@ -362,21 +408,19 @@ module.exports = {
   printHelp,
   HELP_TEXT,
   getPidFilePath,
-  getPidFile: getPidFilePath,
-  pidFile: getPidFilePath(),
+  writePidFile,
+  removePidFile,
   readPid,
   isProcessRunning,
-  PORT_LABELS,
+  loadConfigSafe,
+  resolvePorts,
   listenerPid,
   parseListenerLines,
   probePorts,
   isPortListening,
-  serve,
   stop,
   restart,
   status,
   runCommand,
-  dispatch: runCommand,
   commands,
-  COMMANDS: commands,
 };

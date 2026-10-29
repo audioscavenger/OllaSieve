@@ -34,6 +34,7 @@ const DEFAULT_CONFIG = {
     host: '127.0.0.1',
     surfPort: 11400,
     classPort: 11401,
+    gatewayPort: 9091,
   },
   storage: {
     dbPath: './data/ollasieve.db',
