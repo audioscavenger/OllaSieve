@@ -38,5 +38,6 @@
 * Added CI guardrail: GitHub Actions workflow (`.github/workflows/ci.yml`) running `npm test` and `npm run lint` on push/PR to `main`, plus husky pre-commit hook (`lint-staged`) running `eslint --max-warnings 0` on staged JS files (ticket #10).
 * Added a navigation pointer in `AGENTS.md` to `docs/adr/` (including `0004-jsonl-observability-decision-trace.md`) and CLI/debug entry points (`index.js`, `src/cli.js`, `tests/cli.test.js`), and consolidated the file-edit and comments/documentation rules into a single `## Editing & comments` section (#11).
 * Redesigned the launcher as a thin wrapper (ticket #15): `OllaSieve.cmd` and new `ollasieve.sh` only locate `node.exe`/`node` and exec `node index.js` with all args; serve/stop/restart/status lifecycle logic moved into `src/cli.js`, with `index.js` dispatching the positional subcommand and writing/removing `ollasieve.pid`.
+* Enhanced status to report active ports with PIDs (ticket #17): `status` now probes all three ports (OllaSurf :11400, OllaClass :11401, Gateway :9091) but prints a line only for each port that is actually listening, with the listener PID taken from `netstat -ano` (Windows) or `ss -ltnp` (Linux); a missing line means the port is down, so a partial deployment is visible. Guarded by new fixture-driven parser tests in `tests/cli.test.js`.
 
 ## Released

@@ -1,7 +1,8 @@
 // tests/cli.test.js - CLI arg parsing, dispatch surface, and help tests.
 //
-// Covers the parseArgs flag parsing and the lifecycle command surface
-// (serve/stop/restart/status/help) added for launcher subcommand dispatch.
+// Covers the parseArgs flag parsing, the lifecycle command surface
+// (serve/stop/restart/status/help) added for launcher subcommand dispatch,
+// and the status port probing / active-port reporting (ticket #17).
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
@@ -14,6 +15,9 @@ const {
   runCommand,
   getPidFilePath,
   readPid,
+  parseListenerLines,
+  status,
+  PORT_LABELS,
 } = require('../src/cli');
 
 describe('cli', () => {
@@ -134,5 +138,75 @@ describe('cli dispatch surface', () => {
   test('readPid returns null when the PID file is absent', () => {
     // No PID file should exist in a clean test run; readPid must not throw.
     assert.ok(readPid() === null || Number.isFinite(readPid()));
+  });
+});
+
+/* ---- status: report active ports with PIDs (ticket #17) ---- */
+
+describe('status reports active ports with PIDs', () => {
+  test('parseListenerLines reads Windows netstat -ano rows with PIDs', () => {
+    const out = [
+      'Active Connections',
+      '',
+      '  Proto  Local Address          Foreign Address        State       PID',
+      '  TCP    0.0.0.0:11400          0.0.0.0:0              LISTENING   2048',
+      '  TCP    127.0.0.1:11401        0.0.0.0:0              LISTENING   2048',
+      '  TCP    0.0.0.0:80             0.0.0.0:0              LISTENING   9091',
+      '  TCP    127.0.0.1:54321        127.0.0.1:11433        ESTABLISHED 3000',
+    ].join('\r\n');
+    assert.deepEqual(parseListenerLines(out, [11400, 11401, 9091]), [
+      { port: 11400, listening: true, pid: 2048 },
+      { port: 11401, listening: true, pid: 2048 },
+      // 9091 appears only as the PID column of the :80 row, not as a
+      // listening port, so it must stay down.
+      { port: 9091, listening: false, pid: null },
+    ]);
+  });
+
+  test('parseListenerLines reads ss -ltnp rows via pid=N', () => {
+    const out = [
+      'State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process',
+      'LISTEN 0      128    0.0.0.0:11400       0.0.0.0:*         ' +
+        'users:(("node",pid=1852,fd=19))',
+    ].join('\n');
+    assert.deepEqual(parseListenerLines(out, [11400, 9091]), [
+      { port: 11400, listening: true, pid: 1852 },
+      { port: 9091, listening: false, pid: null },
+    ]);
+  });
+
+  test('parseListenerLines reports all ports down on empty output', () => {
+    assert.deepEqual(
+      parseListenerLines('', [11400, 11401, 9091]).map((r) => r.listening),
+      [false, false, false],
+    );
+  });
+
+  test('PORT_LABELS names all three checked ports', () => {
+    assert.equal(PORT_LABELS[11400], 'OllaSurf');
+    assert.equal(PORT_LABELS[11401], 'OllaClass');
+    assert.equal(PORT_LABELS[9091], 'Gateway');
+  });
+
+  test('status probes all three ports and only prints active ones', () => {
+    const lines = [];
+    const origLog = console.log;
+    console.log = (line) => lines.push(line);
+    let result;
+    try {
+      result = status();
+    } finally {
+      console.log = origLog;
+    }
+    /*
+     * All three ports are always probed (ticket #17), but an output line
+     * with "running" must only appear for ports actually listening, so a
+     * partial deployment stays visible.
+     */
+    assert.deepEqual(result.ports.map((p) => p.port), [11400, 11401, 9091]);
+    for (const p of result.ports) {
+      const hit = lines.some((l) => l.includes(':' + p.port + ' running'));
+      assert.equal(hit, p.listening);
+    }
   });
 });
