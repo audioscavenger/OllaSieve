@@ -4,7 +4,7 @@ Issues and specs for this repo are hosted on Gitea and managed with the `tea` CL
 
 ## Conventions
 
-- **Create an issue:** `tea issues create --title "..." --description "..."`. Use `--description-file -` to read a multi-line body from stdin (heredoc). Create a label first if it is missing: `tea labels create --name "..." --color "..." --description "..."`. A label must exist in the repo before it can be applied to an issue (`tea issues edit --add-labels` silently ignores unknown labels).
+- **Create an issue:** `tea issues create --title "..." --description "..."`. Use `--description-file -` to read a multi-line body from stdin (heredoc). On Windows Git Bash, `/dev/stdin` is not a valid path: instead pass `--description-file <absolute-path-to-file>`. Create a label first if it is missing: `tea labels create --name "..." --color "..." --description "..."`. A label must exist in the repo before it can be applied to an issue (`tea issues edit --add-labels` silently ignores unknown labels).
 - **Read an issue:** `tea issues <number> --comments`. Machine-readable: `tea issues <number> --fields "index,title,state,author,labels,body" --output json`.
 - **List issues:** `tea issues list --state open --labels "..."` with `--fields` and `--output json` filters, plus `--author`, `--assignee`, `--keyword` as needed.
 - **Comment on an issue:** `tea comments <number> "..."` (or `tea comments add <number> --description "..."`).

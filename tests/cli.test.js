@@ -1,8 +1,10 @@
-// tests/cli.test.js - CLI arg parsing, dispatch surface, and help tests.
-//
-// Covers the parseArgs flag parsing, the lifecycle command surface
-// (serve/stop/restart/status/help) added for launcher subcommand dispatch,
-// and the status port probing / active-port reporting (ticket #17).
+/**
+ * tests/cli.test.js - CLI arg parsing, dispatch surface, and help tests.
+ *
+ * Covers the parseArgs flag parsing, the lifecycle command surface
+ * (serve/stop/restart/status/help) added for launcher subcommand dispatch,
+ * and the status port probing / active-port reporting (ticket #17).
+ */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');

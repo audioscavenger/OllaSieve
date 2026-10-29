@@ -8,7 +8,7 @@
  *
  * Flow:
  *   1. Receive { prompt, action } from OllaSurf (ollasurf/auto)
- *   2. Build Jev-style payload: { state: { prompt, action }, questions: { intent_category, is_clear } }
+ *   2. Build Jev-style payload: { model, state: { prompt, action }, questions: { intent_category: choice(...), is_clear: noul(...) } }
  *   3. POST to tev1Endpoint (default http://127.0.0.1:11433/v1/systemone)
  *   4. Parse tev1 response: category, confidence, is_clear, probabilities
  *   5. Apply confidence gating (threshold 0.6, is_clear 0.5): below -> fallbackCategory
@@ -75,7 +75,7 @@ function createClassApp(config, ledger, options = {}) {
       }
 
       // Build Jev-style prompt-wrapping payload for tev1
-      const payload = buildJevPayload(prompt, action);
+      const payload = buildJevPayload(prompt, action, config);
       if (debug) {
         log.debug('jev_payload', `jev payload sent to tev1: ${JSON.stringify(payload)}`, { requestId: req.id, prompt, action: action || 'implement' });
       }
@@ -158,15 +158,39 @@ function createClassApp(config, ledger, options = {}) {
 }
 
 /**
+ * Category criteria used to wrap tev1 choice questions.
+ * Each criterion maps a category to a human-readable description tev1 can match against.
+ */
+const CATEGORY_CRITERIA = {
+  trivial: 'Mechanical, factual, or formatting work only: rename symbols, fix typos, reformat, add comments, answer known-file questions, run one obvious command. NOT design, multi-file reasoning, or judgement calls.',
+  research: 'Explain existing code/behavior without changes: explain module function, find implementation locations, summarize changes. NOT requests that ask for edits or plans.',
+  implement: 'Ordinary engineering with clear shape: implement specified function/component, write/fix tests, localized bug fix with understood cause. NOT open-ended architecture, concurrency subtleties, unknown debugging.',
+  hard_reasoning: 'Debugging unknown causes, planning across modules, security/auth, concurrency, data migration, money logic. NOT work a mid-level engineer would finish without deep thinking.',
+};
+
+/**
  * Builds the Jev-style payload tev1 expects.
- * Structure: { state: { prompt, action }, questions: { intent_category: choice(...), is_clear: noul(...) } }
+ * Structure: { model, state: { prompt, action }, questions: { intent_category: choice(...), is_clear: noul(...) } }
+ * Matches the payload format proven against tev1's /v1/systemone endpoint:
+ *   model: <model name>
+ *   state: { prompt, action }
+ *   questions.intent_category: { type: 'choice', instructions: <str>, criteria: { <category>: <str> } }
+ *   questions.is_clear: { type: 'noul', instructions: <str> }
  *
  * @param {string} prompt - User text to classify.
  * @param {string} [action='implement'] - Action hint ('implement', 'research', etc.).
+ * @param {object} config - Full config (contains class.tev1Model).
  * @returns {object} Jev-compatible payload object.
  */
-function buildJevPayload(prompt, action) {
+function buildJevPayload(prompt, action, config) {
+  const categories = config.class.categories || ['trivial', 'research', 'implement', 'hard_reasoning'];
+  const criteria = {};
+  for (const cat of categories) {
+    criteria[cat] = CATEGORY_CRITERIA[cat] || `Category: ${cat}.`;
+  }
+
   return {
+    model: config.class.tev1Model,
     state: {
       prompt,
       action: action || 'implement',
@@ -174,12 +198,12 @@ function buildJevPayload(prompt, action) {
     questions: {
       intent_category: {
         type: 'choice',
-        options: ['trivial', 'research', 'implement', 'hard_reasoning'],
-        prompt: `Classify this request into one of: trivial, research, implement, hard_reasoning. Context: ${prompt}`,
+        instructions: 'Which category best describes this prompt?',
+        criteria,
       },
       is_clear: {
         type: 'noul',
-        prompt: `Is this request clear enough to process? Context: ${prompt}`,
+        instructions: 'Is this prompt type and category choice unambiguous enough to route confidently?',
       },
     },
   };

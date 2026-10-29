@@ -1,10 +1,12 @@
-// src/cli.js - Command-line argument parsing, help text, and lifecycle commands
-// for OllaSieve.
-//
-// This module is the single home for all launcher lifecycle logic (serve, stop,
-// restart, status). The OllaSieve.cmd / ollasieve.sh wrappers are intentionally
-// thin: they only locate node.exe/node and exec `node index.js` with all args.
-// index.js dispatches the positional subcommand to the helpers exported here.
+/**
+ * src/cli.js - Command-line argument parsing, help text, and lifecycle commands
+ * for OllaSieve.
+ *
+ * This module is the single home for all launcher lifecycle logic (serve, stop,
+ * restart, status). The OllaSieve.cmd / ollasieve.sh wrappers are intentionally
+ * thin: they only locate node.exe/node and exec `node index.js` with all args.
+ * index.js dispatches the positional subcommand to the helpers exported here.
+ */
 
 const fs = require('fs');
 const path = require('path');

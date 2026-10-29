@@ -1,0 +1,23 @@
+{
+  "model": "tev1:0.8b",
+  "state": {
+    "prompt": "User asked me to fix a typo in README.md",
+    "action": "fix formatting"
+  },
+  "questions": {
+    "intent_category": {
+      "type": "choice",
+      "instructions": "Which category best describes this prompt?",
+      "criteria": {
+        "trivial": "Mechanical, factual, or formatting work only: rename symbols, fix typos, reformat, add comments, answer known-file questions, run one obvious command. NOT design, multi-file reasoning, or judgement calls.",
+        "research": "Explain existing code/behavior without changes: explain module function, find implementation locations, summarize changes. NOT requests that ask for edits or plans.",
+        "implement": "Ordinary engineering with clear shape: implement specified function/component, write/fix tests, localized bug fix with understood cause. NOT open-ended architecture, concurrency subtleties, unknown debugging.",
+        "hard_reasoning": "Debugging unknown causes, planning across modules, security/auth, concurrency, data migration, money logic. NOT work a mid-level engineer would finish without deep thinking."
+      }
+    },
+    "is_clear": {
+      "type": "noul",
+      "instructions": "Is this prompt type and category choice unambiguous enough to route confidently?"
+    }
+  }
+}
