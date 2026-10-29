@@ -25,8 +25,7 @@ const { PluginRegistry } = require('./src/plugin-registry');
 const { createSurfApp } = require('./src/surf-server');
 const { createClassApp } = require('./src/class-server');
 const { RealAdapter } = require('./src/adapter');
-const { parseArgs, printHelp } = require('./src/cli');
-const path = require('path');
+const { parseArgs, printHelp, stop, restart, status } = require('./src/cli');
 
 /**
  * Bootstraps and starts the OllaSieve service.
@@ -43,6 +42,15 @@ const path = require('path');
  *
  * @returns {Promise<void>}
  */
+const path = require('path');
+
+function writePidFile() {
+  const pidfile = path.join(__dirname, 'ollasieve.pid');
+  const pid = process.pid;
+  require('fs').writeFileSync(pidfile, String(pid), 'utf8');
+  console.log(`OllaSieve: PID ${pid} written to ${pidfile}`);
+}
+
 async function main() {
   let args;
   try {
@@ -59,6 +67,29 @@ async function main() {
     process.exit(0);
   }
   const debug = args.debug;
+
+  const command = (args._ && args._[0]) || null;
+
+  // Lifecycle subcommands handled here (thin wrappers delegate to index.js).
+  if (command === 'stop') {
+    stop();
+    process.exit(0);
+  }
+  if (command === 'status') {
+    status();
+    process.exit(0);
+  }
+  if (command === 'restart') {
+    restart();
+    process.exit(0);
+  }
+  if (command === 'help') {
+    printHelp();
+    process.exit(0);
+  }
+
+  // Write PID file for stop/restart support (only when serving)
+  writePidFile();
 
   // When launched by npm's start script without the "--" separator, npm strips
   // unknown flags (including --debug). Warn once so the user knows tracing is off.
@@ -142,6 +173,12 @@ async function main() {
     console.log('\nShutting down...');
     servers.forEach((s) => s.close());
     db.close();
+    // Remove PID file on shutdown
+    try {
+      require('fs').unlinkSync(path.join(__dirname, 'ollasieve.pid'));
+    } catch (_) {
+      /* ignore */
+    }
     process.exit(0);
   };
   process.on('SIGINT', shutdown);
