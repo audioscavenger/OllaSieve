@@ -10,7 +10,8 @@
     "test": "node --test \"tests/*.test.js\"",
     "test:unit": "node --test \"tests/*.test.js\"",
     "test:integration": "node --test \"tests/integration/*.test.js\"",
-    "lint": "eslint src/**/*.js tests/**/*.js"
+    "lint": "eslint src/**/*.js tests/**/*.js",
+    "prepare": "husky"
   },
   "keywords": [
     "agent",
@@ -36,5 +37,8 @@
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true
+  },
+  "lint-staged": {
+    "*.js": "eslint"
   }
 }
