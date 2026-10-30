@@ -46,7 +46,7 @@ One SQLite database per entity, no foreign keys anywhere. `db.js` exposes one op
 - `data/settings.db` — gateway settings, autostart, gates, snapshots.
 - `data/accounts.db` — provider accounts and credential metadata (pointer only; never the secret).
 - `data/usage.db` — usage events, provider state, daily summaries. Replaceable.
-- `data/catalog.db` — pulled provider/model catalog (digest-cached) plus the curated cap catalog.
+- `data/catalog.db` — pulled provider/model catalog (digest-cached), imported at pull time from the hand-curated source files in `catalog/` (e.g. `catalog/provider-caps.json`).
 
 No `FOREIGN KEY` declarations. Referential integrity is the application's job, enforced by writing denormalised provider ids and labels onto every row so a row reads without a join. Each DB carries a schema version integer; openers migrate on start.
 
