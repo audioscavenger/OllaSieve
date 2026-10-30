@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-10-30",
+  "units": ["requests", "tokens", "dollars", "premium_requests"],
+  "windows": ["minute", "day", "week", "month"],
+  "wildcardModel": "*",
+  "notes": [
+    "Caps are [unit, window, limit] triples. A null limit means the provider reports no ceiling for that dimension.",
+    "The wildcard model '*' means the cap applies to every model of that provider, or to the provider's free-model class where noted.",
+    "cupturedAt on an entry is the date the ceiling was observed, not the date the provider changed it.",
+    "Provider labels such as RPM, TPM and RPD map to (requests, minute), (tokens, minute) and (requests, day).",
+    "This file is a seed. Per-account overrides live in the OllaSieve settings store and win over these values."
+  ],
+  "providers": {
+    "openrouter": {
+      "label": "OpenRouter",
+      "verdict": "probeable",
+      "probe": {
+        "endpoint": "https://openrouter.ai/api/v1/key",
+        "method": "GET",
+        "auth": "api-key",
+        "fields": {
+          "creditsDaily": "data.usage_daily",
+          "creditsWeekly": "data.usage_weekly",
+          "creditsMonthly": "data.usage_monthly",
+          "freeRequestsUsed": "data.free_model_daily_requests.used",
+          "freeRequestsLimit": "data.free_model_daily_requests.limit",
+          "freeRequestsRemaining": "data.free_model_daily_requests.remaining",
+          "budgets": "data.budgets",
+          "effectiveBudget": "data.effective_budget"
+        },
+        "notes": "Successful responses carry no rate-limit headers. A 429 carries X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset."
+      },
+      "tiers": {
+        "free": {
+          "capturedAt": "2026-10-30",
+          "evidence": "https://openrouter.ai/docs/api-reference/limits",
+          "condition": "less than 10 credits purchased all time",
+          "models": {
+            "*": {
+              "freeModels": true,
+              "caps": [
+                ["requests", "minute", 20],
+                ["requests", "day", 50]
+              ]
+            }
+          }
+        },
+        "free-plus": {
+          "capturedAt": "2026-10-30",
+          "evidence": "https://openrouter.ai/docs/api-reference/limits",
+          "condition": "at least 10 credits purchased all time",
+          "models": {
+            "*": {
+              "freeModels": true,
+              "caps": [
+                ["requests", "minute", 20],
+                ["requests", "day", 1000]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "vercel": {
+      "label": "Vercel AI Gateway",
+      "verdict": "probeable",
+      "probe": {
+        "endpoint": "https://ai-gateway.vercel.sh/v1/credits",
+        "method": "GET",
+        "auth": "api-key",
+        "fields": {
+          "balance": "balance",
+          "totalUsed": "total_used"
+        },
+        "notes": "Dollar balance only. The per-model report endpoint requires Pro or Enterprise, so a Hobby account cannot read spend by model."
+      },
+      "tiers": {
+        "hobby": {
+          "capturedAt": "2026-10-30",
+          "evidence": "docs/research/providers-free/Vercel Budgets Spend.html",
+          "models": {}
+        }
+      }
+    },
+    "ollama-cloud": {
+      "label": "Ollama Cloud",
+      "verdict": "probeable",
+      "probe": {
+        "endpoint": "https://ollama.com/api/balance",
+        "method": "GET",
+        "auth": "api-key",
+        "fields": {
+          "includedBalanceUsd": "included.balance_usd",
+          "includedAllowanceUsd": "included.allowance_usd",
+          "includedPeriod": "included.period",
+          "purchasedBalanceUsd": "purchased.balance_usd",
+          "legacySessionPercentRemaining": "included.session.remaining_percent",
+          "legacyWeeklyPercentRemaining": "included.weekly.remaining_percent"
+        },
+        "secondary": {
+          "endpoint": "https://ollama.com/api/usage?range=24h|7d|30d",
+          "fields": ["totals", "buckets", "groups"]
+        },
+        "notes": "Both endpoints allow 10 requests per minute per user, shared across keys; 429 carries Retry-After. Handle both credit-plan and legacy shapes."
+      },
+      "tiers": {
+        "default": {
+          "capturedAt": "2026-10-30",
+          "evidence": "https://docs.ollama.com/api/balance",
+          "models": {}
+        }
+      }
+    },
+    "opencode": {
+      "label": "OpenCode",
+      "verdict": "partially-probeable",
+      "probe": {
+        "endpoint": "https://opencode.ai/zen/go/v1/usage",
+        "method": "GET",
+        "auth": "api-key",
+        "fields": {
+          "rolling": "usage.rolling",
+          "weekly": "usage.weekly",
+          "monthly": "usage.monthly"
+        },
+        "notes": "Go subscription workspaces only; answers 401 when no Go plan exists, which must be distinguished from a bad key. Zen prepaid balance is console-only."
+      },
+      "tiers": {
+        "free": {
+          "capturedAt": "2026-10-30",
+          "evidence": "docs/research/providers-free/opencode Models.html",
+          "condition": "free model variants priced at 0.00 per 1M tokens",
+          "models": {
+            "beam-free": { "caps": [] },
+            "flint-40b-free": { "caps": [] }
+          }
+        }
+      }
+    },
+    "openai": {
+      "label": "OpenAI",
+      "verdict": "probeable",
+      "probe": {
+        "endpoint": "https://api.openai.com/v1/organization/costs",
+        "method": "GET",
+        "auth": "admin-key",
+        "fields": {
+          "costBuckets": "data[].results[].amount",
+          "tokens": "data[].results[].input_tokens",
+          "requests": "data[].results[].num_model_requests"
+        },
+        "secondary": {
+          "endpoint": "https://api.openai.com/v1/organization/usage/completions",
+          "params": "bucket_width=1d, group_by=model"
+        },
+        "notes": "Admin key required, not the inference key. Paid usage only; no free tier."
+      },
+      "tiers": {
+        "paid": {
+          "capturedAt": "2026-10-30",
+          "evidence": "https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs",
+          "models": {}
+        }
+      }
+    },
+    "google": {
+      "label": "Google Gemini",
+      "verdict": "console-only",
+      "probe": null,
+      "notes": "No documented usage API. Limits are per project, reset RPD at midnight Pacific. Console shows used against limit per model.",
+      "tiers": {
+        "free": {
+          "capturedAt": "2026-10-29",
+          "evidence": "docs/research/providers-free/Gemini API Rate Limit compare free tier (tier 1).html",
+          "models": {
+            "gemini-3.8-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
+            "gemini-3.6-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
+            "gemini-3-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
+            "gemini-3.5-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", 150000]] },
+            "gemini-3.1-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", 150000]] },
+            "gemini-2.5-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 1000000], ["requests", "day", 10000]] },
+            "gemini-2.5-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", null]] },
+            "gemini-2.5-pro": { "caps": [["requests", "minute", 150], ["tokens", "minute", 2000000], ["requests", "day", 1000]] },
+            "gemini-3.1-pro": { "caps": [["requests", "minute", 25], ["tokens", "minute", 2000000], ["requests", "day", 250]] },
+            "gemini-2-flash": { "caps": [["requests", "minute", 2000], ["tokens", "minute", 4000000], ["requests", "day", null]] },
+            "gemini-2-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", null]] },
+            "gemini-4-argon": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", null]] },
+            "gemini-2.5-flash-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
+            "gemini-2.5-pro-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 50]] },
+            "gemini-3.1-flash-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
+            "gemini-3.8-flash-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
+            "gemini-3.5-transcribe": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
+            "gemini-3.1-flash-image": { "caps": [["requests", "minute", 100], ["tokens", "minute", 200000], ["requests", "day", 1000]] },
+            "gemini-3.1-flash-lite-image": { "caps": [["requests", "minute", 150], ["tokens", "minute", 100000], ["requests", "day", 1000]] },
+            "gemini-3-pro-image": { "caps": [["requests", "minute", 20], ["tokens", "minute", 100000], ["requests", "day", 250]] },
+            "gemini-2.5-flash-image": { "caps": [["requests", "minute", 500], ["tokens", "minute", 500000], ["requests", "day", 2000]] },
+            "antigravity": { "caps": [["requests", "minute", 30], ["tokens", "minute", 200000], ["requests", "day", 1000]] },
+            "deep-research-pro-preview": { "caps": [["requests", "minute", 1], ["tokens", "minute", 500000], ["requests", "day", 1440]] },
+            "computer-use-preview": { "caps": [["requests", "minute", 150], ["tokens", "minute", 2000000], ["requests", "day", 10000]] }
+          }
+        }
+      },
+      "notesTiers": "Tier 2 and Tier 3 captures exist in docs/research/providers-free/ but are not transcribed here; the ceiling differs per tier and must be selected by account tier at display time."
+    },
+    "groq": {
+      "label": "Groq",
+      "verdict": "unsupported",
+      "probe": null,
+      "notes": "Free models did not work through OpenChamber at all (incompatibility, not a ceiling). Ceilings kept for a later revisit. Responses do carry x-ratelimit-* headers.",
+      "tiers": {
+        "free": {
+          "capturedAt": "2026-10-29",
+          "evidence": "docs/research/providers-free/Groq Limits Free (OC fails).html",
+          "models": {
+            "allam-2-7b": { "caps": [["requests", "minute", 30], ["requests", "day", 7000], ["tokens", "minute", 6000], ["tokens", "day", 500000]] },
+            "meta-llama/llama-prompt-guard-2-22m": { "caps": [["requests", "minute", 30], ["requests", "day", 14400], ["tokens", "minute", 15000], ["tokens", "day", 500000]] },
+            "meta-llama/llama-prompt-guard-2-86m": { "caps": [["requests", "minute", 30], ["requests", "day", 14400], ["tokens", "minute", 15000], ["tokens", "day", 500000]] },
+            "openai/gpt-oss-120b": { "caps": [["requests", "minute", 30], ["requests", "day", 1000], ["tokens", "minute", 8000], ["tokens", "day", 200000]] },
+            "openai/gpt-oss-20b": { "caps": [["requests", "minute", 30], ["requests", "day", 1000], ["tokens", "minute", 8000], ["tokens", "day", 200000]] },
+            "openai/gpt-oss-safeguard-20b": { "caps": [["requests", "minute", 3], ["requests", "day", 1000], ["tokens", "minute", 2000], ["tokens", "day", 200000]] },
+            "qwen/qwen3.8-27b": { "caps": [["requests", "minute", 30], ["requests", "day", 1000], ["tokens", "minute", 8000], ["tokens", "day", 200000]] }
+          }
+        }
+      }
+    },
+    "ollama": {
+      "label": "Ollama (local)",
+      "verdict": "local-only",
+      "probe": null,
+      "notes": "No caps and no usage API. Token counts come from the response body. Never render a percentage.",
+      "tiers": {
+        "local": {
+          "capturedAt": "2026-10-30",
+          "evidence": "src/adapter-real.js parseUsage",
+          "models": {}
+        }
+      }
+    }
+  }
+}

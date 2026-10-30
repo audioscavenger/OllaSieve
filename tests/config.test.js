@@ -57,17 +57,6 @@ describe('config', () => {
     assert.ok(errors.some((e) => e.includes('storage.dbPath must be a non-empty string')));
   });
 
-  test('rejects malformed surf tiers', () => {
-    const errors = validate({ version: 1, surf: { tiers: [{ providers: 'nope' }] } });
-    assert.ok(errors.some((e) => e.includes('surf.tiers[0].providers must be an array')));
-  });
-
-  test('rejects provider entries missing id or base_url', () => {
-    const errors = validate({ version: 1, surf: { tiers: [{ providers: [{ id: '', base_url: '' }] }] } });
-    assert.ok(errors.some((e) => e.includes('surf.tiers[0].providers[0].id must be a non-empty string')));
-    assert.ok(errors.some((e) => e.includes('surf.tiers[0].providers[0].base_url must be a non-empty string')));
-  });
-
   test('loadConfig fails fast on invalid config file', () => {
     const cfgPath = path.join(tmpDir, 'invalid.json');
     fs.writeFileSync(cfgPath, JSON.stringify({ version: 1, server: { surfPort: 70000 } }));

@@ -1,51 +1,58 @@
-// tests/db.test.js - SQLite setup tests.
+// tests/db.test.js - SQLite per-entity storage tests.
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { openDatabase, closeDatabase } = require('../src/db');
+const { openEntity, closeDatabase, ENTITY_SCHEMAS } = require('../src/db');
 
 describe('db', () => {
   let tmpDir;
-  let db;
 
   before(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ollasieve-db-'));
-    db = openDatabase(path.join(tmpDir, 'test.db'));
   });
 
   after(() => {
-    closeDatabase(db);
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  test('enables WAL mode', () => {
-    const mode = db.pragma('journal_mode', { simple: true });
-    assert.equal(mode, 'wal');
+  test('exposes one opener schema per entity', () => {
+    assert.deepEqual(
+      Object.keys(ENTITY_SCHEMAS).sort(),
+      ['accounts', 'catalog', 'settings', 'usage'],
+    );
   });
 
-  test('creates all schema tables', () => {
-    const tables = db.prepare(
-      'SELECT name FROM sqlite_master WHERE type=\'table\' ORDER BY name'
-    ).all().map((r) => r.name);
-    assert.ok(tables.includes('providers'));
-    assert.ok(tables.includes('caps'));
-    assert.ok(tables.includes('usage_events'));
-    assert.ok(tables.includes('provider_state'));
-    assert.ok(tables.includes('daily_summary'));
+  test('opens each entity in WAL mode and creates its meta row', () => {
+    for (const entity of ['settings', 'accounts', 'usage', 'catalog']) {
+      const db = openEntity(entity, path.join(tmpDir, `${entity}.db`));
+      assert.equal(db.pragma('journal_mode', { simple: true }), 'wal');
+      const row = db.prepare('SELECT version FROM meta WHERE entity = ?').get(entity);
+      assert.ok(row, `${entity} has a meta version row`);
+      assert.equal(row.version, 1);
+      closeDatabase(db);
+    }
+  });
+
+  test('declares no foreign keys (plan constraint)', () => {
+    const db = openEntity('usage', path.join(tmpDir, 'usage2.db'));
+    const fkTables = db.prepare(
+      'SELECT name FROM sqlite_master WHERE type=\'table\' AND sql LIKE \'%FOREIGN KEY%\'',
+    ).all();
+    assert.equal(fkTables.length, 0);
+    closeDatabase(db);
   });
 
   test('creates parent directory if missing', () => {
-    const nested = path.join(tmpDir, 'nested', 'deep', 'test.db');
-    const db2 = openDatabase(nested);
+    const nested = path.join(tmpDir, 'nested', 'deep', 'settings.db');
+    const db = openEntity('settings', nested);
     assert.ok(fs.existsSync(nested));
-    closeDatabase(db2);
+    closeDatabase(db);
   });
 
-  test('foreign keys are enabled', () => {
-    const fk = db.pragma('foreign_keys', { simple: true });
-    assert.equal(fk, 1);
+  test('rejects an unknown entity', () => {
+    assert.throws(() => openEntity('nope', path.join(tmpDir, 'nope.db')));
   });
 });

@@ -16,8 +16,7 @@
  *
  * Dependency graph:
  *   src/request-log.js -> createLogger() -> sink (default file, injectable)
- *   src/proxy-router.js -> executeWithSwitching() -> logger from deps
- *   src/surf-server.js -> createLogger() -> sink (from app options)
+ *   OllaClass / OllaSurf -> createLogger() -> sink (from app options)
  *   src/class-server.js -> createLogger() -> sink (from app options)
  */
 

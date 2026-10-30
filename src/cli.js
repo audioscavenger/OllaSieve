@@ -30,7 +30,7 @@ Commands:
 
 Options:
   --debug, -d    Enable deep debug logging. Traces requests received by the
-                   plugins (the prompt) and the replies (wrapped OllaClass
+                   servers (the prompt) and the replies (wrapped OllaClass
                    responses, tev1 payloads and replies).
   --help, -h     Show this help and exit.
 
@@ -211,7 +211,7 @@ function restart() {
 /* ---- Port probing (status reports active ports with listener PIDs) ---- */
 
 /**
- * Plugin → (config key, label) mapping. Ports come from config.json's
+ * Server -> (config key, label) mapping. Ports come from config.json's
  * `server` block; never hardcode them here.
  *
  * @type {Array<{key:string,label:string}>}

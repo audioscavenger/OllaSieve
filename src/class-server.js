@@ -64,11 +64,11 @@ const { createRequestLogger } = require('./request-log');
  * Creates the OllaClass Express application.
  *
  * @param {object} config - Full config (server.classPort, class.* settings).
- * @param {Database} ledger - SQLite instance (passed to plugin init).
+ * @param {ProviderAdapter} adapter - Transport to tev1 (RealAdapter / MockAdapter).
  * @param {object} [options] - Optional flags; { debug: boolean, sink: Function } enables deep debug tracing and event injection.
  * @returns {express.Application} Configured Express app.
  */
-function createClassApp(config, ledger, options = {}) {
+function createClassApp(config, adapter, options = {}) {
   const app = express();
   const opts = options || {};
   const debug = Boolean(opts.debug);
@@ -106,14 +106,11 @@ function createClassApp(config, ledger, options = {}) {
         return res.status(400).json({ error: 'Missing prompt in request body', rawBody: body });
       }
 
-      const ollaclass = app.locals.ollaclass;
-      const adapter = ollaclass ? ollaclass.adapter : null;
       const tev1Endpoint = config.class.tev1Endpoint || 'http://127.0.0.1:11433/v1/systemone';
 
-      // If no adapter (no RealAdapter/MockAdapter injected) or OllaClass plugin not
-      // loaded yet, this endpoint is effectively unimplemented -> 501.
-      if (!ollaclass || !adapter) {
-        return res.status(501).json({ error: 'Classifier not yet implemented (ticket #06)' });
+      // If no adapter was injected, the classifier transport is unavailable -> 501.
+      if (!adapter) {
+        return res.status(501).json({ error: 'Classifier transport unavailable' });
       }
 
       /*

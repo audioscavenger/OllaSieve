@@ -9,7 +9,7 @@
  *   - After configured responses exhausted, returns a default 200 empty response
  *   - Tracks callCount for assertion in tests
  *
- * Does NOT enforce rate limits, caps, or retries - those are proxy-router's job.
+ * Does NOT enforce rate limits, caps, or retries - those belong to the caller.
  */
 
 const { ProviderAdapter } = require('./adapter-base');

@@ -6,7 +6,7 @@
  *   MockAdapter     - deterministic test double
  *   RealAdapter     - production fetch() implementation
  *
- * Consumers (surf-server, class-server, tests) import from here:
+ * Consumers (class-server, tests) import from here:
  *
  *   const { ProviderAdapter, MockAdapter, RealAdapter } = require('./src/adapter');
  */

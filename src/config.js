@@ -8,9 +8,12 @@
  *
  * Dependency graph:
  *   index.js -> loadConfig()  -> deepMerge(DEFAULT_CONFIG, raw)
- *   index.js -> resolveEnv()  -> process.env lookup for API keys
- *   config.surf.tiers[].providers[].apiKeyEnv -> _resolvedApiKey
  *
+ * This is the rebuild entry (see docs/adr/0001-gateway-rebuild.md). The
+ * OllaSurf tiers, task pools, gateway settings and per-entity storage are
+ * added back against docs/project/gateway-page.md as those pieces land; for
+ * now the config carries the server ports, the classifier block and storage,
+ * which is all the kept OllaClass lineage needs.
  */
 
 const fs = require('fs');
@@ -19,12 +22,12 @@ const path = require('path');
 /**
  * Default configuration. A user's ollasieve.config.json is deep-merged into
  * this (user values win). Fields:
- * - server: host + ports (surf=11400, class=11401)
+ * - server: host + ports (surf=11400, class=11401, gateway=9091)
  * - storage: dbPath, retentionDays, purgeOptions
- * - plugins: array of { name, enabled } loaded by PluginRegistry
- * - surf: switchThreshold, reactive settings, tiers (provider list)
  * - class: tev1Endpoint, categories, confidenceThreshold
- * - dashboard: path, requestLogSize
+ *
+ * OllaSurf pools, ranked models and gateway settings are planned (see
+ * docs/project/gateway-page.md) and not validated here yet.
  *
  * @constant {object}
  */
@@ -41,20 +44,6 @@ const DEFAULT_CONFIG = {
     retentionDays: null,
     purgeOptions: [7, 30, 90, 365],
   },
-  plugins: [
-    { name: 'ollasurf', enabled: true },
-    { name: 'ollaclass', enabled: true },
-  ],
-  surf: {
-    enabled: true,
-    switchThreshold: 0.97,
-    reactiveRecovery: true,
-    reactiveRetries: 1,
-    reactiveCooldownMs: 3000,
-    modelMatching: 'family',
-    pollingIntervalMs: 300000,
-    tiers: [],
-  },
   class: {
     enabled: true,
     tev1Endpoint: 'http://127.0.0.1:11433/v1/systemone',
@@ -63,11 +52,6 @@ const DEFAULT_CONFIG = {
     confidenceThreshold: 0.6,
     fallbackCategory: 'implement',
     promptWrapping: 'jev-style',
-  },
-  dashboard: {
-    enabled: true,
-    path: '/dashboard',
-    requestLogSize: 50,
   },
 };
 
@@ -87,50 +71,9 @@ function validatePort(port, fieldName) {
 }
 
 /**
- * Validates the provider tiers configuration shape: surf.tiers must be an
- * array of tier objects, each with a providers array of provider entries
- * carrying a non-empty id and base_url.
- *
- * @param {object} config - Config object to validate.
- * @param {string[]} errors - Accumulator array of validation error messages.
- * @returns {void}
- */
-function validateTiers(config, errors) {
-  if (!config.surf) return;
-  if (!Array.isArray(config.surf.tiers)) {
-    errors.push('surf.tiers must be an array');
-    return;
-  }
-  config.surf.tiers.forEach((tier, tierIndex) => {
-    const tierLabel = `surf.tiers[${tierIndex}]`;
-    if (!tier || typeof tier !== 'object') {
-      errors.push(`${tierLabel} must be an object`);
-      return;
-    }
-    if (!Array.isArray(tier.providers)) {
-      errors.push(`${tierLabel}.providers must be an array`);
-      return;
-    }
-    tier.providers.forEach((provider, providerIndex) => {
-      const providerLabel = `${tierLabel}.providers[${providerIndex}]`;
-      if (!provider || typeof provider !== 'object') {
-        errors.push(`${providerLabel} must be an object`);
-        return;
-      }
-      if (typeof provider.id !== 'string' || provider.id.trim() === '') {
-        errors.push(`${providerLabel}.id must be a non-empty string`);
-      }
-      if (typeof provider.base_url !== 'string' || provider.base_url.trim() === '') {
-        errors.push(`${providerLabel}.base_url must be a non-empty string`);
-      }
-    });
-  });
-}
-
-/**
  * Validates a config object's structural integrity.
- * Checks version, server ports, storage dbPath, surf tiers, and plugins array
- * so startup fails fast with actionable error messages on misconfiguration.
+ * Checks version, server ports, storage dbPath and the classifier block so
+ * startup fails fast with actionable error messages on misconfiguration.
  *
  * @param {object} config - Config object to validate.
  * @returns {string[]} Array of validation error messages (empty if valid).
@@ -146,13 +89,12 @@ function validate(config) {
   else {
     errors.push(...validatePort(config.server.surfPort, 'server.surfPort'));
     errors.push(...validatePort(config.server.classPort, 'server.classPort'));
+    errors.push(...validatePort(config.server.gatewayPort, 'server.gatewayPort'));
   }
   if (!config.storage || typeof config.storage !== 'object') errors.push('storage section required');
   else if (typeof config.storage.dbPath !== 'string' || config.storage.dbPath.trim() === '') {
     errors.push('storage.dbPath must be a non-empty string');
   }
-  validateTiers(config, errors);
-  if (!Array.isArray(config.plugins)) errors.push('plugins must be an array');
   return errors;
 }
 
@@ -164,8 +106,7 @@ function validate(config) {
  *   2. OLLASIEVE_CONFIG env var
  *   3. ./ollasieve.config.json in cwd
  *
- * If the file is missing, DEFAULT_CONFIG is used. Secret env-var references
- * (provider.apiKeyEnv) are resolved into provider._resolvedApiKey.
+ * If the file is missing, DEFAULT_CONFIG is used.
  *
  * @param {string} [configPath] - Optional explicit path to config file.
  * @returns {object} Resolved + validated configuration object.
@@ -195,9 +136,6 @@ function loadConfig(configPath) {
     config.storage.dbPath = path.resolve(configDir, config.storage.dbPath);
   }
 
-  // Resolve secret env var references in provider entries (apiKeyEnv -> _resolvedApiKey)
-  resolveSecrets(config);
-
   return config;
 }
 
@@ -223,8 +161,9 @@ function deepMerge(target, source) {
 }
 
 /**
- * Resolves an env var by name. Used for apiKeyEnv fields where the config
- * stores the *name* of the env var rather than the secret value itself.
+ * Resolves an env var by name. Used by the credential resolver for provider
+ * apiKeyEnv fields where the config stores the *name* of the env var rather
+ * than the secret value itself.
  *
  * @param {string} name - Environment variable name.
  * @returns {string|null} Resolved env value, or null if unset.
@@ -233,23 +172,4 @@ function resolveEnv(name) {
   return process.env[name] || null;
 }
 
-/**
- * Walks all provider entries in every tier and resolves apiKeyEnv references.
- * The resolved value is stored at `provider._resolvedApiKey` (kept out of any
- * config serialization - secrets are never persisted).
- *
- * @param {object} config - Configuration object (mutated in-place).
- */
-function resolveSecrets(config) {
-  if (!config.surf || !Array.isArray(config.surf.tiers)) return;
-  for (const tier of config.surf.tiers) {
-    if (!Array.isArray(tier.providers)) continue;
-    for (const provider of tier.providers) {
-      if (provider.apiKeyEnv) {
-        provider._resolvedApiKey = resolveEnv(provider.apiKeyEnv);
-      }
-    }
-  }
-}
-
-module.exports = { loadConfig, validate, DEFAULT_CONFIG, resolveEnv, resolveSecrets, deepMerge };
+module.exports = { loadConfig, validate, DEFAULT_CONFIG, resolveEnv, deepMerge };

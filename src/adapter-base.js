@@ -13,8 +13,9 @@
  *
  * Subclasses: MockAdapter (tests), RealAdapter (production fetch).
  *
- * This interface is dependency-injected into createSurfApp / createClassApp
- * so the proxy and classifier work with any transport.
+ * This interface is dependency-injected into the OllaClass server (and, when
+ * rebuilt, the OllaSurf proxy) so the classifier and proxy work with any
+ * transport.
  */
 
 /**

@@ -7,3 +7,4 @@
 ## Unreleased
  
 * 
+* Added `docs/research/local-config-surfaces.md` documenting local provider configuration surfaces (ticket #23): field maps for Pull, identity rules per source, version-fragility notes, recommended read strategies, no secrets.

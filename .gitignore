@@ -27,7 +27,9 @@ proxy_trace.*
 .husky/_/
 
 # OllaSieve runtime data (SQLite DB, WAL files)
-data/
+data/*
+# ...except the curated, versioned cap catalog
+!data/provider-caps.json
 
 # ---> Windows
 # Windows thumbnail cache files
