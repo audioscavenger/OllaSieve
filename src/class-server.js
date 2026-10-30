@@ -7,15 +7,53 @@
  *   POST /v1/systemone    - Jev-style classifier proxy to tev1 (port 11433)
  *
  * Flow:
- *   1. Receive { prompt, action } from OllaSurf (ollasurf/auto)
- *   2. Build Jev-style payload: { model, state: { prompt, action }, questions: { intent_category: choice(...), is_clear: noul(...) } }
+ *   1. Receive request from OpenChamber (or OllaSurf) at /v1/systemone
+ *   2. Normalize prompt/action/model from either OpenChamber or internal format
  *   3. POST to tev1Endpoint (default http://127.0.0.1:11433/v1/systemone)
  *   4. Parse tev1 response: category, confidence, is_clear, probabilities
  *   5. Apply confidence gating (threshold 0.6, is_clear 0.5): below -> fallbackCategory
- *   6. Return normalized JSON to OllaSurf for tier routing
+ *   6. Return normalized JSON to OpenChamber (or OllaSurf) for tier routing
  *
  * tev1 runs CPU-only on Ollama (:11433). First request may fail (session quirk)
  * - retry once before giving up with 503.
+ *
+ * OpenChamber test format (verified working 2026-10-29):
+ *   POST /v1/systemone  Content-Type: application/json
+ *   {
+ *     "state": { "request": "Which of these is a colour: blue or table?" },
+ *     "questions": {
+ *       "probe": {
+ *         "type": "choice",
+ *         "instructions": "Pick the word that names a colour.",
+ *         "criteria": { "blue": "A colour.", "table": "A piece of furniture." }
+ *       }
+ *     },
+ *     "model": "auto"
+ *   }
+ *
+ * Expected reply (OpenChamber accepts this as a Jev answer):
+ *   {
+ *     "model": "tev1:0.8b",
+ *     "answers": {
+ *       "probe": {
+ *         "type": "choice",
+ *         "choice": "blue",
+ *         "probabilities": { "blue": 0.92, "table": 0.08 },
+ *         "confidence": 0.84
+ *       }
+ *     },
+ *     "usage": { "input_tokens": 131, "output_tokens": 0 },
+ *     "category": "blue",
+ *     "confidence": 0.84,
+ *     "low_confidence": false
+ *   }
+ *
+ * OpenChamber's "model" field is normalized: "auto" or "ollasurf/auto" maps to
+ * config.class.tev1Model (default "tev1:0.8b") before forwarding to tev1.
+ *
+ * Internal OllaSurf format (ollasurf/auto routing):
+ *   { prompt: "...", action: "implement" }
+ * This is wrapped by buildJevPayload() into the Jev-style payload.
  */
 
 const express = require('express');
@@ -50,9 +88,22 @@ function createClassApp(config, ledger, options = {}) {
    */
   app.post('/v1/systemone', async (req, res) => {
     try {
-      const { prompt, action } = req.body;
+      // Extract prompt and action from either internal format ({ prompt, action }) or OpenChamber format ({ state: { request }, state: { action }})
+      const body = req.body || {};
+      const prompt = body.prompt || (body.state && body.state.request) || (body.state && body.state.prompt);
+      const action = body.action || (body.state && body.state.action) || 'implement';
+
+      /*
+       * Deep debug: trace the classification request received from OllaSurf,
+       * including the raw body, before any validation runs.
+       * Debug lines are console-only deep traces.
+       */
+      if (debug) {
+        log.debug('classification_request', `classification request: prompt=${prompt} action=${action || 'implement'}`, { requestId: req.id, prompt, action: action || 'implement' });
+      }
+
       if (!prompt) {
-        return res.status(400).json({ error: 'Missing prompt in request body' });
+        return res.status(400).json({ error: 'Missing prompt in request body', rawBody: body });
       }
 
       const ollaclass = app.locals.ollaclass;
@@ -74,8 +125,29 @@ function createClassApp(config, ledger, options = {}) {
         log.debug('classification_request', `classification request: prompt=${prompt} action=${action || 'implement'}`, { requestId: req.id, prompt, action: action || 'implement' });
       }
 
-      // Build Jev-style prompt-wrapping payload for tev1
-      const payload = buildJevPayload(prompt, action, config);
+      // Normalize model: if it's "auto" or a virtual model, use the configured tev1 model
+      let model = body.model || config.class.tev1Model;
+      if (model === 'auto' || model === 'ollasurf/auto') {
+        model = config.class.tev1Model;
+      }
+
+      /* Build or forward payload for tev1. If body.state + body.questions present (OpenChamber format), pass through unchanged; else build Jev payload (internal OllaSurf format). */
+      let payload;
+      if (body.state && body.questions) {
+        // OpenChamber format: forward with normalization (criteria owned by OC)
+        payload = {
+          model,
+          state: {
+            prompt,
+            action,
+          },
+          questions: body.questions,
+        };
+      } else {
+        // Internal format: build Jev-style payload
+        payload = buildJevPayload(prompt, action, config);
+      }
+
       if (debug) {
         log.debug('jev_payload', `jev payload sent to tev1: ${JSON.stringify(payload)}`, { requestId: req.id, prompt, action: action || 'implement' });
       }
@@ -132,13 +204,13 @@ function createClassApp(config, ledger, options = {}) {
       }
 
       const reply = {
+        ...response.body,
         category,
         confidence,
         is_clear: parsed.is_clear,
         probabilities: parsed.probabilities,
         usage: parsed.usage,
         low_confidence: lowConfidence,
-        raw: response.body,
       };
 
       // Deep debug: trace the reply sent back to OllaSurf.
@@ -162,10 +234,10 @@ function createClassApp(config, ledger, options = {}) {
  * Each criterion maps a category to a human-readable description tev1 can match against.
  */
 const CATEGORY_CRITERIA = {
-  trivial: 'Mechanical, factual, or formatting work only: rename symbols, fix typos, reformat, add comments, answer known-file questions, run one obvious command. NOT design, multi-file reasoning, or judgement calls.',
-  research: 'Explain existing code/behavior without changes: explain module function, find implementation locations, summarize changes. NOT requests that ask for edits or plans.',
-  implement: 'Ordinary engineering with clear shape: implement specified function/component, write/fix tests, localized bug fix with understood cause. NOT open-ended architecture, concurrency subtleties, unknown debugging.',
-  hard_reasoning: 'Debugging unknown causes, planning across modules, security/auth, concurrency, data migration, money logic. NOT work a mid-level engineer would finish without deep thinking.',
+  trivial: 'Rename a symbol, reformat code, fix a typo, add a comment, answer a short factual question, or run one obvious command. No new logic, no new code, no design judgement.',
+  research: 'Explain existing code or behaviour without changing it: explain how a module works, find where something is implemented, summarise what a change does. No edits, no plans.',
+  implement: 'Write new code: implement a specified function, endpoint, or component; write or fix tests; a localized bug fix with a known cause. Requires writing code.',
+  hard_reasoning: 'Debug a failure with unknown cause, plan or design across several modules, security, auth, concurrency, data migration, or money logic. Requires deep reasoning.',
 };
 
 /**
@@ -211,8 +283,14 @@ function buildJevPayload(prompt, action, config) {
 
 /**
  * Parses a tev1 response body into normalized fields.
- * Handles multiple tev1 response shapes (choice / choices[0].choice / intent_category,
- * probabilities similarly, confidence similarly, noul/is_clear).
+ * Handles multiple tev1 response shapes:
+ *   - tev1 native: { answers: { <key>: { type, choice, probabilities, confidence, noul } } }
+ *   - OpenAI-style: { choices: [{ choice, probabilities, confidence, is_clear }] }
+ *   - flat legacy: { choice, probabilities, confidence, intent_category, ... }
+ *
+ * tev1 wraps each question's answer under "answers" keyed by the question name
+ * (e.g. "probe", "intent_category"). This normalizes that wrapper into a single
+ * source object before applying the same extraction logic to all shapes.
  *
  * @param {object} body - Raw tev1 response body.
  * @returns {{category, confidence, is_clear, probabilities, usage: object|null}}
@@ -220,38 +298,54 @@ function buildJevPayload(prompt, action, config) {
 function parseTev1Response(body) {
   const result = {};
 
+  // tev1 wraps answers under "answers": { <questionKey>: { type, choice, probabilities, confidence, noul } }
+  // Extract the first non-empty answer object to normalize the response shape.
+  let answer = null;
+  if (body.answers && typeof body.answers === 'object') {
+    for (const key of Object.keys(body.answers)) {
+      const a = body.answers[key];
+      if (a && typeof a === 'object') {
+        answer = a;
+        break;
+      }
+    }
+  }
+
+  // Use the answer object if present, otherwise fall back to the body itself.
+  const src = answer || body;
+
   // Extract choice (intent_category selection)
-  if (body.choice !== undefined) {
-    result.category = body.choice;
-  } else if (body.choices && body.choices[0] && body.choices[0].choice !== undefined) {
-    result.category = body.choices[0].choice;
-  } else if (body.intent_category !== undefined) {
-    result.category = body.intent_category;
+  if (src.choice !== undefined) {
+    result.category = src.choice;
+  } else if (src.choices && src.choices[0] && src.choices[0].choice !== undefined) {
+    result.category = src.choices[0].choice;
+  } else if (src.intent_category !== undefined) {
+    result.category = src.intent_category;
   }
 
   // Extract probabilities
-  if (body.probabilities !== undefined) {
-    result.probabilities = body.probabilities;
-  } else if (body.choices && body.choices[0] && body.choices[0].probabilities !== undefined) {
-    result.probabilities = body.choices[0].probabilities;
-  } else if (body.intent_category_probabilities !== undefined) {
-    result.probabilities = body.intent_category_probabilities;
+  if (src.probabilities !== undefined) {
+    result.probabilities = src.probabilities;
+  } else if (src.choices && src.choices[0] && src.choices[0].probabilities !== undefined) {
+    result.probabilities = src.choices[0].probabilities;
+  } else if (src.intent_category_probabilities !== undefined) {
+    result.probabilities = src.intent_category_probabilities;
   }
 
   // Extract confidence
-  if (body.confidence !== undefined) {
-    result.confidence = body.confidence;
-  } else if (body.choices && body.choices[0] && body.choices[0].confidence !== undefined) {
-    result.confidence = body.choices[0].confidence;
+  if (src.confidence !== undefined) {
+    result.confidence = src.confidence;
+  } else if (src.choices && src.choices[0] && src.choices[0].confidence !== undefined) {
+    result.confidence = src.choices[0].confidence;
   }
 
   // Extract noul (is_clear) - yes/no
-  if (body.noul !== undefined) {
-    result.is_clear = body.noul;
-  } else if (body.is_clear !== undefined) {
-    result.is_clear = body.is_clear;
-  } else if (body.choices && body.choices[0] && body.choices[0].is_clear !== undefined) {
-    result.is_clear = body.choices[0].is_clear;
+  if (src.noul !== undefined) {
+    result.is_clear = src.noul;
+  } else if (src.is_clear !== undefined) {
+    result.is_clear = src.is_clear;
+  } else if (src.choices && src.choices[0] && src.choices[0].is_clear !== undefined) {
+    result.is_clear = src.choices[0].is_clear;
   }
 
   // Extract usage
