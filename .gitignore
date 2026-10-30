@@ -212,3 +212,6 @@ local.properties
 
 #sftp configuration file
 sftp-config.json
+
+# Scratch space (local session artifacts, never committed)
+.scratch/
