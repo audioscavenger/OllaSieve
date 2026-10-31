@@ -140,4 +140,4 @@ The delay itself is handled like a crash recovery (see ollama-warden's `attemptR
 - Cross-pool fallback ordering and whether it is user-configurable.
 - Swarm eligibility semantics: eligible (can be picked by swarm) vs reserved (swarm-only, excluded from sequential).
 - Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle.
-- Account-level exhaustion cascade: when one model exhausts an account, all sibling models under that account are flagged exhausted too (OpenCode free models share one account quota).
+- Account-level exhaustion cascade: when one model exhausts an account, all sibling models under that account are flagged exhausted too (OpenCode free models share one account quota). Free exhaustion does not block paid models on the same account; paid limits are user-declared per account until a provider exposes them via API.
