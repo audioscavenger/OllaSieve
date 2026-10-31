@@ -76,7 +76,7 @@ npm test
 
 ## Classifier (working)
 
-`POST /v1/systemone` on :11401 classifies a prompt via tev1 and returns a category with confidence. It accepts both the OpenChamber shape (`{ state, questions }`) and the internal shape (`{ prompt, action }`), and applies confidence gating against `class.confidenceThreshold`. See `docs/classifier-quality-and-criteria-deviation.md` for the prompt and criteria guidance.
+`POST /v1/systemone` on :11401 classifies a prompt via tev1 and returns a category with confidence. It accepts both the OpenChamber shape (`{ state, questions }`) and the internal shape (`{ prompt, action }`), and applies confidence gating against `class.confidenceThreshold`. See `docs/project/classifier-quality-and-criteria-deviation.md` for the prompt and criteria guidance.
 
 ## The rebuild
 

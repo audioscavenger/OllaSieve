@@ -221,6 +221,8 @@ If you have multiple OllaSieve-like repos that share the same wayfinder map stru
 ## 9. Related workflow docs
 
 - `docs/wayfinder-cli-workflow.md` — 6-step CLI workflow for wiring tickets to Projects board columns (use when endpoint issues arise)
+- `docs/project/classifier-quality-and-criteria-deviation.md` — OllaClass deviation spec (moved from `docs/` root)
+- `docs/project/opencode-integration.md` — OllaSieve startup/integration notes (moved from `docs/` root)
 
 ---
 
