@@ -29,6 +29,17 @@ Rather than patch this scaffolding into submission, the backend is rewritten fro
 - `better-sqlite3` remains the driver; its rationale is restated here because the ADR that originally recorded it was removed, not because the decision changed.
 - The tev1-on-CPU choice remains operationally true (OllaClass still talks to a CPU-only Ollama instance on :11433) and is restated in the classifier docs, not as a standalone ADR.
 
+## D handles originating here
+
+The following plan-level decision handles originate in this ADR (see `docs/project/gateway-page.md`, Settled decisions D01-D19):
+
+- **D10** Single process, no children; Start/Stop act on in-process servers.
+- **D11** Frontend: React + Vite + Tailwind + shadcn/ui, built to `frontend/dist/`.
+- **D12** One SQLite DB per entity (`settings`, `accounts`, `usage`, `catalog`), no foreign keys; schema-versioned openers.
+- **D13** Server stays CommonJS; ESM revoked and deferred.
+
+D14 (adapter failure shape), D15 (directory split first), D16 (credentials), D17 (Pull), D18 (usage bars), D19 (probes) follow from this ADR's keep/drop and rebuild decisions but are plan-level conventions, not ADR decisions.
+
 ## Superseded references
 
 The following ADRs are deleted and replaced by this one:

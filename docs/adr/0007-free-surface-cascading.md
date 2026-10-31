@@ -22,7 +22,7 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Windows: minute, day, week, month
    - Limits: null = no ceiling, else numerical value
 
-2. **Provider ranking** is user-defined via drag/drop in the UI, stored as `provider_order` in settings. Default order: Google → OpenRouter → OpenCode → Ollama Cloud → RTX. (Plan: D01)
+2. **Provider ranking** is user-defined via drag/drop in the UI, stored as `provider_order` in settings. Default order: Google → OpenRouter → OpenCode → Ollama Cloud → RTX. (Plan: D01) (Plan: D01)
 
 3. **Default ceilings** loaded from `catalog/provider-caps.json` into the database on startup, with per-account overrides in the settings store.
 
