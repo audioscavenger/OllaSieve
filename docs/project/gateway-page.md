@@ -113,13 +113,27 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 - Console-only providers (Google) have no usage API, so their bars are estimated and labelled.
 - The 82 MB OpenCode DB and 11 MB catalog are read manually; the spinner covers latency and digest caching avoids re-parses, but a malformed WAL must degrade to CLI/files rather than fail the pull.
 
-## Settled from the wayfinder fog
+## Settled decisions (D01–D19)
 
-- Model ranking (Chatbot Arena position) does not affect provider ranking. Provider ranking is a user preference (`provider_order` in settings), and an exhausted provider account is skipped rather than re-ranked. See ADR-0007.
-- Providers without an observability API (Google Gemini, Groq) get `estimated` bars: the ceiling from the curated catalog plus local monitoring, labelled as estimated, never as a fabricated percentage. See ADR-0007 and `catalog/provider-caps.json`.
-- Account-level exhaustion cascade: when one model exhausts an account (429/403 or a project-level cap), every sibling model under that account is flagged exhausted too, across all pools. Model-level caps (a single model's RPM) exhaust only that entry. See ADR-0007 decision 7.
-- Cross-pool fallback: when the classified pool is exhausted, walk a fixed chain (hard_reasoning -> implement -> research -> trivial) that the operator can override per pool in settings. See ADR-0007.
-- Swarm mode: a user-activated mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved). Backpressure is one in-flight request per account. See ADR-0007.
+- **D01** Provider ranking is a user preference (`provider_order` in settings); model ranking (Chatbot Arena) does not feed it. An exhausted provider account is skipped, not re-ranked. (ADR-0007)
+- **D02** Providers without an observability API (Google Gemini, Groq) get `estimated` bars: ceiling from `catalog/provider-caps.json` plus local monitoring, labelled `estimated`, never a fabricated percentage. (ADR-0007)
+- **D03** Account-level exhaustion cascade: a 429/403 or project-level cap flags every sibling model under that account exhausted, across all pools; a per-model cap exhausts only that entry. Free exhaustion does not block paid models on the same account. (ADR-0007 #7)
+- **D04** Cross-pool fallback: fixed chain `hard_reasoning -> implement -> research -> trivial`, user-overridable per pool in settings. (ADR-0007)
+- **D05** Swarm mode: user-activated; spreads concurrent sub-agent requests across eligible pools; main session keeps sequential cascade; per-pool `swarmEligible` flag (eligible, not reserved); backpressure is one in-flight request per account. (ADR-0007 #10)
+- **D06** Paid limit: user-declared daily dollar ceiling per paid account; paid phase activates only after every free pool for the task at hand is exhausted everywhere, in the same provider priority order. (ADR-0007 #8)
+- **D07** Out-of-band status: delay/warning messages are never part of the assistant message body; they are out-of-band status (non-2xx with structured body OpenChamber renders as a toast). (ADR-0007 #9)
+- **D08** Breach UX: alert on both surfaces at once — dashboard rail flash + out-of-band toast. (see Breach UX section below)
+- **D09** Pool names equal classifier categories: `hard_reasoning`, `trivial`, `research`, `implement`. No mapping layer. (ADR-0007)
+- **D10** Single process, no children; Start/Stop act on in-process servers. (ADR-0006)
+- **D11** Frontend: React + Vite + Tailwind + shadcn/ui, built to `frontend/dist/`. (ADR-0006)
+- **D12** One SQLite DB per entity (`settings`, `accounts`, `usage`, `catalog`), no foreign keys; schema-versioned openers. (ADR-0006)
+- **D13** Server stays CommonJS; ESM revoked and deferred. (ADR-0006)
+- **D14** Adapter returns `{ status, headers, body }` on non-2xx instead of throwing, so 429/403 are recordable. (plan)
+- **D15** Directory split (`src/` -> `backend/`, new `frontend/`) lands first, as one mechanical commit. (plan)
+- **D16** Credentials: `resolveCredential` precedence chain env -> OllaSieve store -> OpenCode; secret resolved at use time, never persisted; `opencode auth export` and `/api/credential` are forbidden surfaces. (plan)
+- **D17** Pull is read-only with preview and snapshot rollback ("undo last sync"). (plan)
+- **D18** Usage bars: three account-level bars (requests, tokens, dollars), summing only pool-referenced models, source-labelled `measured`/`estimated`/`none`. (plan)
+- **D19** Probes: one provider at a time; per-provider backoff; cached timestamp. (plan)
 
 ## Breach UX (canonical example from ADR-0007 user story 1)
 
@@ -130,13 +144,14 @@ A cap breach is communicated on both surfaces at once, because the user cannot w
 
 The delay itself is handled like a crash recovery (see ollama-warden's `attemptRetry`): re-fire the same body only if the socket is still open, never mutating content, never showing a retry notice. If the socket is closed, return the structured status reply instead.
 
-## Open decisions
+## Open decisions (D20–D25)
 
-- The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats).
-- Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable.
-- Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero.
-- The `auto`/fallback pool once the four pools exist.
-- Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle. (Research in flight.)
+- **D20** The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats).
+- **D21** Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable.
+- **D22** Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero.
+- **D23** The `auto`/fallback pool once the four pools exist.
+- **D24** Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle. (Research in flight.)
+- **D25** VRAM vs provider quotas for local models (how local_compute caps are defined and enforced).
 - Cross-pool fallback ordering and whether it is user-configurable.
 - Swarm eligibility semantics: eligible (can be picked by swarm) vs reserved (swarm-only, excluded from sequential).
 - Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle.

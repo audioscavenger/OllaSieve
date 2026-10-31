@@ -22,7 +22,7 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Windows: minute, day, week, month
    - Limits: null = no ceiling, else numerical value
 
-2. **Provider ranking** is user-defined via drag/drop in the UI, stored as `provider_order` in settings. Default order: Google → OpenRouter → OpenCode → Ollama Cloud → RTX.
+2. **Provider ranking** is user-defined via drag/drop in the UI, stored as `provider_order` in settings. Default order: Google → OpenRouter → OpenCode → Ollama Cloud → RTX. (Plan: D01)
 
 3. **Default ceilings** loaded from `catalog/provider-caps.json` into the database on startup, with per-account overrides in the settings store.
 
@@ -42,23 +42,23 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Loading penalty (10-20s) is acceptable as failover penalty
    - Only used when all provider accounts/models are exhausted
 
-7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the *account* level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too — a free account like OpenCode exhausts all of its free models at once, not one at a time. A *model*-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag.
+7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the *account* level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too — a free account like OpenCode exhausts all of its free models at once, not one at a time. A *model*-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag. Free exhaustion does **not** block paid models on the same account. (Plan: D03)
 
-   Free exhaustion does **not** block paid models on the same account. Free and paid quotas are separate: exhausting the free tier of an OpenCode account leaves its paid models (e.g. `opencode/gpt-6-luna`) fully usable. This is the core purpose of OllaSurf — keep working at the user's conditions. Paid limits are user-declared per account (a daily dollar ceiling) until a provider exposes them via API; the cascade only taps paid credits after every free pool for the task at hand is exhausted everywhere, in the same provider priority order.
+8. **Sliding paid limit.** A user-adjustable daily dollar ceiling per paid provider that overrides free-surface cascading: when the free tier is exhausted, the user may spend up to this limit before the cascade moves on, so a preferred model can be kept for heavy reasoning tasks. Free accounts (Google free tier, OpenCode Zen) do not use it; the limit is unset for them and the cascade moves on immediately. (Plan: D06)
 
-8. **Sliding paid limit.** A user-adjustable daily dollar ceiling per paid provider that overrides free-surface cascading: when the free tier is exhausted, the user may spend up to this limit before the cascade moves on, so a preferred model can be kept for heavy reasoning tasks. Free accounts (Google free tier, OpenCode Zen) do not use it; the limit is unset for them and the cascade moves on immediately.
+9. **Out-of-band status.** Delay and warning messages are never part of the assistant message body; they are out-of-band status (a non-2xx with a structured body OpenChamber renders as a toast, or a delayed reply). They do not enter session history and cannot poison the prompt. Guardrails alert the user on both surfaces at once — the dashboard rail and the out-of-band status — because the user cannot watch the dashboard while working in OpenChamber. (Plan: D07)
 
-9. **Out-of-band status.** Delay and warning messages are never part of the assistant message body; they are out-of-band status (a non-2xx with a structured body OpenChamber renders as a toast, or a delayed reply). They do not enter session history and cannot poison the prompt. Guardrails alert the user on both surfaces at once — the dashboard rail and the out-of-band status — because the user cannot watch the dashboard while working in OpenChamber.
+10. **Swarm mode.** A user-activated routing mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved, so the pool stays available to the main session too). Backpressure is one in-flight request per account. Identification of sub-agent requests depends on a signal from OpenCode; if none exists, the fallback is a dedicated virtual model (`ollasurf/swarm`) or a settings toggle. (Plan: D05)
 
-10. **Swarm mode.** A user-activated routing mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved, so the pool stays available to the main session too). Backpressure is one in-flight request per account. Identification of sub-agent requests depends on a signal from OpenCode; if none exists, the fallback is a dedicated virtual model (`ollasurf/swarm`) or a settings toggle.
+Note: D handles (D01–D25) are defined and tracked in `docs/project/gateway-page.md` (Settled decisions and Open decisions sections). This ADR keeps its own sequential numbering (1–10) and cites the relevant D handle in parentheses. The Map's Decisions so far and the plan's Settled decisions are the authoritative D-handle lists.
 
 ## Settled from the wayfinder fog
 
 Two decisions were left open in the wayfinder map and are now settled here:
 
-1. **Provider ranking priority is a user preference, not a derived score.** Model ranking (Chatbot Arena position, scraped leaderboards) does not feed provider ranking. They are independent dimensions: model ranking orders models within a provider's answer to a task, provider ranking orders providers for the whole cascade. When a provider account is exhausted it is skipped; it is not re-ranked. Stored as `provider_order` in settings; editable by drag/drop.
+D01. **Provider ranking priority is a user preference, not a derived score.** Model ranking (Chatbot Arena position, scraped leaderboards) does not feed provider ranking. They are independent dimensions: model ranking orders models within a provider's answer to a task, provider ranking orders providers for the whole cascade. When a provider account is exhausted it is skipped; it is not re-ranked. Stored as `provider_order` in settings; editable by drag/drop.
 
-2. **Providers without an observability API get estimated bars, not zero or fabricated bars.** The ceiling comes from the curated catalog (`catalog/provider-caps.json`) and the used count comes from local monitoring (the ledger plus the proxy's own request counting). The bar is labelled `estimated` so the operator knows it is a ceiling against local traffic, not a measured remaining quota. This applies to Google Gemini (console only) and to Groq (unsupported in v1, kept for later).
+D02. **Providers without an observability API get estimated bars, not zero or fabricated bars.** The ceiling comes from the curated catalog (`catalog/provider-caps.json`) and the used count comes from local monitoring (the ledger plus the proxy's own request counting). The bar is labelled `estimated` so the operator knows it is a ceiling against local traffic, not a measured remaining quota. This applies to Google Gemini (console only) and to Groq (unsupported in v1, kept for later).
 
 ## User story 1: Details on Google AI reasoning task (complex)
 
@@ -129,31 +129,23 @@ Note: the earlier version of this table carried invented ceilings (tokens/day = 
 
 1. **Pool selection**: `implement` pool uses provider order `[google, openrouter, opencode, ollama-cloud, rtx3090]` and specific coder model for the task (complex, or trivial but large, or small == not the same model).
 
-2. **Provider google**: 
-   - Normalize: `tokens/day = 2_000_000` (catalog ceiling, measured from local ledger: 210_740 used)
-   - Check: `15_000 <= 2_000_000 - 210_740` → **ALLOWED**
-   - Route to `google` via protocol conversion (OpenAI-compatible endpoint)
+2. **Provider google** (illustrative, ceilings are placeholders from catalog/provider-caps.json, not measured):
+   - Normalize: per-model cap from the catalog (e.g. Gemini 3.8 Flash: 5 RPM, 250K TPM, 20 RPD on free tier)
+   - Check the request against the most restrictive cap → **ALLOWED** or **EXHAUSTED**
+   - Route to `google` (OpenAI-compatible endpoint)
 
-3. **Cap recording**: +15K tokens to ledger → used = 225K/2M
+3. **Cap recording**: record usage against the model's caps in usage.db
 
-4. **Next request**: same task, same provider, similar model ranking
-   - Check: `15_000 <= 2_000_000 - 225_740` → **ALLOWED**
+4. **Next request**: same task, same provider
+   - Re-check caps → **ALLOWED** or **EXHAUSTED**
 
-5. **Day later, Google at limit**: `tokens/day = 2_000_000` - 1,990,000 used = 10K remaining
-   - New request (15K tokens): `15_000 > 10_000` → **EXHAUSTED**
-   - Cascade to next provider: `openrouter`
+5. **Provider exhausted**: when a cap is hit, disable the model for the rest of the day (Google's observed behaviour); cascade to the next entry in the pool rank
 
 6. **Provider openrouter**:
-   - Cap: `requests/day = 50` (measured via `GET /api/v1/key`)
-   - Used: 15 → Remaining: 35
-   - Check: `1 <= 50 - 15` → **ALLOWED**
-   - Route via openrouter API (Anthropic-compatible protocol)
+   - Cap: measured via `GET /api/v1/key` (free-model daily requests, credits, budgets)
+   - Check → **ALLOWED** or **EXHAUSTED**
 
-7. **All providers exhausted**: user submits 50+ more requests
-   - Google: EXHAUSTED (2M tokens)
-   - OpenRouter: EXHAUSTED (50 requests)
-   - OpenCode Zen: EXHAUSTED (no source = zero bar)
-   - Ollama Cloud: EXHAUSTED ($5 balance)
+7. **All providers exhausted**: cascade to local RTX models (local_compute cap)
 
 8. **Cascading to RTX 3090**:
    - Cap: `local_compute/day = 80` (VRAM-bound, ~3090/4090 class)
@@ -180,9 +172,10 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 - Local models get fair usage without manual intervention
 - Provider ranking becomes a first-class configuration instead of hardcoded logic
 
-## Open questions
-- How to handle local model resource limits (VRAM) vs provider quotas (open)
-- Whether a TPM breach disables the model for the rest of the day (Google's observed behaviour) or a short cooldown applies (provider-specific; decide per provider)
+## Open decisions (D20–D21)
+
+- **D20** How to handle local model resource limits (VRAM) vs provider quotas.
+- **D21** Whether a TPM breach disables the model for the rest of the day (Google's observed behaviour) or a short cooldown applies (provider-specific; decide per provider).
 
 ## References
 - ADR-0006 (rebuild the backend against the Gateway plan) — supersedes ADR-0001 through ADR-0005
@@ -191,4 +184,4 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 - wayfinder:map (map of decisions) — this ADR is the **destination** the wayfinder is charting toward
 
 ## Wayfinder map destination
-The destination of the wayfinder map is this ADR-0002: a settled routing algorithm that cascades model → provider → account → local, with user-defined provider ranking and normalized cap tracking. When this ADR is **Accepted**, the wayfinder map is complete.
+The destination of the wayfinder map is this ADR: a settled routing algorithm that cascades model → provider → account → local, with user-defined provider ranking and normalized cap tracking. When this ADR is **Accepted**, the wayfinder map is complete.

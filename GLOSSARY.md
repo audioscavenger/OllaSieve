@@ -99,3 +99,59 @@ _Avoid_: Budget cap, spending limit
 **Request ID**:
 The correlation identifier minted at the OllaSurf edge and propagated (via header) to OllaClass, tying provider attempts and summaries to one logical request across servers.
 _Avoid_: Trace ID (reserved for future tracing integrations), correlation key
+
+## Handles (D and T)
+
+**Decision handle (D)**:
+A numbered handle for a design decision, settled or open. Format `D01`, `D02`, ... Lives in `docs/project/gateway-page.md` and the ADRs. A D handle cites the wayfinder ticket name it originated from. D handles are the atomic units of the decision stage.
+_Avoid_: Task handle (different stage)
+
+**Task handle (T)**:
+A numbered handle for an implementation task. Format `T01`, `T02`, ... Used once the build starts (axis one onward). A T task implements one or several D decisions. Tasks are not wayfinder tickets; they are the build slices that follow `/to-tickets`.
+_Avoid_: Ticket (wayfinder), D handle
+
+**Milestone**:
+A delivery phase grouping T tasks (e.g. M1 = directory split + classifier keep). Not a wayfinder concept; the plan uses M-numbers for phases and D/T-numbers for atomic items.
+_Avoid_: Version (not used), release
+
+## Wayfinder (flow position and vocabulary)
+
+**Wayfinder**:
+The flow for a huge, foggy effort too big for one session: it charts a shared map of decision tickets and resolves them one at a time, producing decisions, not deliverables. Invoked **before** grill, never during implementation. It is an on-ramp that merges onto the main flow at `/to-spec`. If the effort fits in one session, use `/grill-with-docs` instead.
+_Avoid_: Wayfinding, fog chart (use Wayfinder)
+
+**Map (wayfinder)**:
+A single issue labelled `wayfinder:map`; the index for one effort. Sections: Destination, Notes, Decisions so far, Not yet specified, Out of scope. Open tickets are not listed in the body; they are queried. Referred to by its title, never by number.
+_Avoid_: Wayfinder map doc, decision map
+
+**Ticket (wayfinder)**:
+A child issue of a Map; one decision or investigation. Carries one `wayfinder:<type>` label: `research` (AFK), `prototype` (HITL), `grilling` (HITL, the default), `task` (manual unblocking work). Body is a single question. Referred to by its title, never by number.
+_Avoid_: Task, issue (prefer Ticket when it is a wayfinder child)
+
+**Decision (wayfinder)**:
+The answer recorded on a closed ticket; lands in the Map's Decisions so far as one line: title (linked) plus a one-line gist. Decisions live in exactly one place (their ticket); the Map only gists and links.
+_Avoid_: Resolution, answer
+
+**Fog**:
+The Map's Not yet specified section: in-scope questions too dim to ticket yet. Graduates into fresh tickets as the frontier advances; never pre-sliced.
+_Avoid_: Unknowns, TBDs
+
+**Out of scope (wayfinder)**:
+Work consciously ruled beyond the destination. Closed tickets, never graduates; returns only if the destination is redrawn.
+_Avoid_: Deferred, later
+
+**Frontier**:
+The open, unblocked, unclaimed tickets: the edge of the known. A ticket is unblocked when every ticket blocking it is closed.
+_Avoid_: Ready queue, backlog
+
+**Claim**:
+Assigning a ticket to yourself before any work, so concurrent sessions skip it. An open, unassigned ticket is unclaimed.
+_Avoid_: Lock, reserve
+
+**Chart**:
+The first wayfinder invocation mode: a loose idea becomes a Map plus its first tickets. Hands off nothing; resolves nothing.
+_Avoid_: Kickoff, start map
+
+**Work through**:
+The second wayfinder invocation mode: invoke with a Map URL/number, resolve one ticket, update the Map. One ticket per session (research tickets excepted).
+_Avoid_: Resolve, close out
