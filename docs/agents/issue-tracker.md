@@ -32,11 +32,18 @@ Infer the repo from `git remote -v`.
 
 ## Ticket Types
 
-- **Wayfinder research** - AFK investigation (reading docs, APIs, local resources)
-- **Wayfinder prototype** - HITL mockup to react to
-- **Wayfinder grilling** - HITL conversation to settle a decision
-- **Wayfinder task** - Manual work that unblocks a decision
-- **Feature / Bug / Enhancement** - Standard implementation work (see `triage-labels.md`)
+Wayfinder (see "Wayfinding operations" below):
+- **Research** - AFK investigation (reading docs, APIs, local resources)
+- **Prototype** - HITL mockup to react to
+- **Grilling** - HITL conversation to settle a decision
+- **Task** - Manual work that unblocks a decision
+
+Standard:
+- **Feature** - New functionality
+- **Bug** - Bug or defect
+- **Enhancement** - Improvement to existing functionality
+- **Documentation** - Documentation updates
+- **Release** - Version release preparation
 
 ## Labels
 
@@ -54,9 +61,21 @@ Wayfinder (see "Wayfinding operations" below):
 - `wayfinder:grilling` - Grilling ticket (HITL)
 - `wayfinder:task` - Task ticket
 
+Standard:
+- `feature` - New features
+- `bug` - Bugs and defects
+- `enhancement` - Improvements
+- `docs` - Documentation changes
+- `release` - Release-related work
+- `backlog` - Future work
+
 ## Priority
 
-Triage labels double as priority signals: `needs-triage` and `needs-info` block progress; `ready-for-agent` and `ready-for-human` are actionable. Wayfinder tickets carry no priority beyond their blocking edges.
+- **High** - Critical, blocks user workflow
+- **Medium** - Important but not blocking
+- **Low** - Nice-to-have, future work
+
+Triage labels double as priority signals: `needs-triage` and `needs-info` block progress; `ready-for-agent` and `ready-for-human` are actionable.
 
 ## Search
 
