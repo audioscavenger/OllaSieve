@@ -18,9 +18,15 @@ Single-context layout: one `GLOSSARY.md` and one `docs/adr/` at the repo root. S
 
 Wayfinder is the planning framework for large, foggy efforts. See `docs/agents/wayfinder-reference.md` for the full reference (map structure, ticket types, invocation modes, fog of war). The wayfinder skill itself lives in `~/.config/opencode/skills/engineering/wayfinder/`.
 
+Current map artifacts (OllaSieve):
+- `docs/wayfinder-map.md` — active wayfinder map mirror (destination, decisions so far, fog, out of scope)
+- `docs/wayfinder-conventions.md` — sync rules, tea commands, Projects board column mapping, rule table
+- `docs/wayfinder-cli-workflow.md` — 6-step CLI workflow for wiring tickets to Projects board columns
+- Gitea master: issue `#31` (`wayfinder:map`), child tickets `#32`–`#37`
+
 ### Ticket update rule
 
-After implementing any ticket (checking all checkbox items, committing code, passing tests), the agent MUST post the close reason first via `tea comments <number>`: `Reason: completed` when the work is done, or `Reason: not planned` for rejections. Then close the ticket with `tea issues close <number>`. The agent must also update `CHANGELOG.md`. A sub-agent reviewing the work must check the ticket was closed with the right reason; if not, treat the ticket as incomplete even if the code is present.
+After implementing any ticket (checking all checkbox items, committing code, passing tests), the agent MUST post the close reason first via `tea comments <number>`: `Reason: completed` when the work is done, or `Reason: not planned` for rejections. Then close the ticket with `tea issues close <number>`. The agent must also update `CHANGELOG.md`. A sub-agent reviewing the work must check the ticket was closed with the right reason; if not, treat the ticket as incomplete even if the code is present. See `docs/agents/commit-work.md` for the universal commit rule that applies to all work, not just ticket closures.
 
 ### Dev ports
 
