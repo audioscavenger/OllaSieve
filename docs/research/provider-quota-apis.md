@@ -2,7 +2,7 @@
 
 Research for the Gateway rail. Answers two questions per provider: can OllaSieve read usage or remaining quota programmatically, and what ceiling does the catalog carry.
 
-Evidence: the 11 console captures in `docs/research/providers-free/` (taken 2026-10-29/30) plus vendor documentation read on 2026-10-30.
+Evidence: console captures in `docs/research/providers-free/` (free-tier accounts) and `docs/research/providers-paid/` (a Tier 1 pay-as-you-go Google account), taken 2026-10-29/30, plus vendor documentation read on 2026-10-30.
 
 ## Summary
 

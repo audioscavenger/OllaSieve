@@ -211,7 +211,7 @@
           }
         }
       },
-      "notesTiers": "Tier 2 and Tier 3 captures exist in docs/research/providers-free/ but are not transcribed here; the ceiling differs per tier and must be selected by account tier at display time."
+      "notesTiers": "Tier 1 (pay as you go) and comparison captures now live in docs/research/providers-paid/ (Gemini API Rate Limit tier 1.html, compare tier 1 vs free/tier 2/tier 3, Gemini API Usage.html, Gemini API Pricing in 2026...html). Only the free tier is transcribed here; the ceiling differs per tier and must be selected by account tier at display time."
     },
     "groq": {
       "label": "Groq",
