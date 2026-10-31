@@ -116,9 +116,19 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 - Model ranking (Chatbot Arena position) does not affect provider ranking. Provider ranking is a user preference (`provider_order` in settings), and an exhausted provider account is skipped rather than re-ranked. See ADR-0007.
 - Providers without an observability API (Google Gemini, Groq) get `estimated` bars: the ceiling from the curated catalog plus local monitoring, labelled as estimated, never as a fabricated percentage. See ADR-0007 and `catalog/provider-caps.json`.
 
+## Breach UX (canonical example from ADR-0007 user story 1)
+
+A cap breach is communicated on both surfaces at once, because the user cannot watch the dashboard while working in OpenChamber:
+
+- Dashboard rail: the model's bar flashes red with a bubble such as "2 left!".
+- Out-of-band status: a structured non-2xx reply OpenChamber renders as a toast (e.g. "--- WARNING: 5 left! ---" injected after the 15th reply). Delay and warning messages are never part of the assistant message body, so they do not enter session history and cannot poison the prompt.
+
+The delay itself is handled like a crash recovery (see ollama-warden's `attemptRetry`): re-fire the same body only if the socket is still open, never mutating content, never showing a retry notice. If the socket is closed, return the structured status reply instead.
+
 ## Open decisions
 
 - The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats).
-- Minute-window handling: short cooldown until the window rolls over rather than marking a provider exhausted (protects warm-up savings).
+- Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable.
 - Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero.
 - The `auto`/fallback pool once the four pools exist.
+- Account-level exhaustion cascade: when one model exhausts an account, all sibling models under that account are flagged exhausted too (OpenCode free models share one account quota).

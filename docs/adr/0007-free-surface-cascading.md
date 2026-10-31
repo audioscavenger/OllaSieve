@@ -42,6 +42,12 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Loading penalty (10-20s) is acceptable as failover penalty
    - Only used when all provider accounts/models are exhausted
 
+7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the *account* level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too — a free account like OpenCode exhausts all of its free models at once, not one at a time. A *model*-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag.
+
+8. **Sliding paid limit.** A user-adjustable daily dollar ceiling per paid provider that overrides free-surface cascading: when the free tier is exhausted, the user may spend up to this limit before the cascade moves on, so a preferred model can be kept for heavy reasoning tasks. Free accounts (Google free tier, OpenCode Zen) do not use it; the limit is unset for them and the cascade moves on immediately.
+
+9. **Out-of-band status.** Delay and warning messages are never part of the assistant message body; they are out-of-band status (a non-2xx with a structured body OpenChamber renders as a toast, or a delayed reply). They do not enter session history and cannot poison the prompt. Guardrails alert the user on both surfaces at once — the dashboard rail and the out-of-band status — because the user cannot watch the dashboard while working in OpenChamber.
+
 ## Settled from the wayfinder fog
 
 Two decisions were left open in the wayfinder map and are now settled here:
@@ -105,13 +111,15 @@ Consider a user in the `implement` pool with provider ranking: `google → openr
 ### Initial state
 
 ```
-Provider       | Cap source        | Normalized cap (tokens, day) | Used today | Remaining
-google-ai      | estimated        | tokens/day = 2_000_000      | 210_740    | 1_789_260
-openrouter     | measured (API)   | requests/day = 50           | 15         | 35
-opencode-zen   | estimated (catalog)| requests/day = ∞ (no source) | 0          | N/A (zero-bar)
-ollama-cloud   | unknown          | tokens/day = ∞              | 0          | N/A
-rtx3090        | local_compute    | local_compute/day = 80      | 0          | 80
+Provider       | Cap source        | Normalized cap               | Used today | Remaining
+google-ai      | estimated        | (per catalog entry)          | (ledger)   | (derived)
+openrouter     | measured (API)   | (per /api/v1/key)           | (ledger)   | (API)
+opencode-zen   | estimated (catalog)| (per catalog, or none)      | (ledger)   | (none -> zero bar)
+ollama-cloud   | measured (API)   | (per /api/balance)          | (ledger)   | (API)
+rtx3090        | local_compute    | local_compute/day = 80       | 0          | 80
 ```
+
+Note: the earlier version of this table carried invented ceilings (tokens/day = 2_000_000, requests/day = infinity). Those were placeholders, not measured values. Real ceilings come from catalog/provider-caps.json and the provider APIs; the table above shows the shape only.
 
 ### Trace: user sends "refactor auth middleware with rate limiting" (15K tokens)
 
@@ -153,10 +161,12 @@ rtx3090        | local_compute    | local_compute/day = 80      | 0          | 8
 
 | Provider unit | Normalized to | Transformation formula |
 |--------------|---------------|----------------------|
-| Google TPM/day | tokens/day | Direct pass-through |
+| Google TPM (per minute) | tokens/minute | Direct pass-through (no conversion) |
+| Google RPD | requests/day | Direct pass-through |
 | OpenRouter requests/day | requests/day | Direct pass-through |
-| Groq RPM | requests/minute | `cap.requests.day = RPM * 1440` (assuming 24h window) |
 | RTX VRAM | local_compute | GPU model class → approximate compute units |
+
+Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider never stated. Groq is out of v1 (incompatibility) and its ceilings are kept in catalog/provider-caps.json marked `unsupported` for a later revisit. Each provider's own window is used as-is.
 
 ---
 
@@ -167,14 +177,12 @@ rtx3090        | local_compute    | local_compute/day = 80      | 0          | 8
 - Provider ranking becomes a first-class configuration instead of hardcoded logic
 
 ## Open questions
-- How to handle provider-specific units (TPM vs RPM vs requests) in normalized units
-- How to handle local model resource limits (VRAM) vs provider quotas
-- Should model ranking affect provider ranking or vice versa?
+- How to handle local model resource limits (VRAM) vs provider quotas (open)
+- Whether a TPM breach disables the model for the rest of the day (Google's observed behaviour) or a short cooldown applies (provider-specific; decide per provider)
 
 ## References
-- ADR-0001 (sequential exhaustion over load balancing)
-- ADR-0005 CommonJS over ESM for this phase
-- provider-caps.json (catalog of provider caps)
+- ADR-0006 (rebuild the backend against the Gateway plan) — supersedes ADR-0001 through ADR-0005
+- catalog/provider-caps.json (catalog of provider caps)
 - /e/Github/muxlayer (cloned muxlayer repo — adapter design, protocol conversion, provider catalog format)
 - wayfinder:map (map of decisions) — this ADR is the **destination** the wayfinder is charting toward
 
