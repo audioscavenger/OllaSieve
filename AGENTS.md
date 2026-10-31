@@ -14,6 +14,10 @@ This repo uses five canonical triage roles. This file maps those roles to the ac
 
 Single-context layout: one `GLOSSARY.md` and one `docs/adr/` at the repo root. See `docs/agents/domain.md` for consumer rules.
 
+### Wayfinder
+
+Wayfinder is the planning framework for large, foggy efforts. See `docs/agents/wayfinder-reference.md` for the full reference (map structure, ticket types, invocation modes, fog of war). The wayfinder skill itself lives in `~/.config/opencode/skills/engineering/wayfinder/`.
+
 ### Ticket update rule
 
 After implementing any ticket (checking all checkbox items, committing code, passing tests), the agent MUST post the close reason first via `tea comments <number>`: `Reason: completed` when the work is done, or `Reason: not planned` for rejections. Then close the ticket with `tea issues close <number>`. The agent must also update `CHANGELOG.md`. A sub-agent reviewing the work must check the ticket was closed with the right reason; if not, treat the ticket as incomplete even if the code is present.
