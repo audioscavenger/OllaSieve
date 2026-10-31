@@ -48,13 +48,15 @@ One SQLite database per entity, no foreign keys anywhere. `db.js` exposes one op
 - `data/usage.db` — usage events, provider state, daily summaries. Replaceable.
 - `data/catalog.db` — pulled provider/model catalog (digest-cached), imported at pull time from the hand-curated source files in `catalog/` (e.g. `catalog/provider-caps.json`).
 
+Pool names are `hard_reasoning`, `trivial`, `research`, `implement` and match the classifier categories Jev returns, so no mapping layer is needed.
+
 No `FOREIGN KEY` declarations. Referential integrity is the application's job, enforced by writing denormalised provider ids and labels onto every row so a row reads without a join. Each DB carries a schema version integer; openers migrate on start.
 
 Usage and caps are stored per model and per dimension as `[unit, window, limit]` triples, with units `requests|tokens|dollars|premium_requests` and windows `minute|day|week|month`. A `pool` column tags each model (or provider) to one of the four task pools (`hard`, `trivial`, `research`, `implement`). The bar for an account sums only the models its pools reference; per-model breakdown stays available behind a click.
 
 ## Pools and priority
 
-Four pools, one per task category. Within a pool the user ranks models by priority for the sequential-exhaustion switch; the rank is persisted in `settings.db`. Pool membership starts as a suggestion from OpenChamber `routing.json` and is edited on the page. The switch walks the pool's rank in order; a provider that cannot serve a category is simply absent from that pool.
+Four pools, one per classifier category: `hard_reasoning`, `trivial`, `research`, `implement`. A model may belong to more than one pool (per-pool entries: the same model appears once per pool it serves, each with its own rank). Within a pool the user ranks entries by priority for the sequential-exhaustion switch; the rank is persisted in `settings.db`. Pool membership starts as a suggestion from OpenChamber `routing.json` and is edited on the page. The switch walks the pool's rank in order; a provider that cannot serve a category is simply absent from that pool.
 
 ## Single process
 
@@ -115,6 +117,9 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 
 - Model ranking (Chatbot Arena position) does not affect provider ranking. Provider ranking is a user preference (`provider_order` in settings), and an exhausted provider account is skipped rather than re-ranked. See ADR-0007.
 - Providers without an observability API (Google Gemini, Groq) get `estimated` bars: the ceiling from the curated catalog plus local monitoring, labelled as estimated, never as a fabricated percentage. See ADR-0007 and `catalog/provider-caps.json`.
+- Account-level exhaustion cascade: when one model exhausts an account (429/403 or a project-level cap), every sibling model under that account is flagged exhausted too, across all pools. Model-level caps (a single model's RPM) exhaust only that entry. See ADR-0007 decision 7.
+- Cross-pool fallback: when the classified pool is exhausted, walk a fixed chain (hard_reasoning -> implement -> research -> trivial) that the operator can override per pool in settings. See ADR-0007.
+- Swarm mode: a user-activated mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved). Backpressure is one in-flight request per account. See ADR-0007.
 
 ## Breach UX (canonical example from ADR-0007 user story 1)
 
@@ -131,4 +136,8 @@ The delay itself is handled like a crash recovery (see ollama-warden's `attemptR
 - Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable.
 - Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero.
 - The `auto`/fallback pool once the four pools exist.
+- Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle. (Research in flight.)
+- Cross-pool fallback ordering and whether it is user-configurable.
+- Swarm eligibility semantics: eligible (can be picked by swarm) vs reserved (swarm-only, excluded from sequential).
+- Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle.
 - Account-level exhaustion cascade: when one model exhausts an account, all sibling models under that account are flagged exhausted too (OpenCode free models share one account quota).

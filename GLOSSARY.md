@@ -25,8 +25,12 @@ A local decision model (Qwen3.5-0.8B, 772M params) from Together AI. Runs on a C
 _Avoid_: Nimble, JEV, System One
 
 **Pool**:
-A set of models for one task category (`hard`, `trivial`, `research`, `implement`), ranked by the user. OllaSurf routes a request to its category's pool and walks the rank in order.
+A set of models for one task category (`hard_reasoning`, `trivial`, `research`, `implement`), ranked by the user. Pool names match the classifier categories Jev returns, so no mapping layer is needed. OllaSurf routes a request to its category's pool and walks the rank in order. A model may belong to more than one pool (per-pool entries).
 _Avoid_: Tier, group, level
+
+**Swarm mode**:
+A user-activated routing mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved). Backpressure is one in-flight request per account.
+_Avoid_: Parallel mode, fan-out mode
 
 **Cap**:
 A usage ceiling for one model, one dimension, one window: `{ unit, limit, window }` where unit is `requests`/`tokens`/`dollars`/`premium_requests`, limit is a number, and window is `minute`/`day`/`week`/`month`. Most restrictive wins.

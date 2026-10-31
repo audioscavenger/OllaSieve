@@ -48,6 +48,8 @@ Users must manually switch between providers/models to avoid hitting limits, bre
 
 9. **Out-of-band status.** Delay and warning messages are never part of the assistant message body; they are out-of-band status (a non-2xx with a structured body OpenChamber renders as a toast, or a delayed reply). They do not enter session history and cannot poison the prompt. Guardrails alert the user on both surfaces at once — the dashboard rail and the out-of-band status — because the user cannot watch the dashboard while working in OpenChamber.
 
+10. **Swarm mode.** A user-activated routing mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved, so the pool stays available to the main session too). Backpressure is one in-flight request per account. Identification of sub-agent requests depends on a signal from OpenCode; if none exists, the fallback is a dedicated virtual model (`ollasurf/swarm`) or a settings toggle.
+
 ## Settled from the wayfinder fog
 
 Two decisions were left open in the wayfinder map and are now settled here:
@@ -68,8 +70,8 @@ Early morning, all providers daily caps reset, no paid credits allowed (user set
 
 1. **Pool selection**: `hard_reasoning` pool uses provider order `[google, openrouter, opencode, ollama-cloud, rtx3090]` and specific model for the task: calls for the best models from google among their available "Text-out models" category.
 
-2. **Provider google-ai**: 
-   a. Route to `google-ai` via protocol conversion (OpenAI-compatible endpoint)
+2. **Provider google**: 
+   a. Route to `google` via protocol conversion (OpenAI-compatible endpoint)
    b. Only models with RPM TPM RPD > 0 can be used, and then only those with 250K TPM should be used for reasoning/research.
    c. Chosen: Gemini 3.8 Flash: 5 RPM, 250K TPM, 20 RPD.
    d. Context size is 1M but input rate is low: switching from another session with a 250K history is plain impossible as it will trigger the TPM ceiling.
@@ -112,7 +114,7 @@ Consider a user in the `implement` pool with provider ranking: `google → openr
 
 ```
 Provider       | Cap source        | Normalized cap               | Used today | Remaining
-google-ai      | estimated        | (per catalog entry)          | (ledger)   | (derived)
+google      | estimated        | (per catalog entry)          | (ledger)   | (derived)
 openrouter     | measured (API)   | (per /api/v1/key)           | (ledger)   | (API)
 opencode-zen   | estimated (catalog)| (per catalog, or none)      | (ledger)   | (none -> zero bar)
 ollama-cloud   | measured (API)   | (per /api/balance)          | (ledger)   | (API)
@@ -125,10 +127,10 @@ Note: the earlier version of this table carried invented ceilings (tokens/day = 
 
 1. **Pool selection**: `implement` pool uses provider order `[google, openrouter, opencode, ollama-cloud, rtx3090]` and specific coder model for the task (complex, or trivial but large, or small == not the same model).
 
-2. **Provider google-ai**: 
+2. **Provider google**: 
    - Normalize: `tokens/day = 2_000_000` (catalog ceiling, measured from local ledger: 210_740 used)
    - Check: `15_000 <= 2_000_000 - 210_740` → **ALLOWED**
-   - Route to `google-ai` via protocol conversion (OpenAI-compatible endpoint)
+   - Route to `google` via protocol conversion (OpenAI-compatible endpoint)
 
 3. **Cap recording**: +15K tokens to ledger → used = 225K/2M
 
