@@ -169,10 +169,20 @@
       "verdict": "console-only",
       "probe": null,
       "notes": "No documented usage API. Limits are per project, reset RPD at midnight Pacific. Console shows used against limit per model.",
+      "pricingRules": [
+        {
+          "name": "long-context-price-bump",
+          "trigger": "input_tokens > 200000",
+          "effect": "price_per_token *= 2 for the whole request",
+          "scope": "request",
+          "source": "https://cloud.google.com/model-garden/pricing",
+          "note": "Pay-As-You-Go tier 1: once prompt history crosses 200k tokens, the entire request is billed at double the per-token rate. A pre-flight context check should refuse or warn before sending a 200k+ context."
+        }
+      ],
       "tiers": {
         "free": {
           "capturedAt": "2026-10-29",
-          "evidence": "docs/research/providers-free/Gemini API Rate Limit compare free tier (tier 1).html",
+          "evidence": "docs/research/providers-free/Gemini API Rate Limit tier Free.html",
           "models": {
             "gemini-3.8-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
             "gemini-3.6-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },

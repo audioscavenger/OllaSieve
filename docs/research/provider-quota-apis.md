@@ -92,7 +92,7 @@ Verdict: `probeable` for paid usage. No free tier here, so the catalog carries n
 
 The rate-limits doc confirms the model: limits are per project, not per key, measured as RPM, in TPM and RPD, with RPD resetting at midnight Pacific. Limits vary per model and per usage tier, and the doc points at AI Studio for the actual numbers rather than publishing a table. Spend rate limits exist on paid tiers over a rolling 10-minute window.
 
-The capture proves the console shows used/limit per model for all three dimensions:
+The capture proves the console shows used/limit per model for all three dimensions, example for Tier 1 (pay as you go):
 
 | Model | RPM | TPM | RPD |
 | --- | --- | --- | --- |
@@ -105,6 +105,8 @@ The capture proves the console shows used/limit per model for all three dimensio
 There is no documented API for those console numbers. Scraping would need a Google session, which is out of scope for a loopback tool with an API-key precedence chain.
 
 Verdict: `console-only`. The rail shows the catalog ceiling against locally counted traffic, labelled as estimated, never as measured usage.
+
+Pricing caveat: on Pay-As-You-Go tier 1, once a request's input context crosses 200k tokens, the whole request is billed at double the per-token rate ("long context" pricing). This is not a rate limit and will not surface as a 429; it is a silent cost multiplier. The proxy needs a pre-flight context check before sending a 200k+ context, and the catalog carries the rule under `google.pricingRules` (`long-context-price-bump`). Source: https://cloud.google.com/model-garden/pricing
 
 ### Groq
 

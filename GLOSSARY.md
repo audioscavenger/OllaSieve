@@ -72,6 +72,26 @@ _Avoid_: Cold start, initialization, loading
 The ordered narrative of how a request was handled: pool resolution, provider attempts, switches, final outcome. Reintroduced only after the proxy rebuild lands.
 _Avoid_: Audit trail, history, log narrative
 
+**Model ranking**:
+The order of models within a category pool, determined by scraped leaderboard data (Chatbot Arena, OpenRouter) and alphabetical fallback on ties. Used to choose which model in a provider to try first.
+_Avoid_: Model quality score, capability index
+
+**Provider ranking**:
+The user-defined vertical stack of providers to try in order (Google → OpenRouter → OpenCode → Ollama Cloud → RTX). Stored in settings as `provider_order`; editable via drag/drop in the UI.
+_Avoid_: Provider priority list, fallback chain
+
+**Cascading**:
+The routing logic that walks model → provider → account → local models in order, exhausting each before moving to the next. Not load-balancing; not round-robin.
+_Avoid_: Sequential exhaustion (different concept — cascading is the broader algorithm)
+
+**Local model**:
+An Ollama model loaded on the local RTX 3090. Treated as a last-resort provider with VRAM-constrained capacity (~24GB). Loading penalty (10-20s) is acceptable as a failover cost.
+_Avoid_: Local provider, GPU model
+
+**Sliding paid limit**:
+A user-set ceiling on dollars per provider per day that overrides the free-surface cascading. When the free tier is exhausted, the user can spend up to this limit before switching providers. Allows staying with a preferred model for heavy reasoning tasks.
+_Avoid_: Budget cap, spending limit
+
 **Request ID**:
 The correlation identifier minted at the OllaSurf edge and propagated (via header) to OllaClass, tying provider attempts and summaries to one logical request across servers.
 _Avoid_: Trace ID (reserved for future tracing integrations), correlation key
