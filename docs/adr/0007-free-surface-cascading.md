@@ -1,4 +1,4 @@
-# ADR-0002: Free-surface cascading: automatic model-to-model, provider-to-provider, account-to-account routing
+# Free-surface cascading: automatic model-to-model, provider-to-provider, account-to-account routing
 
 ## Status
 Draft

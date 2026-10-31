@@ -1,8 +1,18 @@
 {
   "schemaVersion": 1,
   "capturedAt": "2026-10-30",
-  "units": ["requests", "tokens", "dollars", "premium_requests"],
-  "windows": ["minute", "day", "week", "month"],
+  "units": [
+    "requests",
+    "tokens",
+    "dollars",
+    "premium_requests"
+  ],
+  "windows": [
+    "minute",
+    "day",
+    "week",
+    "month"
+  ],
   "wildcardModel": "*",
   "notes": [
     "Caps are [unit, window, limit] triples. A null limit means the provider reports no ceiling for that dimension.",
@@ -40,8 +50,16 @@
             "*": {
               "freeModels": true,
               "caps": [
-                ["requests", "minute", 20],
-                ["requests", "day", 50]
+                [
+                  "requests",
+                  "minute",
+                  20
+                ],
+                [
+                  "requests",
+                  "day",
+                  50
+                ]
               ]
             }
           }
@@ -54,8 +72,16 @@
             "*": {
               "freeModels": true,
               "caps": [
-                ["requests", "minute", 20],
-                ["requests", "day", 1000]
+                [
+                  "requests",
+                  "minute",
+                  20
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
               ]
             }
           }
@@ -100,7 +126,11 @@
         },
         "secondary": {
           "endpoint": "https://ollama.com/api/usage?range=24h|7d|30d",
-          "fields": ["totals", "buckets", "groups"]
+          "fields": [
+            "totals",
+            "buckets",
+            "groups"
+          ]
         },
         "notes": "Both endpoints allow 10 requests per minute per user, shared across keys; 429 carries Retry-After. Handle both credit-plan and legacy shapes."
       },
@@ -132,8 +162,12 @@
           "evidence": "docs/research/providers-free/opencode Models.html",
           "condition": "free model variants priced at 0.00 per 1M tokens",
           "models": {
-            "beam-free": { "caps": [] },
-            "flint-40b-free": { "caps": [] }
+            "beam-free": {
+              "caps": []
+            },
+            "flint-40b-free": {
+              "caps": []
+            }
           }
         }
       }
@@ -181,33 +215,1076 @@
       ],
       "tiers": {
         "free": {
-          "capturedAt": "2026-10-29",
+          "capturedAt": "2026-10-30",
           "evidence": "docs/research/providers-free/Gemini API Rate Limit tier Free.html",
           "models": {
-            "gemini-3.8-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
-            "gemini-3.6-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
-            "gemini-3-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", 10000]] },
-            "gemini-3.5-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", 150000]] },
-            "gemini-3.1-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", 150000]] },
-            "gemini-2.5-flash": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 1000000], ["requests", "day", 10000]] },
-            "gemini-2.5-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", null]] },
-            "gemini-2.5-pro": { "caps": [["requests", "minute", 150], ["tokens", "minute", 2000000], ["requests", "day", 1000]] },
-            "gemini-3.1-pro": { "caps": [["requests", "minute", 25], ["tokens", "minute", 2000000], ["requests", "day", 250]] },
-            "gemini-2-flash": { "caps": [["requests", "minute", 2000], ["tokens", "minute", 4000000], ["requests", "day", null]] },
-            "gemini-2-flash-lite": { "caps": [["requests", "minute", 4000], ["tokens", "minute", 4000000], ["requests", "day", null]] },
-            "gemini-4-argon": { "caps": [["requests", "minute", 1000], ["tokens", "minute", 2000000], ["requests", "day", null]] },
-            "gemini-2.5-flash-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
-            "gemini-2.5-pro-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 50]] },
-            "gemini-3.1-flash-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
-            "gemini-3.8-flash-tts": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
-            "gemini-3.5-transcribe": { "caps": [["requests", "minute", 10], ["tokens", "minute", 10000], ["requests", "day", 100]] },
-            "gemini-3.1-flash-image": { "caps": [["requests", "minute", 100], ["tokens", "minute", 200000], ["requests", "day", 1000]] },
-            "gemini-3.1-flash-lite-image": { "caps": [["requests", "minute", 150], ["tokens", "minute", 100000], ["requests", "day", 1000]] },
-            "gemini-3-pro-image": { "caps": [["requests", "minute", 20], ["tokens", "minute", 100000], ["requests", "day", 250]] },
-            "gemini-2.5-flash-image": { "caps": [["requests", "minute", 500], ["tokens", "minute", 500000], ["requests", "day", 2000]] },
-            "antigravity": { "caps": [["requests", "minute", 30], ["tokens", "minute", 200000], ["requests", "day", 1000]] },
-            "deep-research-pro-preview": { "caps": [["requests", "minute", 1], ["tokens", "minute", 500000], ["requests", "day", 1440]] },
-            "computer-use-preview": { "caps": [["requests", "minute", 150], ["tokens", "minute", 2000000], ["requests", "day", 10000]] }
+            "Antigravity": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  60
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  100000
+                ],
+                [
+                  "requests",
+                  "day",
+                  100
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  5
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10
+                ]
+              ]
+            },
+            "Gemini 3 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  5
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemini 3.1 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  15
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  500
+                ]
+              ]
+            },
+            "Gemini 3.1 Flash TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10
+                ]
+              ]
+            },
+            "Gemini 3.6 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  5
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemini 3.5 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  15
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  500
+                ]
+              ]
+            },
+            "Gemini 3.5 Transcribe": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  25
+                ]
+              ]
+            },
+            "Gemini 3.8 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  5
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemini 3.8 Flash Lite TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10
+                ]
+              ]
+            },
+            "Gemini 3.8 Flash TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10
+                ]
+              ]
+            },
+            "Gemini Embedding 1": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  100
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  30000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Gemini Embedding 2": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  100
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  30000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Gemini Robotics ER 2 Preview": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  5
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemma 4 26B": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  16000
+                ],
+                [
+                  "requests",
+                  "day",
+                  14400
+                ]
+              ]
+            },
+            "Gemma 4 31B": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  16000
+                ],
+                [
+                  "requests",
+                  "day",
+                  14400
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash Native Audio Dialog": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  1000000
+                ]
+              ]
+            },
+            "Gemini 3 Flash Live": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  65000
+                ]
+              ]
+            },
+            "Gemini 3.5 Live Translate": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  20000
+                ]
+              ]
+            },
+            "Gemini 3.5 Transcribe Live": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  20000
+                ]
+              ]
+            },
+            "Gemini 3.8 Live": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  65000
+                ]
+              ]
+            },
+            "Gemini 3.8 Live Extended Thinking": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  65000
+                ]
+              ]
+            }
+          }
+        },
+        "tier1": {
+          "capturedAt": "2026-10-29",
+          "evidence": "docs/research/providers-paid/Gemini API Rate Limit tier 1.html",
+          "models": {
+            "Gemini 3.8 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10000
+                ]
+              ]
+            },
+            "Gemini 3.1 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  4000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  150000
+                ]
+              ]
+            },
+            "Gemini 3.5 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  4000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  150000
+                ]
+              ]
+            },
+            "Antigravity": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  200000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Deep Research Pro Preview": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  500000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1440
+                ]
+              ]
+            },
+            "Gemini 2 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  2000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ]
+              ]
+            },
+            "Gemini 2 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  4000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ]
+              ]
+            },
+            "Computer Use Preview": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  150
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10000
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  1000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10000
+                ]
+              ]
+            },
+            "Nano Banana (Gemini 2.5 Flash Preview Image)": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  500
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  500000
+                ],
+                [
+                  "requests",
+                  "day",
+                  2000
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash Lite": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  4000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  100
+                ]
+              ]
+            },
+            "Gemini 2.5 Pro": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  150
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Gemini 2.5 Pro TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  50
+                ]
+              ]
+            },
+            "Gemini 3 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10000
+                ]
+              ]
+            },
+            "Nano Banana Pro (Gemini 3 Pro Image)": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  20
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  100000
+                ],
+                [
+                  "requests",
+                  "day",
+                  250
+                ]
+              ]
+            },
+            "Gemini 3.1 Pro": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  25
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  250
+                ]
+              ]
+            },
+            "Nano Banana 2 (Gemini 3.1 Flash Image)": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  100
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  200000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  150
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  100000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Gemini 3.1 Flash TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  100
+                ]
+              ]
+            },
+            "Gemini 3.6 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  10000
+                ]
+              ]
+            },
+            "Gemini 3.5 Transcribe": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  100
+                ]
+              ]
+            },
+            "Gemini 3.8 Flash Lite TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  100
+                ]
+              ]
+            },
+            "Gemini 3.8 Flash TTS": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  10
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  10000
+                ],
+                [
+                  "requests",
+                  "day",
+                  100
+                ]
+              ]
+            },
+            "Gemini 4 Argon": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ]
+              ]
+            },
+            "Gemini Embedding 1": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  1000000
+                ]
+              ]
+            },
+            "Gemini Embedding 2": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  1000000
+                ]
+              ]
+            },
+            "Gemini Nano Banana 2.1": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  100
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  200000
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ]
+              ]
+            },
+            "Gemini Omni 1.1 Flash": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  4
+                ],
+                [
+                  "requests",
+                  "day",
+                  20
+                ]
+              ]
+            },
+            "Gemini Robotics ER 2 Preview": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  86400
+                ]
+              ]
+            },
+            "Gemma 4 26B": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  16000
+                ],
+                [
+                  "requests",
+                  "day",
+                  14400
+                ]
+              ]
+            },
+            "Gemma 4 31B": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  16000
+                ],
+                [
+                  "requests",
+                  "day",
+                  14400
+                ]
+              ]
+            },
+            "Lyria 3 Clip": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  150
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  500
+                ]
+              ]
+            },
+            "Lyria 3 Pro": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  150
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  4000000
+                ],
+                [
+                  "requests",
+                  "day",
+                  500
+                ]
+              ]
+            },
+            "Gemini 2.5 Flash Native Audio Dialog": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  1000000
+                ]
+              ]
+            },
+            "Gemini 3 Flash Live": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  150000
+                ]
+              ]
+            },
+            "Gemini 3.5 Live Translate": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  100000
+                ]
+              ]
+            },
+            "Gemini 3.5 Transcribe Live": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  100000
+                ]
+              ]
+            },
+            "Gemini 3.8 Live": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  150000
+                ]
+              ]
+            },
+            "Gemini 3.8 Live Extended Thinking": {
+              "caps": [
+                [
+                  "tokens",
+                  "minute",
+                  250000
+                ]
+              ]
+            }
           }
         }
       },
@@ -223,13 +1300,174 @@
           "capturedAt": "2026-10-29",
           "evidence": "docs/research/providers-free/Groq Limits Free (OC fails).html",
           "models": {
-            "allam-2-7b": { "caps": [["requests", "minute", 30], ["requests", "day", 7000], ["tokens", "minute", 6000], ["tokens", "day", 500000]] },
-            "meta-llama/llama-prompt-guard-2-22m": { "caps": [["requests", "minute", 30], ["requests", "day", 14400], ["tokens", "minute", 15000], ["tokens", "day", 500000]] },
-            "meta-llama/llama-prompt-guard-2-86m": { "caps": [["requests", "minute", 30], ["requests", "day", 14400], ["tokens", "minute", 15000], ["tokens", "day", 500000]] },
-            "openai/gpt-oss-120b": { "caps": [["requests", "minute", 30], ["requests", "day", 1000], ["tokens", "minute", 8000], ["tokens", "day", 200000]] },
-            "openai/gpt-oss-20b": { "caps": [["requests", "minute", 30], ["requests", "day", 1000], ["tokens", "minute", 8000], ["tokens", "day", 200000]] },
-            "openai/gpt-oss-safeguard-20b": { "caps": [["requests", "minute", 3], ["requests", "day", 1000], ["tokens", "minute", 2000], ["tokens", "day", 200000]] },
-            "qwen/qwen3.8-27b": { "caps": [["requests", "minute", 30], ["requests", "day", 1000], ["tokens", "minute", 8000], ["tokens", "day", 200000]] }
+            "allam-2-7b": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "requests",
+                  "day",
+                  7000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  6000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  500000
+                ]
+              ]
+            },
+            "meta-llama/llama-prompt-guard-2-22m": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "requests",
+                  "day",
+                  14400
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  15000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  500000
+                ]
+              ]
+            },
+            "meta-llama/llama-prompt-guard-2-86m": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "requests",
+                  "day",
+                  14400
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  15000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  500000
+                ]
+              ]
+            },
+            "openai/gpt-oss-120b": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  8000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  200000
+                ]
+              ]
+            },
+            "openai/gpt-oss-20b": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  8000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  200000
+                ]
+              ]
+            },
+            "openai/gpt-oss-safeguard-20b": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  3
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  2000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  200000
+                ]
+              ]
+            },
+            "qwen/qwen3.8-27b": {
+              "caps": [
+                [
+                  "requests",
+                  "minute",
+                  30
+                ],
+                [
+                  "requests",
+                  "day",
+                  1000
+                ],
+                [
+                  "tokens",
+                  "minute",
+                  8000
+                ],
+                [
+                  "tokens",
+                  "day",
+                  200000
+                ]
+              ]
+            }
           }
         }
       }

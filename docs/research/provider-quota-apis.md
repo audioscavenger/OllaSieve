@@ -92,15 +92,20 @@ Verdict: `probeable` for paid usage. No free tier here, so the catalog carries n
 
 The rate-limits doc confirms the model: limits are per project, not per key, measured as RPM, in TPM and RPD, with RPD resetting at midnight Pacific. Limits vary per model and per usage tier, and the doc points at AI Studio for the actual numbers rather than publishing a table. Spend rate limits exist on paid tiers over a rolling 10-minute window.
 
-The capture proves the console shows used/limit per model for all three dimensions, example for Tier 1 (pay as you go):
+The console shows used/limit per model for all three dimensions. The free-tier capture gives the ceilings below; the Tier 1 (pay as you go) capture gives much higher ones (Gemini 3.8 Flash: 1K RPM, 2M TPM, 10K RPD), so account tier selects the ceiling.
+
+Free tier:
 
 | Model | RPM | TPM | RPD |
 | --- | --- | --- | --- |
-| Gemini 3.8 Flash | 2/1K | 210.74K/2M | 2/10K |
-| Gemini 3.1 Flash Lite | 2/4K | 264.82K/4M | 2/150K |
-| Gemini 2.5 Pro | 0/150 | 0/2M | 0/1K |
-| Gemini 3.1 Pro | 0/25 | 0/2M | 0/250 |
-| Gemini 2 Flash | 0/2K | 0/4M | unlimited |
+| Gemini 3.8 Flash | 0/5 | 0/250K | 0/20 |
+| Gemini 3.1 Flash Lite | 0/15 | 0/250K | 0/500 |
+| Gemini 2.5 Flash | 0/5 | 0/250K | 0/20 |
+| Gemini 3 Flash | 0/5 | 0/250K | 0/20 |
+| Gemini 2.5 Flash Lite | 0/10 | 0/250K | 0/20 |
+| Gemini 3.6 Flash | 0/5 | 0/250K | 0/20 |
+| Gemini 2.5 Pro | 0/0 | 0/0 | 0/0 (not on free tier) |
+| Gemini 3.1 Pro | 0/0 | 0/0 | 0/0 (not on free tier) |
 
 There is no documented API for those console numbers. Scraping would need a Google session, which is out of scope for a loopback tool with an API-key precedence chain.
 
