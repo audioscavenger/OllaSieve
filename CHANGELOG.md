@@ -49,5 +49,5 @@
 * Verified the debug trace (ticket #18): with `--debug`, `log.debug('jev_payload', ...)` in `src/class-server.js` now prints the complete Jev payload including the full `model` field and `instructions`/`criteria` keys, so operators can confirm tev1 receives the correct structure.
 * Enhanced status to report active ports with PIDs (ticket #17): `status` now probes all three ports (OllaSurf :11400, OllaClass :11401, Gateway :9091) but prints a line only for each port that is actually listening, with the listener PID taken from `netstat -ano` (Windows) or `ss -ltnp` (Linux); a missing line means the port is down, so a partial deployment is visible. Guarded by new fixture-driven parser tests in `tests/cli.test.js`.
 * Added `docs/research/local-config-surfaces.md` documenting local provider configuration surfaces (ticket #23): field maps for Pull, identity rules per source, version-fragility notes, recommended read strategies, no secrets.
-
+* Wired all 7 wayfinder issues (#31 map + #32-#37) onto the `OllaSieve Wayfinder` Projects board (#2) by label column (Backlog/Research/Grilling). Root cause of the earlier empty board: the add-card API takes the issue DB `id`, not the `#number`, so the prior attempt silently failed. Recorded the gotcha in `docs/wayfinder-cli-workflow.md`.
 ## Released
