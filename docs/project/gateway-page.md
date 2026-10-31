@@ -111,9 +111,14 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 - Console-only providers (Google) have no usage API, so their bars are estimated and labelled.
 - The 82 MB OpenCode DB and 11 MB catalog are read manually; the spinner covers latency and digest caching avoids re-parses, but a malformed WAL must degrade to CLI/files rather than fail the pull.
 
+## Settled from the wayfinder fog
+
+- Model ranking (Chatbot Arena position) does not affect provider ranking. Provider ranking is a user preference (`provider_order` in settings), and an exhausted provider account is skipped rather than re-ranked. See ADR-0007.
+- Providers without an observability API (Google Gemini, Groq) get `estimated` bars: the ceiling from the curated catalog plus local monitoring, labelled as estimated, never as a fabricated percentage. See ADR-0007 and `catalog/provider-caps.json`.
+
 ## Open decisions
 
-- The exact three-source reconciliation rule for usage numbers.
-- Minute-window handling: short cooldown until the window rolls over rather than marking a provider exhausted (protects ADR-0001 warm-up savings).
+- The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats).
+- Minute-window handling: short cooldown until the window rolls over rather than marking a provider exhausted (protects warm-up savings).
 - Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero.
 - The `auto`/fallback pool once the four pools exist.

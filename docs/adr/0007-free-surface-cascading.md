@@ -42,6 +42,14 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Loading penalty (10-20s) is acceptable as failover penalty
    - Only used when all provider accounts/models are exhausted
 
+## Settled from the wayfinder fog
+
+Two decisions were left open in the wayfinder map and are now settled here:
+
+1. **Provider ranking priority is a user preference, not a derived score.** Model ranking (Chatbot Arena position, scraped leaderboards) does not feed provider ranking. They are independent dimensions: model ranking orders models within a provider's answer to a task, provider ranking orders providers for the whole cascade. When a provider account is exhausted it is skipped; it is not re-ranked. Stored as `provider_order` in settings; editable by drag/drop.
+
+2. **Providers without an observability API get estimated bars, not zero or fabricated bars.** The ceiling comes from the curated catalog (`catalog/provider-caps.json`) and the used count comes from local monitoring (the ledger plus the proxy's own request counting). The bar is labelled `estimated` so the operator knows it is a ceiling against local traffic, not a measured remaining quota. This applies to Google Gemini (console only) and to Groq (unsupported in v1, kept for later).
+
 ## User story 1: Details on Google AI reasoning task (complex)
 
 Consider a user in the `hard_reasoning` free pool with provider ranking: `google → openrouter → opencode → ollama-cloud → rtx3090`. User stays with Google until they reach handoff.
