@@ -18,6 +18,8 @@ Single-context layout: one `GLOSSARY.md` and one `docs/adr/` at the repo root. S
 
 Wayfinder is the planning framework for large, foggy efforts. See `docs/agents/wayfinder-reference.md` for the full reference (map structure, ticket types, invocation modes, fog of war). The wayfinder skill itself lives in `~/.config/opencode/skills/engineering/wayfinder/`.
 
+Wayfinding operations (map, child tickets, blocking, frontier, claim, resolve) are documented in `docs/agents/issue-tracker.md` under "Wayfinding operations". CLI commands and board wiring are in `docs/agents/wayfinder-cli-reference.md` and `docs/agents/wayfinder-cli-workflow.md`. Sync rules and mirror governance are in `docs/agents/wayfinder-conventions.md`.
+
 Current map artifacts (OllaSieve):
 - `docs/wayfinder-map.md` — active wayfinder map mirror (destination, decisions so far, fog, out of scope)
 - `docs/agents/wayfinder-conventions.md` — sync rules, tea commands, Projects board column mapping, rule table
