@@ -18,6 +18,22 @@
 
 **Rule of thumb**: If it's a *decision* or *question* that belongs in the wayfinder tree, it lives in a Gitea issue with the `wayfinder:<type>` label. Everything else (ADRs, implementation specs, code) lives elsewhere.
 
+## Repo configuration (update per repository)
+
+- **Project ID**: `2` (verify with `gt api /repos/audioscavenger/OllaSieve/projects`)
+- **Column IDs**:
+  - Backlog: `5`
+  - Research: `9`
+  - Grilling: `8`
+  - Prototype: `6`
+  - Task: `10`
+  - Done: `7`
+- **Owner/Repo**: `audioscavenger/OllaSieve`
+- **Gitea URL**: `https://gitea.derewonko.com`
+- **Map Issue ID**: `#31` (verify with `gt issue view 31 --json number,title`)
+
+> ⚠️ These values are repo-specific. When moving to another repo, update all values in this section.
+
 ---
 
 ## 2. Ticket lifecycle (master → mirrors)

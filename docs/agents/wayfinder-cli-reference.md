@@ -12,6 +12,22 @@ All wayfinder tickets use `gt`. There is no `tea`; `tea` is deprecated. This fil
 - **Claim (first write)**: `gt issue edit <n> --add-assignee @me`.
 - **Frontier query**: list open `wayfinder:*` tickets (`gt issue list --state open --label ...`), drop any with an open blocker or assignee; first in map order wins.
 
+## Repo configuration (update per repository)
+
+- **Project ID**: `2` (verify with `gt api /repos/audioscavenger/OllaSieve/projects`)
+- **Column IDs**:
+  - Backlog: `5`
+  - Research: `9`
+  - Grilling: `8`
+  - Prototype: `6`
+  - Task: `10`
+  - Done: `7`
+- **Owner/Repo**: `audioscavenger/OllaSieve`
+- **Gitea URL**: `https://gitea.derewonko.com`
+- **Map Issue ID**: `#31` (verify with `gt issue view 31 --json number,title`)
+
+> ⚠️ These values are repo-specific. When moving to another repo, update all values in this section.
+
 ---
 
 ## Full lifecycle commands (one ticket, board to done)
