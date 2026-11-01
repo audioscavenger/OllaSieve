@@ -65,7 +65,7 @@ When a mistake repeats, fix it at the highest level that works, then add the rul
 
 | Rule | Mistake class | Enforced by |
 |---|---|---|
-| Close issues with a reason comment | Issues closed without reason (3rd occurrence) | `gt issue close <n> --comment "Reason: completed\|not planned"` (issue-tracker.md mandates `gt`, which requires `--comment` on close) |
+| Close issues with a reason comment | Issues closed without reason (3rd occurrence) | `gt issue close <n> --comment "Reason: completed\|not planned"` (Gitea has no formal close-reason field; the comment IS the reason. issue-tracker.md mandates `--comment` on every close.) |
 | All file references must resolve | Stale refs to moved/deleted files (wayfinder-conventions.md, commit-work.md) | `grep` for referenced paths in docs/ before commit; no dangling references |
 | One map per effort | Two overlapping wayfinder maps (#20 and #31) | Consolidated to map #31; map #20 closed as superseded |
 | Research scoped per map | Research mixed across unrelated maps | `docs/research/map-<n>/` convention; top-level only for cross-map research |
