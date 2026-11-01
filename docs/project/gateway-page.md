@@ -35,7 +35,7 @@ The move to `backend/`/`frontend/` happens first, as one mechanical commit with 
 
 ## Frontend technology
 
-React, built with Vite, served by the Gateway as static files from `frontend/dist/`. Rationale: the page manages four ranked pools, a pull preview, and per-count usage bars, which is stateful UI where a component model earns its keep; and React matches MuxLayer, which is the page's visual inspiration. The earlier "server-rendered HTML, native ES modules, no build step" premise is overridden (and is noted as superseded at the top of `docs/research/muxlayer-patterns.md`).
+React, built with Vite, served by the Gateway as static files from `frontend/dist/`. Rationale: the page manages four ranked pools, a pull preview, and per-count usage bars, which is stateful UI where a component model earns its keep; and React matches MuxLayer, which is the page's visual inspiration. The earlier "server-rendered HTML, native ES modules, no build step" premise is overridden (and is noted as superseded at the top of `docs/research/map-20/muxlayer-patterns.md`).
 
 The server stays CommonJS. The browser build is separate from the server module system; nothing about the page justifies migrating the server to ESM now. That idea is revoked. An ESM migration remains deferred until a real need (dynamic plugin loading, top-level await) appears, consistent with ADR-0006.
 

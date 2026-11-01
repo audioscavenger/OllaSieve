@@ -55,5 +55,5 @@ _(Consciously ruled out of this wayfinder effort — stays here, never graduates
 - `docs/adr/` — ADR files (`0001-` through `0007-`). Read ADR-0007 for the destination spec skeleton.
 - `docs/agents/issue-tracker.md` — `gt` CLI reference
 - `docs/agents/triage-labels.md` — label vocabulary
-- `docs/research/` — research notes (`gitea-projects-evaluation.md`, `issue-tracker-decision-trees.md`, etc.)
+- `docs/research/` — research notes. Per-map research lives in `docs/research/map-<n>/` (e.g. `map-20/` for the Gateway page map); general/cross-map research stays at the top level.
 - `docs/project/gateway-page.md` — related project planning

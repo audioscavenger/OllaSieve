@@ -104,7 +104,7 @@
       "tiers": {
         "hobby": {
           "capturedAt": "2026-10-30",
-          "evidence": "docs/research/providers-free/Vercel Budgets Spend.html",
+          "evidence": "docs/research/map-20/providers-free/Vercel Budgets Spend.html",
           "models": {}
         }
       }
@@ -159,7 +159,7 @@
       "tiers": {
         "free": {
           "capturedAt": "2026-10-30",
-          "evidence": "docs/research/providers-free/opencode Models.html",
+          "evidence": "docs/research/map-20/providers-free/opencode Models.html",
           "condition": "free model variants priced at 0.00 per 1M tokens",
           "models": {
             "beam-free": {
@@ -216,7 +216,7 @@
       "tiers": {
         "free": {
           "capturedAt": "2026-10-30",
-          "evidence": "docs/research/providers-free/Gemini API Rate Limit tier Free.html",
+          "evidence": "docs/research/map-20/providers-free/Gemini API Rate Limit tier Free.html",
           "models": {
             "Antigravity": {
               "caps": [
@@ -618,7 +618,7 @@
         },
         "tier1": {
           "capturedAt": "2026-10-29",
-          "evidence": "docs/research/providers-paid/Gemini API Rate Limit tier 1.html",
+          "evidence": "docs/research/map-20/providers-paid/Gemini API Rate Limit tier 1.html",
           "models": {
             "Gemini 3.8 Flash": {
               "caps": [
@@ -1288,7 +1288,7 @@
           }
         }
       },
-      "notesTiers": "Tier 1 (pay as you go) and comparison captures now live in docs/research/providers-paid/ (Gemini API Rate Limit tier 1.html, compare tier 1 vs free/tier 2/tier 3, Gemini API Usage.html, Gemini API Pricing in 2026...html). Only the free tier is transcribed here; the ceiling differs per tier and must be selected by account tier at display time."
+      "notesTiers": "Tier 1 (pay as you go) and comparison captures now live in docs/research/map-20/providers-paid/ (Gemini API Rate Limit tier 1.html, compare tier 1 vs free/tier 2/tier 3, Gemini API Usage.html, Gemini API Pricing in 2026...html). Only the free tier is transcribed here; the ceiling differs per tier and must be selected by account tier at display time."
     },
     "groq": {
       "label": "Groq",
@@ -1298,7 +1298,7 @@
       "tiers": {
         "free": {
           "capturedAt": "2026-10-29",
-          "evidence": "docs/research/providers-free/Groq Limits Free (OC fails).html",
+          "evidence": "docs/research/map-20/providers-free/Groq Limits Free (OC fails).html",
           "models": {
             "allam-2-7b": {
               "caps": [
