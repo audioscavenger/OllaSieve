@@ -34,7 +34,7 @@ OllaSieve runs OllaSurf on :11400 and OllaClass on :11401. To kill a specific in
 
 ## Navigation
 
-- Architecture decisions live in `docs/adr/` (start with `docs/adr/0004-jsonl-observability-decision-trace.md`; see also `0001` through `0005`).
+- Architecture decisions live in `docs/adr/` (start with `docs/adr/0006-gateway-rebuild.md`; see also `0007-free-surface-cascading.md`).
 - CLI/debug entry points: `index.js` (entry), `src/cli.js` (CLI parsing), `tests/cli.test.js`.
 
 ## Editing & comments
