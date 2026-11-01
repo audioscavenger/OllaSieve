@@ -58,3 +58,19 @@ OllaSieve runs OllaSurf on :11400 and OllaClass on :11401. To kill a specific in
 
 - No em dashes in any prose in this repo. Use a hyphen, colon, period, parentheses, or a conjunction instead.
 - Machine-wide file, encoding, and line-ending rules live in the global `~/.config/opencode/AGENTS.md`, not here.
+
+## Rule table (mistake classes and their enforcement)
+
+When a mistake repeats, fix it at the highest level that works, then add the rule here. A rule without an enforcer is a repeat waiting to happen.
+
+| Rule | Mistake class | Enforced by |
+|---|---|---|
+| Close issues with a reason comment | Issues closed without reason (3rd occurrence) | `gt issue close <n> --comment "Reason: completed\|not planned"` (issue-tracker.md mandates `gt`, which requires `--comment` on close) |
+| All file references must resolve | Stale refs to moved/deleted files (wayfinder-conventions.md, commit-work.md) | `grep` for referenced paths in docs/ before commit; no dangling references |
+| One map per effort | Two overlapping wayfinder maps (#20 and #31) | Consolidated to map #31; map #20 closed as superseded |
+| Research scoped per map | Research mixed across unrelated maps | `docs/research/map-<n>/` convention; top-level only for cross-map research |
+| No close without reason | Agents call `tea issues close` without posting a comment | issue-tracker.md mandates `gt` which requires `--comment` on close |
+| Commit all implementation work | Work left uncommitted between sessions | AGENTS.md ticket update rule + `correct` skill |
+| Update references when moving files | Files moved without updating docs/AGENTS.md | Rule table + pre-commit review |
+
+Drop a rule once its mistake can't happen.
