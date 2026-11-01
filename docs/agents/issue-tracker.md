@@ -9,7 +9,11 @@ Issues and specs for this repo live as Gitea issues. Use the `gt` CLI for all op
 - **List issues**: `gt issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gt issue comment <number> --body "..."`
 - **Apply / remove labels**: `gt issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: Gitea has no formal close-reason field (no `--reason` flag, no `state_reason` on the issue). The close reason is conveyed by posting a comment **before** closing. Always use: `gt issue close <number> --comment "Reason: completed"` for done work, or `gt issue close <number> --comment "Reason: not planned"` for rejections. Never close without `--comment`. See `triage-labels.md` for close-reason definitions.
+- **Close**: Gitea has no formal close-reason field (no `--reason` flag, no `state_reason` on the issue). The close reason is conveyed by posting a comment **before** closing. Always use `gt issue close <number> --comment "Reason: <reason>"`. The three close reasons are:
+  - `Reason: completed` — work is done (all checkboxes checked, code committed, tests pass).
+  - `Reason: not planned` — rejected or will not be actioned (superseded, obsolete, out of scope).
+  - `Reason: duplicate` — duplicate of another issue (link the canonical issue in the comment).
+  Never close without `--comment`. See `triage-labels.md` for close-reason definitions.
 
 Infer the repo from `git remote -v`; `gt` does this automatically when run inside a clone.
 

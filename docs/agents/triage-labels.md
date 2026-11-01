@@ -16,4 +16,16 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 Rejections close as `not planned`.
 
+## Close reasons
+
+Gitea has no formal close-reason field. The close reason is conveyed via a comment posted before closing. Three close reasons are used:
+
+| Close reason | When to use |
+|---|---|
+| `Reason: completed` | Work is done: all checkboxes checked, code committed, tests pass. |
+| `Reason: not planned` | Rejected or will not be actioned: superseded, obsolete, out of scope. |
+| `Reason: duplicate` | Duplicate of another issue; link the canonical issue in the comment. |
+
+Always post the close reason comment before closing: `gt issue close <number> --comment "Reason: <reason>"`. Never close without `--comment`.
+
 Note: the five `wayfinder:*` labels (`wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, `wayfinder:task`) are defined by the wayfinder skill and documented under "Wayfinding operations" in `docs/agents/issue-tracker.md`; they are not triage roles and are not listed here.
