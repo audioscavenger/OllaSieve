@@ -23,7 +23,7 @@ See `docs/wayfinder-conventions.md` for the full synchronization rules: Gitea Is
 
 ## Decisions so far
 
-_(One line per closed wayfinder ticket; appended as tickets close. Read `docs/wayfinder-conventions.md` for the close pattern: `tea comments <n> "Reason: completed"` then `tea issues close <n>`. After closing, add the gist here.)_
+_(One line per closed wayfinder ticket; appended as tickets close. Read `docs/wayfinder-conventions.md` for the close pattern: `gt issue comment <n> --body "Reason: completed"` then `gt issue close <n>`. After closing, add the gist here.)_
 
 _No closed wayfinder tickets yet — map created, child tickets to be charted._
 
@@ -51,7 +51,7 @@ _(Consciously ruled out of this wayfinder effort — stays here, never graduates
 
 ## Related files and resources
 
-- `docs/wayfinder-conventions.md` — sync rules, tea commands, mirror governance (this is the master reference for agents)
+- `docs/wayfinder-conventions.md` — sync rules, gt command recipes, mirror governance (master reference for agents)
 - `docs/adr/` — ADR files (`0001-` through `0007-`). Read ADR-0007 for the destination spec skeleton.
 - `docs/agents/issue-tracker.md` — `tea` CLI reference
 - `docs/agents/triage-labels.md` — label vocabulary

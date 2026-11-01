@@ -8,10 +8,10 @@
 
 | Layer | What it stores | Master/Mirror | How to edit |
 |---|---|---|---|
-| **Gitea Issue `wayfinder:map`** | Destination, notes, fog of war, decision index, cross-references to child issues | **Master** | Edit the issue body directly via `tea issues edit <number> --description "..."` or `tea api` |
-| **Child Gitea Issues** (`wayfinder:research`, `wayfinder:grilling`, `wayfinder:prototype`, `wayfinder:task`) | Individual questions, resolutions, blocking refs, answers | **Master** | Create with `tea issues create --label wayfinder:<type> --title "..."`. Close with `tea comments <n> "Reason: completed"` then `tea issues close <n>` |
-| **Gitea Projects board** (https://gitea.derewonko.com/audioscavenger/OllaSieve/projects) | Visual Kanban: columns show child issues linked by ID. Does **not** contain text. | **Mirror** (cannot drift — links by issue ID, not text) | Add/remove issues via `tea api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{issue_id}/move` or `POST .../projects/{id}/issues/{issue_id}` |
-| **`docs/wayfinder-conventions.md`** (this file) | Governance, sync patterns, tea command recipes | **Master** (reference only) | Edit locally; treat as reference, not auto-synced |
+| **Gitea Issue `wayfinder:map`** | Destination, notes, fog of war, decision index, cross-references to child issues | **Master** | Edit the issue body directly via `gt issue edit <number> --body "..."` or `gt api` |
+| **Child Gitea Issues** (`wayfinder:research`, `wayfinder:grilling`, `wayfinder:prototype`, `wayfinder:task`) | Individual questions, resolutions, blocking refs, answers | **Master** | Create with `gt issue create --label wayfinder:<type> --title "..."`. Close with `gt issue comment <n> --body "Reason: completed"` then `gt issue close <n>` |
+| **Gitea Projects board** (https://gitea.derewonko.com/audioscavenger/OllaSieve/projects) | Visual Kanban: columns show child issues linked by ID. Does **not** contain text. | **Mirror** (cannot drift — links by issue ID, not text) | Add/remove issues via `gt api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{issue_id}/move` or `POST .../projects/{id}/issues/{issue_id}` |
+| **`docs/wayfinder-conventions.md`** (this file) | Governance, sync patterns, gt command recipes | **Master** (reference only) | Edit locally; treat as reference, not auto-synced |
 | **`docs/wayfinder-map.md`** | Human-readable mirror of the `wayfinder:map` issue body (destination, notes, fog, decisions-so-far). | **Mirror** — update after each map change | Copy from Gitea issue body, or run export script after closing tickets |
 | **`docs/adr/`** | Architectural decision records (ADR-0001 through ADR-00xx) | **Master** for specs; separate from wayfinder | Edit ADR files directly; reference from wayfinder map if needed |
 | **`WAYFINDER_MAP.md`** (root, historical) | Original flat-file map format; superseded by `docs/wayfinder-map.md`. | **Historical only** — do not edit | Do not edit; preserved for reference |
@@ -26,14 +26,14 @@
 
 ```bash
 # 1. Create the issue with the right label
-tea issues create \
+gt issue create \
   --label wayfinder:research \
   --title "Research: How to handle provider-specific units (TPM vs RPM vs requests) in normalized (unit, window, limit)"
 
 # 2. (Optional) Add it to the Projects board — put it in the "Research" column
-#   Find the project ID: tea api /repos/audioscavenger/OllaSieve/projects
-#   Find or create a column: tea api /repos/audioscavenger/OllaSieve/projects/{id}/columns
-tea api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{new_issue_id}/move \
+#   Find the project ID: gt api /repos/audioscavenger/OllaSieve/projects
+#   Find or create a column: gt api /repos/audioscavenger/OllaSieve/projects/{id}/columns
+gt api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{new_issue_id}/move \
   -d "{\"sorting\": 0}"   # 0 = top of column, adjust as needed
 ```
 
@@ -41,10 +41,10 @@ tea api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{new_issue_
 
 ```bash
 # 1. Add a resolution comment (required before close)
-tea comments <issue_number> "Reason: completed"
+gt issue comment <issue_number> --body "Reason: completed"
 
 # 2. Close the issue
-tea issues close <issue_number>
+gt issue close <issue_number>
 
 # 3. Update the map mirror (docs/wayfinder-map.md)
 #    - Remove the closed ticket from "Not yet specified" / "Decisions so far" as appropriate
@@ -52,7 +52,7 @@ tea issues close <issue_number>
 
 # 4. Update Projects board (optional — board auto-updates via ID links, 
 #    but you may want to re-sort the column)
-tea api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{closed_issue_id}/move \
+gt api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{closed_issue_id}/move \
   -d "{\"sorting\": <new_position>}"   # move to "Done" column, e.g., sorting: 999
 ```
 
@@ -120,7 +120,7 @@ Since there's no auto-sync script, follow this convention:
 1. **Edit the Gitea issue first** — destination, notes, fog, decisions. This is the master.
 2. **After any change to the Gitea issue**, open `docs/wayfinder-map.md` and apply the same changes. Treat the file as "last known good copy" — if it diverges, the Gitea issue wins.
 3. **Before starting work in a new session**, read both:
-   - The Gitea `wayfinder:map` issue (via `tea issues <number>`)
+   - The Gitea `wayfinder:map` issue (via `gt issue view <number> --json body`)
    - `docs/wayfinder-map.md`
    If they differ, overwrite the flat file from the issue (or note the divergence in your session notes).
 
@@ -143,21 +143,21 @@ Since there's no auto-sync script, follow this convention:
 
 ```bash
 # 1. Create the Projects board (if not exists):
-tea api /repos/audioscavenger/OllaSieve/projects -d '{"title":"OllaSieve Wayfinder"}'
+gt api /repos/audioscavenger/OllaSieve/projects -d '{"title":"OllaSieve Wayfinder"}'
 
 # 2. Create columns (order matters for sorting):
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Backlog","color":"#6b4fe4"}'
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Research","color":"#d0e767"}'
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Grilling","color":"#fd6c6c"}'
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Prototype","color":"#fd6ce8"}'
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Task","color":"#6d9fff"}'
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Done","color":"#5d6d7e"}'
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Backlog","color":"#6b4fe4"}'
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Research","color":"#d0e767"}'
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Grilling","color":"#fd6c6c"}'
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Prototype","color":"#fd6ce8"}'
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Task","color":"#6d9fff"}'
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns -d '{"title":"Done","color":"#5d6d7e"}'
 
 # 3. After creating child tickets, add each to the appropriate column:
 #    (replace project_id and issue_id with real values)
 #    NOTE: project_id is 2, not 1. Column IDs are assigned by Gitea (verify with GET /projects/2/columns).
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns/{research_cid}/issues/{issue_id}  # Research column
-tea api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns/{grilling_cid}/issues/{issue_id}  # Grilling column
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns/{research_cid}/issues/{db_id}  # Research column
+gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns/{grilling_cid}/issues/{db_id}  # Grilling column
 # etc.
 ```
 
@@ -190,19 +190,19 @@ If you have multiple OllaSieve-like repos that share the same wayfinder map stru
 
 ---
 
-## 7. Quick-reference tea command cheat sheet
+## 7. Quick-reference gt command cheat sheet
 
 | Action | Command |
 |---|---|
-| Create wayfinder:map issue | `tea issues create --label wayfinder:map --title "Wayfinder Map: <name>"` |
-| Create research ticket | `tea issues create --label wayfinder:research --title "Research: <question>"` |
-| Close a ticket (with reason) | `tea comments <n> "Reason: completed"` then `tea issues close <n>` |
-| Add issue to Projects column | `tea api /repos/audioscavenger/OllaSieve/projects/{pid}/columns/{cid}/issues/{iid}` |
-| Move issue to another column | `tea api /repos/audioscavenger/OllaSieve/projects/{pid}/issues/{iid}/move -d "{\"sorting\": <new_pos>}"` |
-| List open wayfinder tickets | `tea issues list --state open --labels "wayfinder:research,wayfinder:grilling,wayfinder:prototype,wayfinder:task"` |
-| Read an issue body | `tea issues <n> --fields "body" --output txt` |
-| List labels | `tea labels list` |
-| Create a label | `tea labels create --name "wayfinder:map" --color "6b4fe4" --description "The canonical wayfinder map issue"` |
+| Create wayfinder:map issue | `gt issue create --label wayfinder:map --title "Wayfinder Map: <name>" --body-file -` |
+| Create research ticket | `gt issue create --label wayfinder:research --title "Research: <question>" --body-file -` |
+| Close a ticket (with reason comment) | `gt issue comment <n> --body "Reason: completed"`; `gt issue close <n>` |
+| Add issue to Projects column | `gt api /repos/audioscavenger/OllaSieve/projects/{pid}/columns/{cid}/issues/{db_id}` |
+| Move issue to another column | `gt api /repos/audioscavenger/OllaSieve/projects/{pid}/issues/{db_id}/move -d '{"sorting": <new_pos>}'` |
+| List open wayfinder tickets | `gt issue list --state open --label wayfinder:research --label wayfinder:grilling ...` (use `--label` per filter) |
+| Read an issue body | `gt issue view <n> --json body` |
+| List labels | `gt api /repos/audioscavenger/OllaSieve/labels` |
+| Create a label | `gt api /repos/audioscavenger/OllaSieve/labels -d '{"name":"wayfinder:map","color":"6b4fe4","description":"..."}'` |
 
 ---
 
@@ -213,7 +213,7 @@ If you have multiple OllaSieve-like repos that share the same wayfinder map stru
 | Editing `docs/wayfinder-map.md` **without** updating the Gitea issue | The file becomes stale; next session starts from wrong destination |
 | Editing the Gitea issue **without** updating `docs/wayfinder-map.md` | The flat file drifts; humans reading the file get wrong info |
 | Putting free-form text into Gitea Projects columns | Projects links by ID only; text in column titles is fine, but item bodies aren't searchable/queryable |
-| Using `tea issues edit --add-labels` to add `wayfinder:<type>` to an issue that already has a different `wayfinder:<type>` label | The label switch changes the ticket type; better to close and recreate with the right label |
+| Using `gt issue edit --add-label` to add `wayfinder:<type>` to an issue that already has a different `wayfinder:<type>` label | The label switch changes the ticket type; better to close and recreate with the right label |
 | Treating the Projects board as the map | The board is a **mirror**; the map issue body is the source. The board can show stale data if you only update it manually without closing/opening tickets. |
 
 ---

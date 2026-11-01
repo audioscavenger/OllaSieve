@@ -30,7 +30,7 @@ If you pass the `#number` (for example `.../issues/32`), Gitea responds with `{"
 Read the real DB id from the issue (the `id` field, not the `number` field) before wiring:
 
 ```
-tea api /repos/{owner}/{repo}/issues/{number}   # then read the "id" field
+gt api /repos/{owner}/{repo}/issues/{number}   # then read the "id" field
 ```
 
 In `docs/wayfinder-conventions.md` section 5, the `{issue_id}` placeholder is this DB id.
