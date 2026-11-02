@@ -1,8 +1,8 @@
 # MuxLayer patterns worth borrowing
 
-> Superseded premise: this file was written under the assumption that the Gateway page would be server-rendered HTML with native ES modules and no build step. That decision is overridden by `docs/project/gateway-page.md`, which adopts React + Vite. The patterns below (information architecture and visual cues) transfer regardless; the "React machinery does not" line in this introduction no longer holds, and the "Avoid" list item about React is moot. The patterns are still worth borrowing.
+The patterns below (information architecture and visual cues) transfer regardless; the "React machinery does not" line in this introduction no longer holds, and the "Avoid" list item about React is moot. The patterns are still worth borrowing.
 
-Companion screenshot: `docs/research/map-20/muxlayer/dashboard-en.png` (2560x1600 dashboard, MuxLayer main).
+Companion screenshot: `research/dashboard-en.png` (2560x1600 dashboard, MuxLayer main).
 
 Source repo: `https://github.com/dengmengmian/muxlayer` (Tauri + React 19 + Vite + TypeScript). Patterns below are cited by repo path.
 

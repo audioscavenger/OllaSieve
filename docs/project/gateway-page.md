@@ -1,6 +1,6 @@
 # Gateway page (:9091)
 
-The Gateway is the manager role of OllaSieve: it serves a page on :9091 that controls and observes OllaSurf and OllaClass. This file is the single source of truth for the Gateway's design. Research that produced these decisions lives in `docs/research/`; the terms used here are the project's glossary terms (`GLOSSARY.md`).
+The Gateway is the manager role of OllaSieve: it serves a page on :9091 that controls and observes OllaSurf and OllaClass. This file is the single source of truth for the Gateway's design. Research that produced these decisions lives in `research/`; the terms used here are the project's glossary terms (`../../GLOSSARY.md`).
 
 ## Roles (fixed)
 
@@ -35,7 +35,7 @@ The move to `backend/`/`frontend/` happens first, as one mechanical commit with 
 
 ## Frontend technology
 
-React, built with Vite, served by the Gateway as static files from `frontend/dist/`. Rationale: the page manages four ranked pools, a pull preview, and per-count usage bars, which is stateful UI where a component model earns its keep; and React matches MuxLayer, which is the page's visual inspiration. The earlier "server-rendered HTML, native ES modules, no build step" premise is overridden (and is noted as superseded at the top of `docs/research/map-20/muxlayer-patterns.md`).
+React, built with Vite, served by the Gateway as static files from `frontend/dist/`. Rationale: the page manages four ranked pools, a pull preview, and per-count usage bars, which is stateful UI where a component model earns its keep; and React matches MuxLayer, which is the page's visual inspiration. The earlier "server-rendered HTML, native ES modules, no build step" premise is overridden (and is noted as superseded at the top of `research/muxlayer-patterns.md`).
 
 The server stays CommonJS. The browser build is separate from the server module system; nothing about the page justifies migrating the server to ESM now. That idea is revoked. An ESM migration remains deferred until a real need (dynamic plugin loading, top-level await) appears, consistent with ADR-0006.
 
@@ -46,7 +46,7 @@ One SQLite database per entity, no foreign keys anywhere. `db.js` exposes one op
 - `data/settings.db` — gateway settings, autostart, gates, snapshots.
 - `data/accounts.db` — provider accounts and credential metadata (pointer only; never the secret).
 - `data/usage.db` — usage events, provider state, daily summaries. Replaceable.
-- `data/catalog.db` — pulled provider/model catalog (digest-cached), imported at pull time from the hand-curated source files in `catalog/` (e.g. `catalog/provider-caps.json`).
+- `catalog/provider-caps.json` — pulled provider/model catalog (digest-cached), imported at pull time from the hand-curated source files in `catalog/` (e.g. `catalog/provider-caps.json`).
 
 Pool names are `hard_reasoning`, `trivial`, `research`, `implement` and match the classifier categories Jev returns, so no mapping layer is needed.
 
@@ -113,7 +113,18 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 - Console-only providers (Google) have no usage API, so their bars are estimated and labelled.
 - The 82 MB OpenCode DB and 11 MB catalog are read manually; the spinner covers latency and digest caching avoids re-parses, but a malformed WAL must degrade to CLI/files rather than fail the pull.
 
+## Breach UX (canonical example from ADR-0007 user story 1)
+
+A cap breach is communicated on both surfaces at once, because the user cannot watch the dashboard while working in OpenChamber:
+
+- Dashboard rail: the model's bar flashes red with a bubble such as "2 left!".
+- Out-of-band status: a structured non-2xx reply OpenChamber renders as a toast (e.g. "--- WARNING: 5 left! ---" injected after the 15th reply). Delay and warning messages are never part of the assistant message body, so they do not enter session history and cannot poison the prompt.
+
+The delay itself is handled like a crash recovery (see ollama-warden's `attemptRetry`): re-fire the same body only if the socket is still open, never mutating content, never showing a retry notice. If the socket is closed, return the structured status reply instead.
+
 ## Settled decisions (D01–D19)
+
+Handles are `D01`, `D02`, ... for design decisions (wayfinder + grill stage). Implementation tasks get `T01`, `T02`, ... handles once the build starts. A task cites the D handle(s) it implements.
 
 - **D01** Provider ranking is a user preference (`provider_order` in settings); model ranking (Chatbot Arena) does not feed it. An exhausted provider account is skipped, not re-ranked. (ADR-0007)
 - **D02** Providers without an observability API (Google Gemini, Groq) get `estimated` bars: ceiling from `catalog/provider-caps.json` plus local monitoring, labelled `estimated`, never a fabricated percentage. (ADR-0007)
@@ -122,7 +133,7 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 - **D05** Swarm mode: user-activated; spreads concurrent sub-agent requests across eligible pools; main session keeps sequential cascade; per-pool `swarmEligible` flag (eligible, not reserved); backpressure is one in-flight request per account. (ADR-0007 #10)
 - **D06** Paid limit: user-declared daily dollar ceiling per paid account; paid phase activates only after every free pool for the task at hand is exhausted everywhere, in the same provider priority order. (ADR-0007 #8)
 - **D07** Out-of-band status: delay/warning messages are never part of the assistant message body; they are out-of-band status (non-2xx with structured body OpenChamber renders as a toast). (ADR-0007 #9)
-- **D08** Breach UX: alert on both surfaces at once — dashboard rail flash + out-of-band toast. (see Breach UX section below)
+- **D08** Breach UX: alert on both surfaces at once — dashboard rail flash + out-of-band toast. (see Breach UX section above)
 - **D09** Pool names equal classifier categories: `hard_reasoning`, `trivial`, `research`, `implement`. No mapping layer. (ADR-0007)
 - **D10** Single process, no children; Start/Stop act on in-process servers. (ADR-0006)
 - **D11** Frontend: React + Vite + Tailwind + shadcn/ui, built to `frontend/dist/`. (ADR-0006)
@@ -135,24 +146,11 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 - **D18** Usage bars: three account-level bars (requests, tokens, dollars), summing only pool-referenced models, source-labelled `measured`/`estimated`/`none`. (plan)
 - **D19** Probes: one provider at a time; per-provider backoff; cached timestamp. (plan)
 
-## Breach UX (canonical example from ADR-0007 user story 1)
-
-A cap breach is communicated on both surfaces at once, because the user cannot watch the dashboard while working in OpenChamber:
-
-- Dashboard rail: the model's bar flashes red with a bubble such as "2 left!".
-- Out-of-band status: a structured non-2xx reply OpenChamber renders as a toast (e.g. "--- WARNING: 5 left! ---" injected after the 15th reply). Delay and warning messages are never part of the assistant message body, so they do not enter session history and cannot poison the prompt.
-
-The delay itself is handled like a crash recovery (see ollama-warden's `attemptRetry`): re-fire the same body only if the socket is still open, never mutating content, never showing a retry notice. If the socket is closed, return the structured status reply instead.
-
 ## Open decisions (D20–D25)
 
 - **D20** The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats).
 - **D21** Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable.
 - **D22** Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero.
 - **D23** The `auto`/fallback pool once the four pools exist.
-- **D24** Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle. (Research in flight.)
+- **D24** Sub-agent request identification: OpenCode sends `x-opencode-parent-session-id` (and redundant `x-parent-session-id`) on sub-agent provider requests; main-thread requests omit both. OllaSurf classifies by presence of either header. Fallback: per-agent `request.headers` injection (`X-OllaSieve-Swarm: 1`) or a dedicated virtual model (`ollasurf/swarm`). See `docs/research/opencode-subagent-identification.md`. (Settled.)
 - **D25** VRAM vs provider quotas for local models (how local_compute caps are defined and enforced).
-- Cross-pool fallback ordering and whether it is user-configurable.
-- Swarm eligibility semantics: eligible (can be picked by swarm) vs reserved (swarm-only, excluded from sequential).
-- Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle.
-- Account-level exhaustion cascade: when one model exhausts an account, all sibling models under that account are flagged exhausted too (OpenCode free models share one account quota). Free exhaustion does not block paid models on the same account; paid limits are user-declared per account until a provider exposes them via API.
