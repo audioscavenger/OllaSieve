@@ -23,7 +23,7 @@ See `../agents/wayfinder-conventions.md` for the full synchronization rules: Git
 
 ## Decisions so far
 
-_(One line per closed wayfinder ticket; appended as tickets close. Read `../agents/wayfinder-conventions.md` for the close pattern: `gt issue comment <n> --body "Reason: completed"` then `gt issue close <n>`. After closing, add the gist here.)_
+_(One line per closed wayfinder ticket; appended as tickets close. Read `../agents/wayfinder-conventions.md` for the close pattern: `issue_write({ method: "add_comment", issue_number, body: "Reason: completed" })` then `issue_write({ method: "update", issue_number, state: "closed" })`. After closing, add the gist here.)_
 
 - **D01** Provider ranking is a user preference (`provider_order` in settings); model ranking (Chatbot Arena) does not feed it. An exhausted provider account is skipped, not re-ranked. (ADR-0007) — Scope: Gateway (pool ranking)
 - **D02** Providers without an observability API (Google Gemini, Groq) get `estimated` bars: ceiling from `../../catalog/provider-caps.json` plus local monitoring, labelled `estimated`, never a fabricated percentage. (ADR-0007) — Scope: Gateway (usage rail)
@@ -64,7 +64,7 @@ _(Consciously ruled out of this wayfinder effort — stays here, never graduates
 
 ## Related files and resources
 
-- `../agents/wayfinder-conventions.md` — sync rules, gt command recipes, mirror governance (master reference for agents)
+- `../agents/wayfinder-conventions.md` — sync rules, MCP tool recipes, mirror governance (master reference for agents)
 - `../adr/` — ADR files (`0001-` through `0007-`). Read ADR-0007 for the destination spec skeleton.
 - `../agents/issue-tracker.md` — `gt` CLI reference
 - `../agents/triage-labels.md` — label vocabulary

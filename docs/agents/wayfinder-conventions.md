@@ -2,17 +2,19 @@
 
 **Purpose**: This file documents the single source of truth, mirrors, and sync conventions for wayfinder tickets so that every agent (and human) knows where to edit and how to keep everything consistent.
 
+**Primary interface**: Gitea MCP server (`gitea_*` tools). The `gt` CLI is used only where MCP lacks coverage (raw API for board setup, CI scripting, offline use). See the gt gaps section at the end.
+
 ---
 
 ## 1. Source of truth hierarchy
 
 | Layer | What it stores | Master/Mirror | How to edit |
 |---|---|---|---|
-| **Gitea Issue `wayfinder:map`** | Destination, notes, fog of war, decision index, cross-references to child issues | **Master** | Edit the issue body directly via `gt issue edit <number> --body "..."` or `gt api` |
-| **Child Gitea Issues** (`wayfinder:research`, `wayfinder:grilling`, `wayfinder:prototype`, `wayfinder:task`) | Individual questions, resolutions, blocking refs, answers | **Master** | Create with `gt issue create --label wayfinder:<type> --title "..."`. Close with `gt issue comment <n> --body "Reason: completed"` then `gt issue close <n>` |
-| **Gitea Projects board** (https://gitea.derewonko.com/audioscavenger/OllaSieve/projects) | Visual Kanban: columns show child issues linked by ID. Does **not** contain text. | **Mirror** (cannot drift — links by issue ID, not text) | Add/remove issues via `gt api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{issue_id}/move` or `POST .../projects/{id}/issues/{issue_id}` |
-| **`docs/wayfinder-conventions.md`** (this file) | Governance, sync patterns, gt command recipes | **Master** (reference only) | Edit locally; treat as reference, not auto-synced |
-| **`docs/wayfinder-map.md`** | Human-readable mirror of the `wayfinder:map` issue body (destination, notes, fog, decisions-so-far). | **Mirror** — update after each map change | Copy from Gitea issue body, or run export script after closing tickets |
+| **Gitea Issue `wayfinder:map`** | Destination, notes, fog of war, decision index, cross-references to child issues | **Master** | Edit via `issue_write({ method: "update", issue_number, body })` or MCP tools |
+| **Child Gitea Issues** (`wayfinder:research`, `wayfinder:grilling`, `wayfinder:prototype`, `wayfinder:task`) | Individual questions, resolutions, blocking refs, answers | **Master** | Create with `issue_write({ method: "create", title, body, labels: ["wayfinder:research"] })`. Close with `issue_write({ method: "add_comment", ... body: "Reason: completed" })` then `issue_write({ method: "update", issue_number, state: "closed" })` |
+| **Gitea Projects board** | Visual Kanban: columns show child issues linked by ID. Does **not** contain text. | **Mirror** (cannot drift — links by issue ID, not text) | Add/remove issues via `project_write({ method: "add_issue", ... })` or `project_write({ method: "move_issue", ... })` |
+| **`docs/wayfinder-conventions.md`** (this file) | Governance, sync patterns, command recipes | **Master** (reference only) | Edit locally; treat as reference, not auto-synced |
+| **`docs/wayfinder-map.md`** | Human-readable mirror of the `wayfinder:map` issue body (destination, notes, fog, decisions-so-far). | **Mirror** — update after each map change | Copy from Gitea issue body after closing tickets |
 | **`docs/adr/`** | Architectural decision records (ADR-0001 through ADR-00xx) | **Master** for specs; separate from wayfinder | Edit ADR files directly; reference from wayfinder map if needed |
 | **`WAYFINDER_MAP.md`** (root, historical) | Original flat-file map format; superseded by `docs/wayfinder-map.md`. | **Historical only** — do not edit | Do not edit; preserved for reference |
 
@@ -20,7 +22,7 @@
 
 ## Repo configuration (update per repository)
 
-- **Project ID**: `2` (verify with `gt api /repos/audioscavenger/OllaSieve/projects`)
+- **Project ID**: `2` (verify with `project_read({ method: "list" })`)
 - **Column IDs**:
   - Backlog: `5`
   - Research: `9`
@@ -30,9 +32,9 @@
   - Done: `7`
 - **Owner/Repo**: `audioscavenger/OllaSieve`
 - **Gitea URL**: `https://gitea.derewonko.com`
-- **Map Issue ID**: `#31` (verify with `gt issue view 31 --json number,title`)
+- **Map Issue ID**: `#31` (verify with `issue_read({ method: "get", issue_number: 31 })`)
 
-> ⚠️ These values are repo-specific. When moving to another repo, update all values in this section.
+> These values are repo-specific. When moving to another repo, update all values in this section.
 
 ---
 
@@ -40,37 +42,22 @@
 
 ### Creating a new wayfinder ticket
 
-```bash
-# 1. Create the issue with the right label
-gt issue create \
-  --label wayfinder:research \
-  --title "Research: How to handle provider-specific units (TPM vs RPM vs requests) in normalized (unit, window, limit)"
-
-# 2. (Optional) Add it to the Projects board — put it in the "Research" column
-#   Find the project ID: gt api /repos/audioscavenger/OllaSieve/projects
-#   Find or create a column: gt api /repos/audioscavenger/OllaSieve/projects/{id}/columns
-gt api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{new_issue_id}/move \
-  -d "{\"sorting\": 0}"   # 0 = top of column, adjust as needed
-```
+1. Create the issue with the right label:
+   `issue_write({ method: "create", title: "Research: ...", body: "...", labels: ["wayfinder:research"] })`
+2. (Optional) Add it to the Projects board — put it in the appropriate column:
+   `project_write({ method: "add_issue", project_id: 2, column_id: 9, issue_id: <db_id> })`
 
 ### Closing a wayfinder ticket (the sync moment)
 
-```bash
-# 1. Add a resolution comment (required before close)
-gt issue comment <issue_number> --body "Reason: completed"
-
-# 2. Close the issue
-gt issue close <issue_number>
-
-# 3. Update the map mirror (docs/wayfinder-map.md)
-#    - Remove the closed ticket from "Not yet specified" / "Decisions so far" as appropriate
-#    - Append a context pointer: "- [<issue title>](<issue_url>): <one-line gist of answer>"
-
-# 4. Update Projects board (optional — board auto-updates via ID links, 
-#    but you may want to re-sort the column)
-gt api /repos/audioscavenger/OllaSieve/projects/{project_id}/issues/{closed_issue_id}/move \
-  -d "{\"sorting\": <new_position>}"   # move to "Done" column, e.g., sorting: 999
-```
+1. Add a resolution comment (required before close):
+   `issue_write({ method: "add_comment", issue_number, body: "Reason: completed. <answer gist>" })`
+2. Close the issue:
+   `issue_write({ method: "update", issue_number, state: "closed" })`
+3. Update the map mirror (`docs/wayfinder-map.md`):
+   - Remove the closed ticket from "Not yet specified" / "Decisions so far" as appropriate
+   - Append a context pointer: `- [<issue title>](<issue_url>): <one-line gist of answer>`
+4. (Optional) Move the card on the Projects board to "Done":
+   `project_write({ method: "move_issue", project_id: 2, issue_id: <db_id>, column_id: 7 })`
 
 ### Fog graduation (research ticket resolves)
 
@@ -80,9 +67,9 @@ When a `wayfinder:research` ticket resolves, its answer graduates from "fog" int
 - Ruled out of scope and moved to `Out of scope` section
 
 **After resolution, update mirrors:**
-
 1. Edit the `wayfinder:map` issue body: move the ticket from "Not yet specified" / "Out of scope" into "Decisions so far" (or delete if out of scope).
-2. Update `docs/wayfinder-map.md` accordingly (copy the relevant section).
+   `issue_write({ method: "update", issue_number: <map_id>, body: "<updated body>" })`
+2. Update `docs/wayfinder-map.md` accordingly.
 3. Move the child issue on the Projects board to the "Done" column (or keep it if you track historically).
 
 ---
@@ -91,34 +78,27 @@ When a `wayfinder:research` ticket resolves, its answer graduates from "fog" int
 
 This file is a **human-readable mirror** of the Gitea `wayfinder:map` issue. It is **not** the source of truth — the Gitea issue is.
 
-### Current structure (see `docs/wayfinder-map.md` for the living template)
+### Current structure
 
 ```
 # Wayfinder Map: <ADR title or project name>
 
 ## Destination
-
 <ADR reference or one-line goal description>
 
 ## Notes
-
 Skills to consult: wayfinder, grilling, domain-modeling
-
 Tracker: Gitea Issues (master), Gitea Projects (visual mirror)
 
 ## Decisions so far
-
 - [<closed ticket title>](<issue_url>): <one-line gist of the answer>
 
 ## Not yet specified
-
 **Fog items (not yet ticket-sized):**
 1. <fog item 1>
 2. <fog item 2>
-...
 
 ## Out of scope
-
 - <conscious ruling-out of work>
 ```
 
@@ -132,11 +112,10 @@ Tracker: Gitea Issues (master), Gitea Projects (visual mirror)
 ## 4. Keeping `docs/wayfinder-map.md` in sync (manual convention)
 
 Since there's no auto-sync script, follow this convention:
-
 1. **Edit the Gitea issue first** — destination, notes, fog, decisions. This is the master.
 2. **After any change to the Gitea issue**, open `docs/wayfinder-map.md` and apply the same changes. Treat the file as "last known good copy" — if it diverges, the Gitea issue wins.
 3. **Before starting work in a new session**, read both:
-   - The Gitea `wayfinder:map` issue (via `gt issue view <number> --json body`)
+   - The Gitea `wayfinder:map` issue (via `issue_read({ method: "get", issue_number })`)
    - `docs/wayfinder-map.md`
    If they differ, overwrite the flat file from the issue (or note the divergence in your session notes).
 
@@ -155,7 +134,7 @@ Since there's no auto-sync script, follow this convention:
 | **Task** | Open `wayfinder:task` tickets (manual work) | `wayfinder:task` label |
 | **Done** | Closed/resolved tickets | All closed wayfinder issues |
 
-**How to set up initially**:
+**How to set up initially** (use `gt api` for raw board setup — MCP `project_write` covers most operations but initial column creation and getting DB IDs is easier with raw API):
 
 ```bash
 # 1. Create the Projects board (if not exists):
@@ -195,7 +174,6 @@ gt api -X POST /repos/audioscavenger/OllaSieve/projects/2/columns/{grilling_cid}
 ## 6. Cross-repo note
 
 If you have multiple OllaSieve-like repos that share the same wayfinder map structure, the convention extends naturally:
-
 - The `wayfinder:map` issue lives in **each repo's** Gitea instance.
 - Child tickets (`wayfinder:research`, etc.) are repo-specific.
 - The Projects board is per-repo.
@@ -206,19 +184,20 @@ If you have multiple OllaSieve-like repos that share the same wayfinder map stru
 
 ---
 
-## 7. Quick-reference gt command cheat sheet
+## 7. Quick-reference cheat sheet
 
-| Action | Command |
+| Action | MCP tool / command |
 |---|---|
-| Create wayfinder:map issue | `gt issue create --label wayfinder:map --title "Wayfinder Map: <name>" --body-file -` |
-| Create research ticket | `gt issue create --label wayfinder:research --title "Research: <question>" --body-file -` |
-| Close a ticket (with reason comment) | `gt issue comment <n> --body "Reason: completed"`; `gt issue close <n>` |
-| Add issue to Projects column | `gt api /repos/audioscavenger/OllaSieve/projects/{pid}/columns/{cid}/issues/{db_id}` |
-| Move issue to another column | `gt api /repos/audioscavenger/OllaSieve/projects/{pid}/issues/{db_id}/move -d '{"sorting": <new_pos>}'` |
-| List open wayfinder tickets | `gt issue list --state open --label wayfinder:research --label wayfinder:grilling ...` (use `--label` per filter) |
-| Read an issue body | `gt issue view <n> --json body` |
-| List labels | `gt api /repos/audioscavenger/OllaSieve/labels` |
-| Create a label | `gt api /repos/audioscavenger/OllaSieve/labels -d '{"name":"wayfinder:map","color":"6b4fe4","description":"..."}'` |
+| Create wayfinder:map issue | `issue_write({ method: "create", title: "Wayfinder Map: <name>", body, labels: ["wayfinder:map"] })` |
+| Create research ticket | `issue_write({ method: "create", title: "Research: <question>", body, labels: ["wayfinder:research"] })` |
+| Close a ticket (with reason comment) | `issue_write({ method: "add_comment", issue_number, body: "Reason: completed" })` then `issue_write({ method: "update", issue_number, state: "closed" })` |
+| Add issue to Projects column | `project_write({ method: "add_issue", project_id, column_id, issue_id: <db_id> })` |
+| Move issue to another column | `project_write({ method: "move_issue", project_id, issue_id: <db_id>, column_id })` |
+| List open wayfinder tickets | `list_issues({ state: "open", labels: ["wayfinder:research"] })` |
+| Read an issue body | `issue_read({ method: "get", issue_number })` → `.body` |
+| List labels | `label_read({ method: "list_repo_labels", owner, repo })` |
+| Create a label | `label_write({ method: "create_repo_label", name: "wayfinder:map", color: "6b4fe4", description: "..." })` |
+| Get DB id for wiring | `gt api /repos/{owner}/{repo}/issues/{number}` → read `.id` field (MCP has no direct "get DB id" tool) |
 
 ---
 
@@ -229,18 +208,28 @@ If you have multiple OllaSieve-like repos that share the same wayfinder map stru
 | Editing `docs/wayfinder-map.md` **without** updating the Gitea issue | The file becomes stale; next session starts from wrong destination |
 | Editing the Gitea issue **without** updating `docs/wayfinder-map.md` | The flat file drifts; humans reading the file get wrong info |
 | Putting free-form text into Gitea Projects columns | Projects links by ID only; text in column titles is fine, but item bodies aren't searchable/queryable |
-| Using `gt issue edit --add-label` to add `wayfinder:<type>` to an issue that already has a different `wayfinder:<type>` label | The label switch changes the ticket type; better to close and recreate with the right label |
+| Using `issue_write add_labels` to add `wayfinder:<type>` to an issue that already has a different `wayfinder:<type>` label | The label switch changes the ticket type; better to close and recreate with the right label |
 | Treating the Projects board as the map | The board is a **mirror**; the map issue body is the source. The board can show stale data if you only update it manually without closing/opening tickets. |
+| Passing `#number` instead of DB `id` to the Projects add-card endpoint | The endpoint takes the issue's database primary key, not the human `#number`. Passing `#number` (e.g. `.../issues/32`) returns `{"message":"issue does not exist [id: 32, ...]"}` silently; each call fails on its own, the loop "completes" without error, and the board is left at `num_issues: 0`. Read the real DB id from `gt api /repos/{owner}/{repo}/issues/{number}` (`.id` field) before wiring. |
 
 ---
 
 ## 9. Related workflow docs
 
-- `docs/wayfinder-cli-workflow.md` — 6-step CLI workflow for wiring tickets to Projects board columns (use when endpoint issues arise)
 - `docs/project/classifier-quality-and-criteria-deviation.md` — OllaClass deviation spec (moved from `docs/` root)
 - `docs/project/opencode-integration.md` — OllaSieve startup/integration notes (moved from `docs/` root)
 
 ---
 
-*File generated: ${date}*  
+## gt CLI gaps (when MCP is unavailable)
+
+The `gt` CLI is needed only in these cases where MCP has no equivalent:
+
+| Gap | Why MCP can't cover it | gt command |
+|---|---|---|
+| **Raw API for board setup** | MCP `project_write` covers most operations, but initial column creation and getting DB IDs is easier with raw API | `gt api /repos/{owner}/{repo}/projects/...` |
+| **Bulk operations** | MCP is one tool call at a time; `gt` can be scripted in bash loops | `for n in ...; do gt issue ...; done` |
+| **Getting DB id** | MCP has no "get raw issue by number with DB id" tool | `gt api /repos/{owner}/{repo}/issues/{number}` → `.id` |
+
+*File generated: 2026-11-04*  
 *Keep this file under version control (git). Treat it as the governance reference for all wayfinder sessions.*

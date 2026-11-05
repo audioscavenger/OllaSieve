@@ -21,7 +21,7 @@
 * Consolidated two wayfinder maps (#20 superseded by #31) into one effort: "Reboot". Closed obsolete tickets (#25, #29, #26–#28, #30) as not planned. Created tickets #38–#40 for open decisions D20, D22, D23. All 16 open issues wired to the Reboot project board.
 * Renamed Gitea project from "OllaSieve Wayfinder" to "Reboot".
 * Added `docs/adr/0007-free-surface-cascading.md`: free-surface cascading algorithm with account-level exhaustion cascade, cross-pool fallback, swarm mode, sliding paid limit, out-of-band status, breach UX.
-* Close reasons defined: `Reason: completed`, `Reason: not planned`, `Reason: duplicate`. Gitea has no formal close-reason field; the reason is conveyed via `--comment` on `gt issue close`. Documented in `docs/agents/issue-tracker.md`.
+* Close reasons defined: `Reason: completed`, `Reason: not planned`, `Reason: duplicate`. Gitea has no formal close-reason field; the reason is conveyed via a comment posted before closing. Documented in `docs/agents/issue-tracker.md`.
 * Added rule table to `AGENTS.md` (mistake classes and their enforcement) per the `correct` skill.
 * Reconciled `triage-labels.md` and `issue-tracker.md` across NurseMeBaby and OllaSieve repos (shared structure, repo-specific details).
 * Referenced all wayfinder docs in `AGENTS.md` for discoverability.

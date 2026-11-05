@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues and specs for this repo are hosted on Gitea and managed with the `tea` CLI. See `docs/agents/issue-tracker.md` for the full conventions.
+Issues and specs for this repo are hosted on Gitea and managed with the Gitea MCP server. See `docs/agents/issue-tracker.md` for the full conventions.
 
 ### Triage labels
 
@@ -16,14 +16,13 @@ Single-context layout: one `GLOSSARY.md` and one `docs/adr/` at the repo root. S
 
 ### Wayfinder
 
-Wayfinder is the planning framework for large, foggy efforts. See `docs/agents/wayfinder-reference.md` for the full reference (map structure, ticket types, invocation modes, fog of war). The wayfinder skill itself lives in `~/.config/opencode/skills/engineering/wayfinder/`.
+Wayfinder is the planning framework for large, foggy efforts. The wayfinder skill itself lives in `~/.config/opencode/skills/engineering/wayfinder/`.
 
-Wayfinding operations (map, child tickets, blocking, frontier, claim, resolve) are documented in `docs/agents/issue-tracker.md` under "Wayfinding operations". CLI commands and board wiring are in `docs/agents/wayfinder-cli-reference.md` and `docs/agents/wayfinder-cli-workflow.md`. Sync rules and mirror governance are in `docs/agents/wayfinder-conventions.md`.
+Wayfinding operations (map, child tickets, blocking, frontier, claim, resolve) are documented in `docs/agents/issue-tracker.md` under "Wayfinding operations". Sync rules, mirror governance, CLI commands, and board wiring are in `docs/agents/wayfinder-conventions.md`.
 
 Current map artifacts (OllaSieve):
 - `docs/wayfinder-map.md` — active wayfinder map mirror (destination, decisions so far, fog, out of scope)
-- `docs/agents/wayfinder-conventions.md` — sync rules, tea commands, Projects board column mapping, rule table
-- `docs/wayfinder-cli-workflow.md` — 6-step CLI workflow for wiring tickets to Projects board columns
+- `docs/agents/wayfinder-conventions.md` — sync rules, gt commands, Projects board column mapping, rule table
 - Gitea master: issue `#31` (`wayfinder:map`), child tickets `#32`–`#37`
 
 ### Ticket update rule
@@ -56,7 +55,7 @@ OllaSieve runs OllaSurf on :11400 and OllaClass on :11401. To kill a specific in
 
 ## House style
 
-- No em dashes in any prose in this repo. Use a hyphen, colon, period, parentheses, or a conjunction instead.
+- No em-dashes anywhere in this repo's prose (docs, `README.md`, `CHANGELOG.md`, ADRs, changesets, code comments). Where a sentence reaches for one, rewrite it instead with a comma, colon, period, parentheses, or a conjunction, whichever the sentence actually wants; never do a blind character substitution.
 - Machine-wide file, encoding, and line-ending rules live in the global `~/.config/opencode/AGENTS.md`, not here.
 
 ## Rule table (mistake classes and their enforcement)
@@ -65,11 +64,11 @@ When a mistake repeats, fix it at the highest level that works, then add the rul
 
 | Rule | Mistake class | Enforced by |
 |---|---|---|
-| Close issues with a reason comment | Issues closed without reason (3rd occurrence) | `gt issue close <n> --comment "Reason: completed\|not planned\|duplicate"` (Gitea has no formal close-reason field; the comment IS the reason. Three reasons: completed, not planned, duplicate. issue-tracker.md mandates `--comment` on every close.) |
+| Close issues with a reason comment | Issues closed without reason (3rd occurrence) | `issue_write({ method: "add_comment", issue_number, body: "Reason: completed\|not planned\|duplicate" })` then `issue_write({ method: "update", issue_number, state: "closed" })` (Gitea has no formal close-reason field; the comment IS the reason. Three reasons: completed, not planned, duplicate. issue-tracker.md mandates the reason comment on every close.) |
 | All file references must resolve | Stale refs to moved/deleted files (wayfinder-conventions.md, commit-work.md) | `grep` for referenced paths in docs/ before commit; no dangling references |
 | One map per effort | Two overlapping wayfinder maps (#20 and #31) | Consolidated to map #31; map #20 closed as superseded |
 | Research scoped per map | Research mixed across unrelated maps | `docs/research/map-<n>/` convention; top-level only for cross-map research |
-| No close without reason | Agents call `tea issues close` without posting a comment | issue-tracker.md mandates `gt` which requires `--comment` on close |
+| No close without reason | Agents call `tea issues close` without posting a comment | issue-tracker.md mandates the reason comment via `issue_write add_comment` before every close |
 | Commit all implementation work | Work left uncommitted between sessions | AGENTS.md ticket update rule + `correct` skill |
 | Update references when moving files | Files moved without updating docs/AGENTS.md | Rule table + pre-commit review |
 
