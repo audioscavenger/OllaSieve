@@ -181,7 +181,13 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 - ADR-0006 (rebuild the backend against the Gateway plan) — supersedes ADR-0001 through ADR-0005
 - catalog/provider-caps.json (catalog of provider caps)
 - /e/Github/muxlayer (cloned muxlayer repo — adapter design, protocol conversion, provider catalog format)
-- wayfinder:map (map of decisions) — this ADR is the **destination** the wayfinder is charting toward
+- wayfinder:map (map of decisions) — this ADR is the **destination** the wayfinder is charting toward; see Gitea #31 and child issues #32–#40 for the map's decisions and D-handles D01–D25
 
 ## Wayfinder map destination
 The destination of the wayfinder map is this ADR: a settled routing algorithm that cascades model → provider → account → local, with user-defined provider ranking and normalized cap tracking. When this ADR is **Accepted**, the wayfinder map is complete.
+
+- **Map source**: Gitea Issue #31 (wayfinder:map label), closed
+- **Map decisions**: Child tickets #32–#40 (wayfinder:research, wayfinder:grilling, all closed as completed)
+- **D-handles**: D01–D25 are tracked in the map and referenced here; see `docs/project/gateway-page.md` for the single source of D-handles
+- **Conventions**: `docs/agents/wayfinder-conventions.md` (master reference)
+- **Gitea Projects**: Visual board linking child issues to map decisions

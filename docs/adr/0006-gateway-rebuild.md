@@ -49,3 +49,12 @@ The following ADRs are deleted and replaced by this one:
 - 0003 better-sqlite3 over node:sqlite
 - 0004 JSONL narrative log for decision traces
 - 0005 CommonJS over ESM for this phase
+
+## Wayfinder linkage
+
+This ADR is the **destination** of the wayfinder map (`docs/wayfinder-map.md`). The map's child tickets (Gitea #32–#40, all closed as completed) charted the D01–D25 decisions that led here. `docs/project/gateway-page.md` is the single source for D-handles; this ADR cites the D-handles that originate here (D10–D13) and references the plan for the rest.
+
+- **Map**: `docs/wayfinder-map.md` (mirror of Gitea #31, closed)
+- **Plan**: `docs/project/gateway-page.md` (single source for D-handles D01–D25)
+- **Child tickets**: Gitea #32–#40 (wayfinder:research / wayfinder:grilling, all closed)
+- **Conventions**: `docs/agents/wayfinder-conventions.md`
