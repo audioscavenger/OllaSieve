@@ -12,7 +12,7 @@
  * Does NOT enforce rate limits, caps, or retries - those belong to the caller.
  */
 
-const { ProviderAdapter } = require('./adapter-base');
+const { ProviderAdapter } = require("./adapter-base");
 
 /**
  * Mock provider adapter for deterministic testing.
@@ -36,12 +36,13 @@ class MockAdapter extends ProviderAdapter {
    */
   async call(_request) {
     this.callCount++;
-    const response = this.responses[this.callCount - 1] || this.responses[0] || {
-      status: 200,
-      body: { choices: [{ message: { content: '' } }], usage: null },
-      usage: null,
-      latencyMs: 0,
-    };
+    const response = this.responses[this.callCount - 1] ||
+      this.responses[0] || {
+        status: 200,
+        body: { choices: [{ message: { content: "" } }], usage: null },
+        usage: null,
+        latencyMs: 0,
+      };
 
     return {
       status: response.status,

@@ -20,11 +20,11 @@
  *   src/class-server.js -> createLogger() -> sink (from app options)
  */
 
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const DEFAULT_LOG_DIR = './data';
-const DEFAULT_LOG_FILE = 'ollasieve.log.jsonl';
+const DEFAULT_LOG_DIR = "./data";
+const DEFAULT_LOG_FILE = "ollasieve.log.jsonl";
 const MAX_LOG_BYTES = 10 * 1024 * 1024;
 const KEEP_LOG_FILES = 5;
 
@@ -79,8 +79,16 @@ function createDefaultFileSink(logPath, maxBytes) {
     } catch (err) {
       fileOk = false;
     }
-    const method = event.level === 'error' ? console.error : event.level === 'warn' ? console.warn : console.log;
-    const line = event.level === 'debug' ? `${event.service}: DEBUG ${event.type} ${event.message}` : `${event.service}: ${event.message}`;
+    const method =
+      event.level === "error"
+        ? console.error
+        : event.level === "warn"
+          ? console.warn
+          : console.log;
+    const line =
+      event.level === "debug"
+        ? `${event.service}: DEBUG ${event.type} ${event.message}`
+        : `${event.service}: ${event.message}`;
     method(line);
     return fileOk;
   };
@@ -97,7 +105,13 @@ function createDefaultFileSink(logPath, maxBytes) {
  * @returns {object} Event object ready for the sink.
  */
 function createEvent(level, type, message, fields, serviceName) {
-  const event = { timestamp: new Date().toISOString(), level, type, service: serviceName, message };
+  const event = {
+    timestamp: new Date().toISOString(),
+    level,
+    type,
+    service: serviceName,
+    message,
+  };
   return Object.assign(event, fields || {});
 }
 
@@ -115,7 +129,7 @@ function createEvent(level, type, message, fields, serviceName) {
  */
 function createLogger(serviceName, options = {}) {
   const debugEnabled = Boolean(options && options.debug);
-  const injectedSink = typeof options.sink === 'function' ? options.sink : null;
+  const injectedSink = typeof options.sink === "function" ? options.sink : null;
   const logPath = (options && options.logPath) || resolveLogPath();
   const maxBytes = (options && options.maxBytes) || MAX_LOG_BYTES;
   const fileSink = createDefaultFileSink(logPath, maxBytes);
@@ -126,7 +140,9 @@ function createLogger(serviceName, options = {}) {
       fs.mkdirSync(path.dirname(logPath), { recursive: true });
     } catch (err) {
       // Startup warning: log directory unusable; the sink will degrade to console-only.
-      console.warn(`${serviceName}: unable to create log directory ${path.dirname(logPath)}; falling back to console-only logging`);
+      console.warn(
+        `${serviceName}: unable to create log directory ${path.dirname(logPath)}; falling back to console-only logging`
+      );
     }
   }
 
@@ -138,25 +154,44 @@ function createLogger(serviceName, options = {}) {
       handled = false;
     }
     if (!handled) {
-      const method = event.level === 'error' ? console.error : event.level === 'warn' ? console.warn : console.log;
-      const line = event.level === 'debug' ? `${serviceName}: DEBUG ${event.type} ${event.message}` : `${serviceName}: ${event.message}`;
+      const method =
+        event.level === "error"
+          ? console.error
+          : event.level === "warn"
+            ? console.warn
+            : console.log;
+      const line =
+        event.level === "debug"
+          ? `${serviceName}: DEBUG ${event.type} ${event.message}`
+          : `${serviceName}: ${event.message}`;
       method(line);
     }
     return handled;
   };
 
-  const log = (type, message, fields) => emitEvent(createEvent('info', type, message, fields, serviceName));
-  const warn = (type, message, fields) => emitEvent(createEvent('warn', type, message, fields, serviceName));
-  const error = (type, message, fields) => emitEvent(createEvent('error', type, message, fields, serviceName));
+  const log = (type, message, fields) =>
+    emitEvent(createEvent("info", type, message, fields, serviceName));
+  const warn = (type, message, fields) =>
+    emitEvent(createEvent("warn", type, message, fields, serviceName));
+  const error = (type, message, fields) =>
+    emitEvent(createEvent("error", type, message, fields, serviceName));
   const debug = (type, message, fields) => {
     if (debugEnabled) {
       // Deep trace events flow through the same sink (file + injected), keeping
       // JSONL consistent; the sink degrades to console-only on failure.
-      emitEvent(createEvent('debug', type, message, fields, serviceName));
+      emitEvent(createEvent("debug", type, message, fields, serviceName));
     }
   };
 
   return { log, warn, error, debug, emitEvent };
 }
 
-module.exports = { createLogger, createEvent, createDefaultFileSink, resolveLogPath, rotateLogFile, MAX_LOG_BYTES, KEEP_LOG_FILES };
+module.exports = {
+  createLogger,
+  createEvent,
+  createDefaultFileSink,
+  resolveLogPath,
+  rotateLogFile,
+  MAX_LOG_BYTES,
+  KEEP_LOG_FILES,
+};

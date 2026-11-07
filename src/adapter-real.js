@@ -9,7 +9,7 @@
  * Can be swapped with MockAdapter for tests.
  */
 
-const { ProviderAdapter } = require('./adapter-base');
+const { ProviderAdapter } = require("./adapter-base");
 
 /**
  * Real HTTP adapter using global fetch().
@@ -50,7 +50,7 @@ class RealAdapter extends ProviderAdapter {
 
     try {
       const res = await fetch(request.url, {
-        method: request.method || 'POST',
+        method: request.method || "POST",
         headers: request.headers || {},
         body: request.body ? JSON.stringify(request.body) : undefined,
         signal: controller.signal,
@@ -60,14 +60,19 @@ class RealAdapter extends ProviderAdapter {
       this.stats.latencyTotal += latencyMs;
 
       let body;
-      const ct = res.headers.get('content-type') || '';
-      if (ct.includes('application/json')) {
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) {
         body = await res.json();
       } else {
         body = await res.text();
       }
 
-      return { status: res.status, body, usage: this.parseUsage(body, res.headers), latencyMs };
+      return {
+        status: res.status,
+        body,
+        usage: this.parseUsage(body, res.headers),
+        latencyMs,
+      };
     } catch (err) {
       clearTimeout(timeout);
       this.stats.errors++;
@@ -89,7 +94,7 @@ class RealAdapter extends ProviderAdapter {
    */
   parseUsage(body, _headers) {
     // OpenAI-compatible shape (preferred)
-    if (body?.usage && typeof body.usage.prompt_tokens === 'number') {
+    if (body?.usage && typeof body.usage.prompt_tokens === "number") {
       return {
         tokensIn: body.usage.prompt_tokens,
         tokensOut: body.usage.completion_tokens,
@@ -97,7 +102,7 @@ class RealAdapter extends ProviderAdapter {
       };
     }
     // Ollama native shape
-    if (typeof body.prompt_eval_count === 'number') {
+    if (typeof body.prompt_eval_count === "number") {
       return {
         tokensIn: body.prompt_eval_count,
         tokensOut: body.eval_count || 0,

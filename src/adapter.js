@@ -11,8 +11,8 @@
  *   const { ProviderAdapter, MockAdapter, RealAdapter } = require('./src/adapter');
  */
 
-const { ProviderAdapter } = require('./adapter-base');
-const { MockAdapter } = require('./adapter-mock');
-const { RealAdapter } = require('./adapter-real');
+const { ProviderAdapter } = require("./adapter-base");
+const { MockAdapter } = require("./adapter-mock");
+const { RealAdapter } = require("./adapter-real");
 
 module.exports = { ProviderAdapter, MockAdapter, RealAdapter };

@@ -18,9 +18,9 @@
  *   catalog.db   - pulled provider/model catalog + curated cap catalog
  */
 
-const Database = require('better-sqlite3');
-const fs = require('fs');
-const path = require('path');
+const Database = require("better-sqlite3");
+const fs = require("fs");
+const path = require("path");
 
 /**
  * Schema version each entity DB stamps into a `meta` table on creation. Bumped
@@ -122,17 +122,25 @@ function openEntity(entity, dbPath) {
   }
 
   const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('busy_timeout = 5000');
+  db.pragma("journal_mode = WAL");
+  db.pragma("busy_timeout = 5000");
   db.exec(ENTITY_SCHEMAS[entity]);
 
   const version = ENTITY_VERSIONS[entity];
-  const meta = db.prepare('SELECT version FROM meta WHERE entity = ?').get(entity);
+  const meta = db
+    .prepare("SELECT version FROM meta WHERE entity = ?")
+    .get(entity);
   if (!meta) {
-    db.prepare('INSERT INTO meta (entity, version) VALUES (?, ?)').run(entity, version);
+    db.prepare("INSERT INTO meta (entity, version) VALUES (?, ?)").run(
+      entity,
+      version
+    );
   } else if (meta.version < version) {
     runMigrations(db, entity, meta.version, version);
-    db.prepare('UPDATE meta SET version = ? WHERE entity = ?').run(version, entity);
+    db.prepare("UPDATE meta SET version = ? WHERE entity = ?").run(
+      version,
+      entity
+    );
   }
 
   return db;
@@ -160,28 +168,36 @@ function runMigrations(db, entity, _from, _to) {
  * @param {string} dbPath - Path to settings.db.
  * @returns {Database}
  */
-function openSettings(dbPath) { return openEntity('settings', dbPath); }
+function openSettings(dbPath) {
+  return openEntity("settings", dbPath);
+}
 
 /**
  * Opens an accounts database at the given path.
  * @param {string} dbPath - Path to accounts.db.
  * @returns {Database}
  */
-function openAccounts(dbPath) { return openEntity('accounts', dbPath); }
+function openAccounts(dbPath) {
+  return openEntity("accounts", dbPath);
+}
 
 /**
  * Opens a usage database at the given path.
  * @param {string} dbPath - Path to usage.db.
  * @returns {Database}
  */
-function openUsage(dbPath) { return openEntity('usage', dbPath); }
+function openUsage(dbPath) {
+  return openEntity("usage", dbPath);
+}
 
 /**
  * Opens a catalog database at the given path.
  * @param {string} dbPath - Path to catalog.db.
  * @returns {Database}
  */
-function openCatalog(dbPath) { return openEntity('catalog', dbPath); }
+function openCatalog(dbPath) {
+  return openEntity("catalog", dbPath);
+}
 
 /**
  * Safely closes a database connection if open.

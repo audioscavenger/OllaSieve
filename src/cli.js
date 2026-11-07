@@ -8,9 +8,9 @@
  * index.js dispatches the positional subcommand to the helpers exported here.
  */
 
-const fs = require('fs');
-const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const fs = require("fs");
+const path = require("path");
+const { spawn, spawnSync } = require("child_process");
 
 const HELP_TEXT = `OllaSieve - agent proxy between OpenChamber and OpenCode
 
@@ -52,11 +52,11 @@ Environment:
 function parseArgs(argv = []) {
   const parsed = { help: false, debug: false, _: [] };
   for (const arg of argv) {
-    if (arg === '--help' || arg === '-h') {
+    if (arg === "--help" || arg === "-h") {
       parsed.help = true;
-    } else if (arg === '--debug' || arg === '-d') {
+    } else if (arg === "--debug" || arg === "-d") {
       parsed.debug = true;
-    } else if (arg.startsWith('-')) {
+    } else if (arg.startsWith("-")) {
       // Unknown flag: throw CLI error (handled by main()).
       // The caller (main) exits after catching.
       const err = new Error(`Unknown CLI flag: ${arg}`);
@@ -85,7 +85,7 @@ function printHelp() {
  * @returns {string}
  */
 function getPidFilePath() {
-  return path.join(__dirname, '..', 'ollasieve.pid');
+  return path.join(__dirname, "..", "ollasieve.pid");
 }
 
 /**
@@ -95,7 +95,7 @@ function getPidFilePath() {
  */
 function writePidFile(pid = process.pid) {
   const pidfile = getPidFilePath();
-  fs.writeFileSync(pidfile, String(pid), 'utf8');
+  fs.writeFileSync(pidfile, String(pid), "utf8");
   return pidfile;
 }
 
@@ -104,7 +104,11 @@ function writePidFile(pid = process.pid) {
  * @returns {void}
  */
 function removePidFile() {
-  try { fs.unlinkSync(getPidFilePath()); } catch (_) { /* ignore */ }
+  try {
+    fs.unlinkSync(getPidFilePath());
+  } catch (_) {
+    /* ignore */
+  }
 }
 
 /**
@@ -114,7 +118,7 @@ function removePidFile() {
 function readPid() {
   const pidfile = getPidFilePath();
   try {
-    const raw = fs.readFileSync(pidfile, 'utf8').trim();
+    const raw = fs.readFileSync(pidfile, "utf8").trim();
     const pid = Number(raw);
     return Number.isFinite(pid) && pid > 0 ? pid : null;
   } catch (_) {
@@ -134,7 +138,7 @@ function isProcessRunning(pid) {
     process.kill(pid, 0);
     return true;
   } catch (err) {
-    return err && err.code === 'EPERM';
+    return err && err.code === "EPERM";
   }
 }
 
@@ -146,8 +150,12 @@ function stop() {
   const pidfile = getPidFilePath();
   const pid = readPid();
   if (!pid) {
-    console.log('OllaSieve: no pid file found at ' + pidfile);
-    try { fs.unlinkSync(pidfile); } catch (_) { /* ignore */ }
+    console.log("OllaSieve: no pid file found at " + pidfile);
+    try {
+      fs.unlinkSync(pidfile);
+    } catch (_) {
+      /* ignore */
+    }
     return { stopped: false, pid: null };
   }
   let killed = false;
@@ -155,15 +163,23 @@ function stop() {
     try {
       process.kill(pid);
       killed = true;
-      console.log('OllaSieve: stopping PID ' + pid);
+      console.log("OllaSieve: stopping PID " + pid);
     } catch (err) {
-      console.log('OllaSieve: failed to stop PID ' + pid + ': ' +
-        (err && err.message ? err.message : err));
+      console.log(
+        "OllaSieve: failed to stop PID " +
+          pid +
+          ": " +
+          (err && err.message ? err.message : err)
+      );
     }
   } else {
-    console.log('OllaSieve: PID ' + pid + ' not running');
+    console.log("OllaSieve: PID " + pid + " not running");
   }
-  try { fs.unlinkSync(pidfile); } catch (_) { /* ignore */ }
+  try {
+    fs.unlinkSync(pidfile);
+  } catch (_) {
+    /* ignore */
+  }
   return { stopped: killed, pid };
 }
 
@@ -179,7 +195,9 @@ function waitPortFree(port, timeoutMs = 5000) {
     if (!isPortListening(port)) return true;
     // Busy-wait with a short sleep to avoid spinning on CPU.
     const until = Date.now() + 50;
-    while (Date.now() < until) { /* sleep */ }
+    while (Date.now() < until) {
+      /* sleep */
+    }
   }
   return false;
 }
@@ -191,20 +209,20 @@ function waitPortFree(port, timeoutMs = 5000) {
  */
 function restart() {
   stop();
-  const entry = path.join(__dirname, '..', 'index.js');
+  const entry = path.join(__dirname, "..", "index.js");
   for (const { port } of resolvePorts(loadConfigSafe())) {
     if (!waitPortFree(port)) {
       console.log(`OllaSieve: port :${port} still in use`);
       return { restarted: false };
     }
   }
-  const child = spawn(process.execPath, [entry, 'serve'], {
+  const child = spawn(process.execPath, [entry, "serve"], {
     detached: true,
-    stdio: 'ignore',
+    stdio: "ignore",
     windowsHide: true,
   });
   child.unref();
-  console.log('OllaSieve: restarted');
+  console.log("OllaSieve: restarted");
   return { restarted: true };
 }
 
@@ -217,9 +235,9 @@ function restart() {
  * @type {Array<{key:string,label:string}>}
  */
 const PORT_DEFS = [
-  { key: 'surfPort', label: 'OllaSurf' },
-  { key: 'classPort', label: 'OllaClass' },
-  { key: 'gatewayPort', label: 'Gateway' },
+  { key: "surfPort", label: "OllaSurf" },
+  { key: "classPort", label: "OllaClass" },
+  { key: "gatewayPort", label: "Gateway" },
 ];
 
 /**
@@ -229,7 +247,11 @@ const PORT_DEFS = [
  * @returns {Array<{label:string,port:number}>}
  */
 function resolvePorts(config) {
-  const fallbackPorts = { surfPort: 11400, classPort: 11401, gatewayPort: 9091 };
+  const fallbackPorts = {
+    surfPort: 11400,
+    classPort: 11401,
+    gatewayPort: 9091,
+  };
   const cfg = config && config.server ? config.server : fallbackPorts;
   return PORT_DEFS.map(({ key, label }) => ({
     label,
@@ -243,7 +265,7 @@ function resolvePorts(config) {
  */
 function loadConfigSafe() {
   try {
-    const { loadConfig } = require('./config');
+    const { loadConfig } = require("./config");
     return loadConfig();
   } catch (_) {
     return null;
@@ -277,9 +299,9 @@ function listenerPid(line) {
  * @returns {Array<{port:number,listening:boolean,pid:number|null}>}
  */
 function parseListenerLines(output, ports) {
-  const lines = (output || '').split(/\r?\n/);
+  const lines = (output || "").split(/\r?\n/);
   return ports.map((port) => {
-    const anchor = new RegExp('[:.]' + port + '\\b');
+    const anchor = new RegExp("[:.]" + port + "\\b");
     for (const line of lines) {
       if (!anchor.test(line) || !/LISTEN/i.test(line)) continue;
       return { port: port, listening: true, pid: listenerPid(line) };
@@ -300,24 +322,24 @@ function parseListenerLines(output, ports) {
 function probePorts(ports) {
   let cmd;
   let args;
-  if (process.platform === 'win32') {
-    cmd = 'netstat';
-    args = ['-ano'];
-  } else if (spawnSync('ss', ['--version'], { stdio: 'ignore' }).status === 0) {
-    cmd = 'ss';
-    args = ['-ltnp'];
+  if (process.platform === "win32") {
+    cmd = "netstat";
+    args = ["-ano"];
+  } else if (spawnSync("ss", ["--version"], { stdio: "ignore" }).status === 0) {
+    cmd = "ss";
+    args = ["-ltnp"];
   } else {
-    cmd = 'netstat';
-    args = ['-ltn'];
+    cmd = "netstat";
+    args = ["-ltn"];
   }
   const down = ports.map((port) => ({ port, listening: false, pid: null }));
   let res;
   try {
-    res = spawnSync(cmd, args, { encoding: 'utf8', timeout: 5000 });
+    res = spawnSync(cmd, args, { encoding: "utf8", timeout: 5000 });
   } catch (_) {
     return down;
   }
-  return parseListenerLines((res && res.stdout) || '', ports);
+  return parseListenerLines((res && res.stdout) || "", ports);
 }
 
 /**
@@ -342,11 +364,11 @@ function status() {
   const pid = readPid();
   const pidAlive = pid ? isProcessRunning(pid) : false;
   if (pid && pidAlive) {
-    console.log('OllaSieve: running (PID ' + pid + ')');
+    console.log("OllaSieve: running (PID " + pid + ")");
   } else if (pid) {
-    console.log('OllaSieve: stopped (stale PID ' + pid + ')');
+    console.log("OllaSieve: stopped (stale PID " + pid + ")");
   } else {
-    console.log('OllaSieve: stopped');
+    console.log("OllaSieve: stopped");
   }
 
   const config = loadConfigSafe();
@@ -359,17 +381,21 @@ function status() {
   // Report only active ports: the missing lines are the visibility.
   for (const row of active) {
     const label = labels[row.port] || String(row.port);
-    const suffix = row.pid ? ' (PID ' + row.pid + ')' : '';
-    console.log('OllaSieve: ' + label + ' :' + row.port + ' running' + suffix);
+    const suffix = row.pid ? " (PID " + row.pid + ")" : "";
+    console.log("OllaSieve: " + label + " :" + row.port + " running" + suffix);
   }
 
   if (active.length === 0) {
     // All three probed, none up: say so explicitly.
-    console.log('OllaSieve: no active ports (checked ' +
-      ports.map((port) => ':' + port).join(', ') + ')');
+    console.log(
+      "OllaSieve: no active ports (checked " +
+        ports.map((port) => ":" + port).join(", ") +
+        ")"
+    );
   } else {
-    console.log('OllaSieve: ' + active.length + ' of ' + ports.length +
-      ' ports active');
+    console.log(
+      "OllaSieve: " + active.length + " of " + ports.length + " ports active"
+    );
   }
   return { pid: pid, ports: results };
 }
@@ -382,17 +408,17 @@ function status() {
  */
 function runCommand(command, _args) {
   switch (command) {
-  case 'stop':
-    return stop();
-  case 'restart':
-    return restart();
-  case 'status':
-    return status();
-  case 'help':
-    printHelp();
-    return 0;
-  default:
-    return null;
+    case "stop":
+      return stop();
+    case "restart":
+      return restart();
+    case "status":
+      return status();
+    case "help":
+      printHelp();
+      return 0;
+    default:
+      return null;
   }
 }
 

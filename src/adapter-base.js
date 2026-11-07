@@ -35,7 +35,7 @@ class ProviderAdapter {
    * @throws {Error} On network failure or non-OK status (caller handles retries).
    */
   async call(_request) {
-    throw new Error('Not implemented: extend ProviderAdapter');
+    throw new Error("Not implemented: extend ProviderAdapter");
   }
 }
 

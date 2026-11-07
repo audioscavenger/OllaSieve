@@ -5,9 +5,9 @@
  * (serve/stop/restart/status/help) added for launcher subcommand dispatch,
  * and the status port probing / active-port reporting (ticket #17).
  */
-const { test, describe } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
+const { test, describe } = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("path");
 
 const {
   parseArgs,
@@ -19,19 +19,19 @@ const {
   readPid,
   parseListenerLines,
   status,
-} = require('../src/cli');
+} = require("../src/cli");
 
-describe('cli', () => {
-  test('HELP_TEXT documents usage and flags', () => {
-    assert.ok(HELP_TEXT.includes('Usage:'));
-    assert.ok(HELP_TEXT.includes('--debug'));
-    assert.ok(HELP_TEXT.includes('--help'));
-    assert.ok(HELP_TEXT.includes('npm run debug'));
-    assert.ok(HELP_TEXT.includes('node index.js [--debug]'));
-    assert.ok(HELP_TEXT.includes('npm start -- [--debug]'));
+describe("cli", () => {
+  test("HELP_TEXT documents usage and flags", () => {
+    assert.ok(HELP_TEXT.includes("Usage:"));
+    assert.ok(HELP_TEXT.includes("--debug"));
+    assert.ok(HELP_TEXT.includes("--help"));
+    assert.ok(HELP_TEXT.includes("npm run debug"));
+    assert.ok(HELP_TEXT.includes("node index.js [--debug]"));
+    assert.ok(HELP_TEXT.includes("npm start -- [--debug]"));
   });
 
-  test('parseArgs defaults to no flags', () => {
+  test("parseArgs defaults to no flags", () => {
     const args = parseArgs([]);
     assert.equal(args.help, false);
     assert.equal(args.debug, false);
@@ -39,39 +39,42 @@ describe('cli', () => {
     assert.deepEqual(args, { help: false, debug: false, _: [] });
   });
 
-  test('parseArgs with default args returns debug false', () => {
+  test("parseArgs with default args returns debug false", () => {
     const args = parseArgs([]);
     assert.equal(args.debug, false);
     assert.deepEqual(args, { debug: false, help: false, _: [] });
   });
 
-  test('parseArgs --debug enables debug', () => {
-    const args = parseArgs(['--debug']);
+  test("parseArgs --debug enables debug", () => {
+    const args = parseArgs(["--debug"]);
     assert.equal(args.debug, true);
     assert.equal(args.help, false);
   });
 
-  test('parseArgs --help enables help', () => {
-    const args = parseArgs(['--help']);
+  test("parseArgs --help enables help", () => {
+    const args = parseArgs(["--help"]);
     assert.equal(args.help, true);
   });
 
-  test('parseArgs mixes flags and positionals', () => {
-    const args = parseArgs(['--debug', 'serve']);
+  test("parseArgs mixes flags and positionals", () => {
+    const args = parseArgs(["--debug", "serve"]);
     assert.equal(args.debug, true);
-    assert.deepEqual(args._, ['serve']);
+    assert.deepEqual(args._, ["serve"]);
   });
 
-  test('parseArgs rejects unknown flags with a CLI error', () => {
-    assert.throws(() => parseArgs(['--deubg']), (e) => e.isCliError);
+  test("parseArgs rejects unknown flags with a CLI error", () => {
+    assert.throws(
+      () => parseArgs(["--deubg"]),
+      (e) => e.isCliError
+    );
   });
 
-  test('parseArgs accepts positionals without throwing', () => {
-    const args = parseArgs(['serve']);
-    assert.deepEqual(args._, ['serve']);
+  test("parseArgs accepts positionals without throwing", () => {
+    const args = parseArgs(["serve"]);
+    assert.deepEqual(args._, ["serve"]);
   });
 
-  test('printHelp outputs usage text', () => {
+  test("printHelp outputs usage text", () => {
     const lines = [];
     const origLog = console.log;
     console.log = (line) => lines.push(line);
@@ -80,51 +83,51 @@ describe('cli', () => {
     } finally {
       console.log = origLog;
     }
-    const output = lines.join('\n');
-    assert.ok(output.includes('OllaSieve'));
-    assert.ok(output.includes('--debug'));
-    assert.ok(output.includes('--help'));
+    const output = lines.join("\n");
+    assert.ok(output.includes("OllaSieve"));
+    assert.ok(output.includes("--debug"));
+    assert.ok(output.includes("--help"));
   });
 });
 
 /* ---- Dispatch surface (serve/stop/restart/status/help) ---- */
 
-describe('cli dispatch surface', () => {
-  test('commands exposes the lifecycle handlers', () => {
-    for (const name of ['stop', 'restart', 'status', 'help']) {
-      assert.equal(typeof commands[name], 'function');
+describe("cli dispatch surface", () => {
+  test("commands exposes the lifecycle handlers", () => {
+    for (const name of ["stop", "restart", "status", "help"]) {
+      assert.equal(typeof commands[name], "function");
     }
   });
 
-  test('runCommand is exposed as a function', () => {
-    assert.equal(typeof runCommand, 'function');
+  test("runCommand is exposed as a function", () => {
+    assert.equal(typeof runCommand, "function");
   });
-  test('runCommand dispatches known subcommands', () => {
+  test("runCommand dispatches known subcommands", () => {
     // help prints and returns 0.
     const lines = [];
     const origLog = console.log;
     console.log = (line) => lines.push(line);
     try {
-      assert.equal(runCommand('help'), 0);
+      assert.equal(runCommand("help"), 0);
     } finally {
       console.log = origLog;
     }
-    assert.ok(lines.join('\n').includes('Usage'));
+    assert.ok(lines.join("\n").includes("Usage"));
   });
 
-  test('runCommand returns null for unknown subcommands', () => {
-    assert.equal(runCommand('unknown-cmd'), null);
+  test("runCommand returns null for unknown subcommands", () => {
+    assert.equal(runCommand("unknown-cmd"), null);
   });
 
-  test('getPidFilePath points at the repo-root PID file', () => {
+  test("getPidFilePath points at the repo-root PID file", () => {
     const file = getPidFilePath();
-    assert.equal(path.basename(file), 'ollasieve.pid');
+    assert.equal(path.basename(file), "ollasieve.pid");
     // Lives one level above src/, i.e. the repo root.
     const rootBase = path.basename(path.dirname(__dirname));
     assert.equal(path.basename(path.dirname(file)), rootBase);
   });
 
-  test('readPid returns null when the PID file is absent', () => {
+  test("readPid returns null when the PID file is absent", () => {
     // No PID file should exist in a clean test run; readPid must not throw.
     assert.ok(readPid() === null || Number.isFinite(readPid()));
   });
@@ -132,17 +135,17 @@ describe('cli dispatch surface', () => {
 
 /* ---- status: report active ports with PIDs (ticket #17) ---- */
 
-describe('status reports active ports with PIDs', () => {
-  test('parseListenerLines reads Windows netstat -ano rows with PIDs', () => {
+describe("status reports active ports with PIDs", () => {
+  test("parseListenerLines reads Windows netstat -ano rows with PIDs", () => {
     const out = [
-      'Active Connections',
-      '',
-      '  Proto  Local Address          Foreign Address        State       PID',
-      '  TCP    0.0.0.0:11400          0.0.0.0:0              LISTENING   2048',
-      '  TCP    127.0.0.1:11401        0.0.0.0:0              LISTENING   2048',
-      '  TCP    0.0.0.0:80             0.0.0.0:0              LISTENING   9091',
-      '  TCP    127.0.0.1:54321        127.0.0.1:11433        ESTABLISHED 3000',
-    ].join('\r\n');
+      "Active Connections",
+      "",
+      "  Proto  Local Address          Foreign Address        State       PID",
+      "  TCP    0.0.0.0:11400          0.0.0.0:0              LISTENING   2048",
+      "  TCP    127.0.0.1:11401        0.0.0.0:0              LISTENING   2048",
+      "  TCP    0.0.0.0:80             0.0.0.0:0              LISTENING   9091",
+      "  TCP    127.0.0.1:54321        127.0.0.1:11433        ESTABLISHED 3000",
+    ].join("\r\n");
     assert.deepEqual(parseListenerLines(out, [11400, 11401, 9091]), [
       { port: 11400, listening: true, pid: 2048 },
       { port: 11401, listening: true, pid: 2048 },
@@ -152,26 +155,26 @@ describe('status reports active ports with PIDs', () => {
     ]);
   });
 
-  test('parseListenerLines reads ss -ltnp rows via pid=N', () => {
+  test("parseListenerLines reads ss -ltnp rows via pid=N", () => {
     const out = [
-      'State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process',
-      'LISTEN 0      128    0.0.0.0:11400       0.0.0.0:*         ' +
+      "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process",
+      "LISTEN 0      128    0.0.0.0:11400       0.0.0.0:*         " +
         'users:(("node",pid=1852,fd=19))',
-    ].join('\n');
+    ].join("\n");
     assert.deepEqual(parseListenerLines(out, [11400, 9091]), [
       { port: 11400, listening: true, pid: 1852 },
       { port: 9091, listening: false, pid: null },
     ]);
   });
 
-  test('parseListenerLines reports all ports down on empty output', () => {
+  test("parseListenerLines reports all ports down on empty output", () => {
     assert.deepEqual(
-      parseListenerLines('', [11400, 11401, 9091]).map((r) => r.listening),
-      [false, false, false],
+      parseListenerLines("", [11400, 11401, 9091]).map((r) => r.listening),
+      [false, false, false]
     );
   });
 
-  test('status probes all three ports and only prints active ones', () => {
+  test("status probes all three ports and only prints active ones", () => {
     const lines = [];
     const origLog = console.log;
     console.log = (line) => lines.push(line);
@@ -186,9 +189,12 @@ describe('status reports active ports with PIDs', () => {
      * with "running" must only appear for ports actually listening, so a
      * partial deployment stays visible.
      */
-    assert.deepEqual(result.ports.map((p) => p.port), [11400, 11401, 9091]);
+    assert.deepEqual(
+      result.ports.map((p) => p.port),
+      [11400, 11401, 9091]
+    );
     for (const p of result.ports) {
-      const hit = lines.some((l) => l.includes(':' + p.port + ' running'));
+      const hit = lines.some((l) => l.includes(":" + p.port + " running"));
       assert.equal(hit, p.listening);
     }
   });
