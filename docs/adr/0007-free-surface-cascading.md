@@ -1,7 +1,7 @@
 # Free-surface cascading: automatic model-to-model, provider-to-provider, account-to-account routing
 
 ## Status
-Draft
+Accepted
 
 ## Context
 Different providers impose caps in incompatible ways:
@@ -54,11 +54,23 @@ Note: D handles (D01–D25) are defined and tracked in `docs/project/gateway-pag
 
 ## Settled from the wayfinder fog
 
-Two decisions were left open in the wayfinder map and are now settled here:
+All decisions from the wayfinder map (D01–D25) are now settled. The full D-handle list lives in `docs/project/gateway-page.md`. Key decisions settled here:
 
 D01. **Provider ranking priority is a user preference, not a derived score.** Model ranking (Chatbot Arena position, scraped leaderboards) does not feed provider ranking. They are independent dimensions: model ranking orders models within a provider's answer to a task, provider ranking orders providers for the whole cascade. When a provider account is exhausted it is skipped; it is not re-ranked. Stored as `provider_order` in settings; editable by drag/drop.
 
 D02. **Providers without an observability API get estimated bars, not zero or fabricated bars.** The ceiling comes from the curated catalog (`catalog/provider-caps.json`) and the used count comes from local monitoring (the ledger plus the proxy's own request counting). The bar is labelled `estimated` so the operator knows it is a ceiling against local traffic, not a measured remaining quota. This applies to Google Gemini (console only) and to Groq (unsupported in v1, kept for later).
+
+D20. **Three-source reconciliation rule.** Three sources reconcile into one number per bar: the ledger (exact, proxied traffic), provider probes (authoritative remaining quota where available), and OpenCode stats (all client traffic including direct). Precedence: probe > ledger > OpenCode stats. Tolerance: 5% before flagging discrepancy. Probe failure keeps the last good snapshot marked stale (with `as_of` timestamp); never blank the bar. No fabricated percentages for providers with no source (Groq, Zen-only, local Ollama). Estimated bars show `0 / ceiling` when local traffic is zero.
+
+D21. **TPM breach minute-window handling.** A TPM breach is treated as a disable until window reset (Google's observed behaviour). Short cooldowns are opt-in via `provider-caps.json` `breachStrategy` field. Per-provider: Google → disable; others → unknown (default disable). Units normalize to (unit, window, limit) triples: requests/day, tokens, dollars. Each provider's own window is used as-is; no cross-provider conversion.
+
+D22. **Probe-failure staleness and estimated-bar empty state.** On probe failure, keep last good snapshot marked stale (muted style, tooltip with `as_of`). Max staleness: 12 hours before showing "stale data" with warning icon. Estimated bars (console-only providers) always render with catalog ceiling; when local traffic is zero, show `0 / ceiling`. No-source providers show no bar, only token volume.
+
+D23. **`auto`/fallback pool.** `auto` is a routing mode over the four task pools, not a fifth pool. Uses standard cross-pool fallback on exhaustion. Free-only by default; paid promotion gated by the paid phase (D06). Final fallback = OpenChamber `fallbackModel` / `safetyNet` / `defaultModel`; if none, report exhaustion out-of-band.
+
+D24. **Sub-agent request identification.** Primary signal: `x-opencode-parent-session-id` (or `x-parent-session-id`) HTTP header. Fallback: settings toggle injecting `X-OllaSieve-Swarm: 1`. Conservative default: treat unknown as main-thread. Swarm requests spread across eligible pools; main session keeps sequential cascade.
+
+D25. **Local model resource limits (VRAM) vs provider quotas.** Local models do NOT get a cap entry in `usage.db`. Instead, they get a resource profile in `catalog/provider-caps.json` under a `local` section (vramMB, maxConcurrent, maxContext, tokensPerSecond). Router treats local models as always-available with backpressure via maxConcurrent. No bar, no percentage, no source label in the UI — token volume only plus a "Local resources" panel.
 
 ## User story 1: Details on Google AI reasoning task (complex)
 
@@ -172,11 +184,6 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 - Local models get fair usage without manual intervention
 - Provider ranking becomes a first-class configuration instead of hardcoded logic
 
-## Open decisions (D20–D21)
-
-- **D20** How to handle local model resource limits (VRAM) vs provider quotas.
-- **D21** Whether a TPM breach disables the model for the rest of the day (Google's observed behaviour) or a short cooldown applies (provider-specific; decide per provider).
-
 ## References
 - ADR-0006 (rebuild the backend against the Gateway plan) — supersedes ADR-0001 through ADR-0005
 - catalog/provider-caps.json (catalog of provider caps)
@@ -184,10 +191,10 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 - wayfinder:map (map of decisions) — this ADR is the **destination** the wayfinder is charting toward; see Gitea #31 and child issues #32–#40 for the map's decisions and D-handles D01–D25
 
 ## Wayfinder map destination
-The destination of the wayfinder map is this ADR: a settled routing algorithm that cascades model → provider → account → local, with user-defined provider ranking and normalized cap tracking. When this ADR is **Accepted**, the wayfinder map is complete.
+The destination of the wayfinder map is this ADR: a settled routing algorithm that cascades model → provider → account → local, with user-defined provider ranking and normalized cap tracking. This ADR is **Accepted**; the wayfinder map is complete.
 
-- **Map source**: Gitea Issue #31 (wayfinder:map label), closed
-- **Map decisions**: Child tickets #32–#40 (wayfinder:research, wayfinder:grilling, all closed as completed)
+- **Map source**: Gitea Issue #31 (wayfinder:map label), open (living map)
+- **Map decisions**: Child tickets #32–#42 (wayfinder:research, wayfinder:grilling, all closed as completed)
 - **D-handles**: D01–D25 are tracked in the map and referenced here; see `docs/project/gateway-page.md` for the single source of D-handles
 - **Conventions**: `docs/agents/wayfinder-conventions.md` (master reference)
 - **Gitea Projects**: Visual board linking child issues to map decisions

@@ -37,16 +37,24 @@ _(One line per closed wayfinder ticket; appended as tickets close. Read `../agen
 
 ---
 
+## Decisions resolved from fog (2026-11-07)
+
+The following fog items graduated into decisions after research tickets were closed:
+
+- **D20** (three-source reconciliation rule for usage numbers) — #38 closed. Probe > ledger > OpenCode stats; 5% tolerance; probe failure keeps last good snapshot marked stale; no fabricated percentages for no-source providers. — Scope: Gateway (usage rail)
+- **D21** (TPM breach minute-window handling + units normalization) — #36 closed. Per-provider breach strategy (disable by default, cooldown opt-in); normalize to requests/day, tokens, USD. — Scope: OllaSurf (cap enforcement)
+- **D22** (probe-failure staleness + estimated-bar empty state) — #39 closed. Keep last good snapshot <12h old; >12h → "stale data"; estimated bars show 0/ceiling; no-source providers show no bar. — Scope: Gateway (probes)
+- **D23** (`auto`/fallback pool) — #40 closed. `auto` = routing mode over four pools; standard cross-pool fallback; free-only by default; final fallback = OpenChamber config. — Scope: Gateway (pools)
+- **D24** (sub-agent request identification) — #42 closed. Primary signal: `x-opencode-parent-session-id` header; fallback: `X-OllaSieve-Swarm` settings toggle. — Scope: OllaSurf (proxy routing)
+- **D25** (VRAM vs provider quotas for local model caps) — #33 closed. Local models get resource profile in catalog (vramMB, maxConcurrent, maxContext), not cap entries in usage.db. — Scope: OllaSurf (local model caps)
+
+---
+
 ## Not yet specified
 
 **Fog items (not yet sharp enough to become tickets; graduates as the frontier advances):**
 
-- **D20** The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats). — Scope: Gateway (usage rail). Fog: needs research before it becomes a ticket.
-- **D21** Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable. — Scope: OllaSurf (cap enforcement). Fog: matches ADR-0007 D21 (TPM breach disable vs cooldown).
-- **D22** Probe-failure staleness policy and whether estimated bars collapse when local traffic is zero. — Scope: Gateway (probes). Fog: needs research before it becomes a ticket.
-- **D23** The `auto`/fallback pool once the four pools exist. — Scope: Gateway (pools). Fog: needs research before it becomes a ticket.
-- **D24** Sub-agent request identification: the research sub-agent is checking whether OpenCode sends a distinguishing header; fallback is a dedicated virtual model or a settings toggle. (Research in flight.) — Scope: OllaSurf (proxy routing). Fog: research in flight.
-- **D25** VRAM vs provider quotas for local models (how local_compute caps are defined and enforced). — Scope: OllaSurf (local model caps). Fog: matches ADR-0007 D20 (local model resource limits vs provider quotas).
+_(All fog items resolved as of 2026-11-07. See "Decisions resolved from fog" above.)_
 
 If new fog emerges during ticket resolution, add it here until it is sharp enough to become a ticket.
 
@@ -68,5 +76,5 @@ _(Consciously ruled out of this wayfinder effort — stays here, never graduates
 - `../adr/` — ADR files (`0001-` through `0007-`). Read ADR-0007 for the destination spec skeleton.
 - `../agents/issue-tracker.md` — `gt` CLI reference
 - `../agents/triage-labels.md` — label vocabulary
-- `docs/research/` — research notes. Per-map research lives in `docs/research/map-<n>/` (e.g. `map-20/` for the Gateway page map); general/cross-map research stays at the top level.
+- `docs/research/` — research notes. Per-map research lives in `docs/research/map-<n>/` (e.g. `map-31/` for the Reboot map); general/cross-map research stays at the top level.
 - `gateway-page.md` — related project planning
