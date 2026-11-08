@@ -19,7 +19,7 @@ Single-context repo:
 ├── docs/adr/
 │   ├── 0001-*.md
 │   └── ...
-└── src/
+└── backend/
 ```
 
 ## Use the glossary's vocabulary

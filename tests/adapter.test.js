@@ -2,7 +2,11 @@
 const { test, describe, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { ProviderAdapter, MockAdapter, RealAdapter } = require("../src/adapter");
+const {
+  ProviderAdapter,
+  MockAdapter,
+  RealAdapter,
+} = require("../backend/adapter");
 
 describe("adapter", () => {
   describe("ProviderAdapter (base interface)", () => {

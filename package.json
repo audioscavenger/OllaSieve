@@ -13,8 +13,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "fix:comments": "node scripts/fix-comments.js",
-    "format": "prettier --write \"src/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
-    "check": "npm run lint && npx prettier --check \"src/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
+    "format": "prettier --write \"backend/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
+    "check": "npm run lint && npx prettier --check \"backend/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
     "prepare": "husky"
   },
   "keywords": [

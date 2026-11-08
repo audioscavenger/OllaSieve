@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const { loadConfig, validate, DEFAULT_CONFIG } = require("../src/config");
+const { loadConfig, validate, DEFAULT_CONFIG } = require("../backend/config");
 
 describe("config", () => {
   let tmpDir;

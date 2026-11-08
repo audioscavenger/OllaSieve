@@ -17,7 +17,7 @@ const globals = require("globals");
 
 const EXT = "{js,mjs,cjs,jsx,tsx,ts}";
 const SOURCE_FILES = [
-  `src/**/*.${EXT}`,
+  `backend/**/*.${EXT}`,
   `client/**/*.${EXT}`,
   `frontend/**/*.${EXT}`,
   `web/**/*.${EXT}`,
