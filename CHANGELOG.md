@@ -1,20 +1,6 @@
 # Changelog
 
-## 0.2.0 (2026-10-29)
-
-* Fixed OllaClass classifier criteria deviation (ticket #19): removed criteria override logic in `src/class-server.js`; OpenChamber `questions` forwarded unchanged; `buildCategoryCriteria()` removed; `CATEGORY_CRITERIA` + `buildJevPayload()` preserved for internal OllaSurf format. All 78 tests pass.
-* Added `docs/project/classifier-quality-and-criteria-deviation.md` documenting deviation and fix.
-* Closed Gitea #19 with Reason: completed.
-
-## Bugs
-- `npm install` fails on Node 24: better-sqlite3 ^11.0.0 has no Node 24 prebuilt binary (v11 predates it), and the node-gyp fallback needs Python (absent here). Bumped to ^12.11.1, which ships a Node 24 win32-x64 prebuild; no code changes, suite green, `npm audit` clean. Recorded as ADR 0003.
-- npm 11 gates third-party install-script execution behind an approval list, so better-sqlite3's build could be silently skipped. The approval is now committed in `package.json` (`allowScripts`), and README documents `npm install-scripts approve better-sqlite3` as the recovery step if it is ever lost.
-
-## Ideas
-* Malformed XML tool-call stall from OpenRouter `openrouter/free` pool: dynamically routed free models emit raw XML-like tool syntax (e.g. `<dots_function_call> <invoke name="read"> ...`) instead of structured JSON, so the agent loop stalls forever waiting for valid output. Workaround: pin a specific free model known to support tool calling natively (e.g. `cohere/north-mini-code:free` or `poolside/laguna-s-2.1:free`), or run a proxy/rescue filter that converts malformed XML back into JSON function calls. Recovering from malformed XML crashes is a core offer of OllaSurf.
-* A funny-looking, large button on the top left or right of the Gateway page to enable AI sounds. Pair a set of sound files in a folder, played during what the agent is doing: shovel, dirt moving, hammer, drill, saw, scribble sounds for thinking; trash diving, dirt and gravel moving, digging for research; fart and burp noises when thinking outputs some stuff; poop dumps in water when research outputs some stuff; painful expressions like hammering your finger when thinking outputs "oops I accidently removed such and such"; large and wet poop dump sounds or vomit when thinking is over and agent outputs a result. Start with keyword detection instead of tev1 style, using keywords I have seen so far: thinking, is plotting something, is spinning wheels, is scratching his head, etc.
-
-## Unreleased
+## 0.3.0 (2026-11-08)
 
 * Ticket #44: Directory split - moved all server code from `src/` to `backend/`, created `frontend/` for React, updated entry point, package.json scripts, lint glob, tests, and docs. Green, no behaviour change. All 60 tests pass (1 environmental tev1 health check failure).
 * Ticket #45: Gateway skeleton - in-process Gateway app on :9091, settings.db opener, generated token persisted, Origin check on mutations, /api/health, snapshot store for undo. All 60 tests pass.
@@ -30,12 +16,10 @@
 * Ticket #55: Swarm mode: sub-agent identification, spreading, backpressure. All tests pass.
 * Ticket #56: Sliding paid limit per paid account. All tests pass.
 * Ticket #57: Consolidation: remove dashboard remnants and update docs. All tests pass.
-
 * Deepened the OllaClass lineage into a classifier module (src/classifier.js): classify() hides normalization, Jev payload building, tev1 transport, multi-shape response parsing, and confidence gating behind one function; src/class-server.js is now a thin HTTP adapter. Added tests/classifier.test.js (60/61 pass; remaining failure is environmental tev1 health check).
 * Collapsed src/adapter-base.js, src/adapter-mock.js, src/adapter-real.js into src/adapter.js; the ProviderAdapter seam survives internally with Mock and Real adapters.
 * Tightened src/config.js public surface: deepMerge and validatePort are now internal.
 * Dropped the openSettings/openAccounts/openUsage/openCatalog wrappers in src/db.js; callers use openEntity(entity, dbPath).
-
 * Rebuilt the backend against the Gateway plan (ADR 0006): dropped dead OllaSurf scaffolding (plugin registry, cap ledger, surf server, proxy router, dashboard stub) and its tests; kept the OllaClass lineage (classifier, logger, request-log, adapters). `src/` now holds only the kept set.
 * Added `docs/project/gateway-page.md` (the Gateway plan): single process on three ports, four ranked task pools, per-model/per-dimension caps, React + Vite + Tailwind + shadcn frontend, one DB per entity with no foreign keys, pull with snapshot rollback, breach UX on both surfaces.
 * Added D/T handle scheme to the plan and ADR-0007: D01–D25 for design decisions, T01+ for implementation tasks, M for milestones. Glossary defines all three.
@@ -58,5 +42,23 @@
 * Wired surf-server routing: classify, route through pools, record usage, breach on 429/403.
 * Fixed restart and stop lifecycle: in-process start/stop with no child processes, EADDRINUSE handling, status on already-running, simplified help text, and stale PID cleanup.
 * Retro: CI now runs on integration branches, syntax check added to lint, tev1 health check skips gracefully when unavailable, and coding standards moved to CODING_STANDARDS.md.
+* Fixed gateway layout: sidebar row instead of column (was squashing Overview and Usage Rail into a 64px strip).
+* Fixed gateway layout: left-nav paging (Overview vs Usage Rail) with the usage bars as a persistent right-side vertical rail.
+
+## 0.2.0 (2026-10-29)
+
+* Fixed OllaClass classifier criteria deviation (ticket #19): removed criteria override logic in `src/class-server.js`; OpenChamber `questions` forwarded unchanged; `buildCategoryCriteria()` removed; `CATEGORY_CRITERIA` + `buildJevPayload()` preserved for internal OllaSurf format. All 78 tests pass.
+* Added `docs/project/classifier-quality-and-criteria-deviation.md` documenting deviation and fix.
+* Closed Gitea #19 with Reason: completed.
+
+## Bugs
+- `npm install` fails on Node 24: better-sqlite3 ^11.0.0 has no Node 24 prebuilt binary (v11 predates it), and the node-gyp fallback needs Python (absent here). Bumped to ^12.11.1, which ships a Node 24 win32-x64 prebuild; no code changes, suite green, `npm audit` clean. Recorded as ADR 0003.
+- npm 11 gates third-party install-script execution behind an approval list, so better-sqlite3's build could be silently skipped. The approval is now committed in `package.json` (`allowScripts`), and README documents `npm install-scripts approve better-sqlite3` as the recovery step if it is ever lost.
+
+## Ideas
+* Malformed XML tool-call stall from OpenRouter `openrouter/free` pool: dynamically routed free models emit raw XML-like tool syntax (e.g. `<dots_function_call> <invoke name="read"> ...`) instead of structured JSON, so the agent loop stalls forever waiting for valid output. Workaround: pin a specific free model known to support tool calling natively (e.g. `cohere/north-mini-code:free` or `poolside/laguna-s-2.1:free`), or run a proxy/rescue filter that converts malformed XML back into JSON function calls. Recovering from malformed XML crashes is a core offer of OllaSurf.
+* A funny-looking, large button on the top left or right of the Gateway page to enable AI sounds. Pair a set of sound files in a folder, played during what the agent is doing: shovel, dirt moving, hammer, drill, saw, scribble sounds for thinking; trash diving, dirt and gravel moving, digging for research; fart and burp noises when thinking outputs some stuff; poop dumps in water when research outputs some stuff; painful expressions like hammering your finger when thinking outputs "oops I accidently removed such and such"; large and wet poop dump sounds or vomit when thinking is over and agent outputs a result. Start with keyword detection instead of tev1 style, using keywords I have seen so far: thinking, is plotting something, is spinning wheels, is scratching his head, etc.
+
+## Unreleased
 
 ## Released
