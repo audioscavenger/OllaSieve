@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+
 const UsageRail = () => {
   // Mock usage data - in a real app this would come from the backend API
   const usageData = {
@@ -6,9 +8,32 @@ const UsageRail = () => {
     dollars: 45.5,
   };
 
+  // Rail flash state for breach alerts
+  const [flashMessage, setFlashMessage] = useState(null);
+  const [flashDuration, setFlashDuration] = useState(0);
+
+  // Reset flash after duration
+  useEffect(() => {
+    if (flashMessage) {
+      const timer = setTimeout(() => {
+        setFlashMessage(null);
+        setFlashDuration(0);
+      }, flashDuration);
+      return () => clearTimeout(timer);
+    }
+  }, [flashMessage, flashDuration]);
+
   return (
     <div className="p-8">
       <h2 className="text-2xl font-bold mb-4">Usage Rail</h2>
+
+      {/* Rail Flash */}
+      {flashMessage && (
+        <div className="fixed top-4 left-4 bg-red-600 text-white px-4 py-2 rounded-lg shadow-md z-50">
+          {flashMessage}
+        </div>
+      )}
+
       <div className="space-y-6">
         {/* Requests bar */}
         <div className="flex items-end gap-4">
@@ -72,6 +97,15 @@ const UsageRail = () => {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Rail Flash Bubble - shows remaining quota */}
+      <div className="fixed top-8 right-8 z-50">
+        {flashMessage && (
+          <div className="bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md text-sm font-medium">
+            {flashMessage}
+          </div>
+        )}
       </div>
     </div>
   );

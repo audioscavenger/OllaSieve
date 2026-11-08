@@ -191,12 +191,6 @@ function checkExhausted(_entry, _usageDb) {
 }
 
 /**
- * Check if an account has exceeded its cap for any pool entry.
- * @param {string} account - The account ID to check
- * @param {import("better-sqlite3").Database} usageDb - Usage database handle
- * @returns {boolean} True if the account has exceeded its cap
- */
-/**
  * Records usage for a request.
  * @param {object} entry - Pool entry.
  * @param {object} response - Provider response.
