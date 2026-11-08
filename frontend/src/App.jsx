@@ -1,6 +1,11 @@
 import Overview from "./pages/Overview";
 import UsageRail from "./pages/UsageRail";
 
+/**
+ * Main application component.
+ * Renders the OllaSieve dashboard with overview and usage rail.
+ * @returns {JSX.Element} The main app UI.
+ */
 function App() {
   return (
     <div className="h-screen flex flex-col bg-gray-900 text-white">

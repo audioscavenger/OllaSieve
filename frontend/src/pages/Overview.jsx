@@ -1,3 +1,11 @@
+// React hooks not needed for static overview
+
+/**
+ * Overview page component.
+ * Displays a high-level view of the system status, usage metrics,
+ * and controls for OllaSieve.
+ * @returns {JSX.Element} The overview page UI.
+ */
 const Overview = () => {
   return (
     <div className="p-8">

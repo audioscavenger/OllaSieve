@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
 
+/**
+ * UsageRail page component.
+ * Displays a rail-style visualization of usage metrics (requests, tokens, dollars).
+ * @returns {JSX.Element} The usage rail page UI.
+ */
 const UsageRail = () => {
   // Mock usage data - in a real app this would come from the backend API
   const usageData = {
