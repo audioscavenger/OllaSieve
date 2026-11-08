@@ -151,7 +151,10 @@ module.exports = [
       dash: dashPlugin,
     },
     rules: {
-      "dash/no-unicode-dash": "error",
+      // Warn, never error: this is a house-style guard rail, not a correctness
+      // gate. `eslint --fix` and scripts/fix-slop.js both repair it, and a
+      // warning never fails lint or a commit.
+      "dash/no-unicode-dash": "warn",
     },
   },
 ];

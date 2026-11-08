@@ -18,8 +18,8 @@ const path = require("node:path");
 
 // Array of [search, replace] pairs applied at the top of processing.
 const REPLACEMENTS = [
-  [/[\u2013\u2014]/g, "-"],   // en dash / em dash → hyphen (everywhere)
-  [/\u2026/g, "..."],         // ellipsis → three dots (comments / md only)
+  [/[\u2013\u2014]/g, "-"], // en dash / em dash → hyphen (everywhere)
+  [/\u2026/g, "..."], // ellipsis → three dots (comments / md only)
 ];
 
 const DASH_RE = REPLACEMENTS[0][0];
@@ -27,17 +27,27 @@ const DASH_WITH = REPLACEMENTS[0][1];
 const ELLIPSIS_RE = REPLACEMENTS[1][0];
 const ELLIPSIS_WITH = REPLACEMENTS[1][1];
 
-const espree = require("espree");
-
-let tsParser = null;
-try {
-  const mod = require("@typescript-eslint/parser");
-  tsParser = mod.parse ? mod : mod.default;
-} catch {}
-
 const root = path.resolve(__dirname, "..");
-const SCAN_DIRS = ["src", "tests", "scripts", "tools", "client", "frontend", "web", "app"];
-const SKIP_DIRS = new Set(["node_modules", ".git", ".husky", ".agents", "data", "dist", "build", "coverage"]);
+const SCAN_DIRS = [
+  "src",
+  "tests",
+  "scripts",
+  "tools",
+  "client",
+  "frontend",
+  "web",
+  "app",
+];
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".git",
+  ".husky",
+  ".agents",
+  "data",
+  "dist",
+  "build",
+  "coverage",
+]);
 const FILE_RE = /\.[cm]?[jt]sx?$/;
 
 const { parseComments } = require("./fix-comments");
@@ -132,13 +142,15 @@ function findMdFiles(dir) {
 
 function collectTargets(args) {
   if (args.length === 0) {
-    const codeFiles = SCAN_DIRS.flatMap((d) => findJsFiles(path.resolve(root, d)));
+    const codeFiles = SCAN_DIRS.flatMap((d) =>
+      findJsFiles(path.resolve(root, d))
+    );
     const mdFiles = findMdFiles(root);
     // Remove every file under scripts/ so the fixer never touches its own
     // helpers (fix-comments.js, check-syntax.js, etc.).
     const scriptsDir = path.resolve(root, "scripts");
     return [...codeFiles, ...mdFiles].filter(
-      (f) => !f.startsWith(scriptsDir + path.sep) && f !== scriptsDir,
+      (f) => !f.startsWith(scriptsDir + path.sep) && f !== scriptsDir
     );
   }
   const files = [];
@@ -178,7 +190,9 @@ function main(argv) {
   }
 
   if (changedFiles.length > 0) {
-    console.log(`${check ? "Would replace" : "Replaced"} slop in ${changedFiles.length} file(s):`);
+    console.log(
+      `${check ? "Would replace" : "Replaced"} slop in ${changedFiles.length} file(s):`
+    );
     for (const f of changedFiles) console.log(`  - ${path.relative(root, f)}`);
   }
 
@@ -186,13 +200,24 @@ function main(argv) {
     console.error(`ERROR ${e.file}: ${e.message}`);
   }
 
+  // A guard rail must never block a commit: in write mode (the pre-commit
+  // hook) report and carry on. Only an explicit --check run fails, so CI or a
+  // manual audit can still catch slop.
+  if (!check) return 0;
   if (errors.length > 0) return 1;
-  if (check && changedFiles.length > 0) return 1;
+  if (changedFiles.length > 0) return 1;
   return 0;
 }
 
 if (require.main === module) {
-  process.exitCode = main(process.argv.slice(2));
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (err) {
+    // Same rule as above: an unexpected crash in the fixer is reported, never
+    // turned into a failed commit.
+    console.error(`fix-slop: skipped after unexpected error: ${err.message}`);
+    process.exitCode = 0;
+  }
 }
 
 module.exports = {

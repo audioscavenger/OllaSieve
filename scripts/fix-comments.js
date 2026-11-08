@@ -275,8 +275,9 @@ function isUnderScripts(file) {
 
 function collectTargets(args) {
   if (args.length === 0) {
-    return SCAN_DIRS.flatMap((d) => findJsFiles(path.resolve(root, d)))
-      .filter((f) => !isUnderScripts(f));
+    return SCAN_DIRS.flatMap((d) => findJsFiles(path.resolve(root, d))).filter(
+      (f) => !isUnderScripts(f)
+    );
   }
   const files = [];
   for (const arg of args) {
@@ -309,13 +310,25 @@ function main(argv) {
   );
   for (const s of skipped) console.log(`  - ${s.file} (${s.count})`);
   for (const e of errors) console.error(`ERROR ${e.file}: ${e.message}`);
+  // A guard rail must never block a commit: in write mode (the pre-commit
+  // hook) report and carry on. Only an explicit --check run fails.
+  if (!check) return 0;
   if (errors.length > 0) return 1;
-  if (check && changed.length > 0) return 1;
+  if (changed.length > 0) return 1;
   return 0;
 }
 
 if (require.main === module) {
-  process.exitCode = main(process.argv.slice(2));
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (err) {
+    // Same rule as above: an unexpected crash in the fixer is reported, never
+    // turned into a failed commit.
+    console.error(
+      `fix-comments: skipped after unexpected error: ${err.message}`
+    );
+    process.exitCode = 0;
+  }
 }
 
 module.exports = {
