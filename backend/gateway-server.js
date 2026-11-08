@@ -20,6 +20,7 @@ const path = require("path");
 const { openEntity, closeDatabase } = require("./db");
 const { createLogger } = require("./logger");
 const { createRequestLogger } = require("./request-log");
+const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -205,12 +206,10 @@ function requireToken(expectedToken) {
       req.headers["x-gateway-token"] ||
       (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     if (!expectedToken || !safeTokenEqual(provided, expectedToken)) {
-      return res
-        .status(401)
-        .json({
-          error: "Unauthorized",
-          detail: "Invalid or missing gateway token",
-        });
+      return res.status(401).json({
+        error: "Unauthorized",
+        detail: "Invalid or missing gateway token",
+      });
     }
     next();
   };
@@ -269,6 +268,12 @@ function createGatewayApp(config, options = {}) {
    * gateway token and a loopback Origin before any handler runs.
    */
   app.use("/api/snapshots", requireToken(token), requireLoopbackOrigin());
+
+  /**
+   * Middleware chain applied to /api/pools mutations: requires a valid
+   * gateway token and a loopback Origin before any handler runs.
+   */
+  app.use("/api/pools", requireToken(token), requireLoopbackOrigin());
 
   /**
    * GET /api/health - probe endpoint. Loops back so local clients can confirm
@@ -385,6 +390,66 @@ function createGatewayApp(config, options = {}) {
       .run(id);
     if (info.changes === 0) {
       return res.status(404).json({ error: "Snapshot not found" });
+    }
+    res.json({ deleted: true, id });
+  });
+
+  /** GET /api/pools - list all pools (ranked). Auth required. */
+  app.get("/api/pools", (req, res) => {
+    const pools = getPools(settingsDb);
+    res.json({ pools });
+  });
+
+  /** POST /api/pools - add a new pool entry. Auth required. */
+  app.post("/api/pools", (req, res) => {
+    const body = req.body || {};
+    if (!body.name || !body.model || !body.provider || !body.account) {
+      return res
+        .status(400)
+        .json({
+          error: "Missing required fields: name, model, provider, account",
+        });
+    }
+    const rank = body.rank !== undefined ? body.rank : 0;
+    const id = insertPool(
+      settingsDb,
+      body.name,
+      body.model,
+      body.provider,
+      body.account,
+      rank
+    );
+    res.status(201).json({
+      id,
+      name: body.name,
+      model: body.model,
+      provider: body.provider,
+      account: body.account,
+      rank,
+    });
+  });
+
+  /** PUT /api/pools/:id - reorder a pool entry (change rank). Auth required. */
+  app.put("/api/pools/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const body = req.body || {};
+    if (body.rank === undefined) {
+      return res.status(400).json({ error: "Missing required field: rank" });
+    }
+    updatePoolRank(settingsDb, id, body.rank);
+    res.json({
+      id,
+      rank: body.rank,
+      updated: true,
+    });
+  });
+
+  /** DELETE /api/pools/:id - delete a pool entry. Auth required. */
+  app.delete("/api/pools/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const changes = deletePool(settingsDb, id);
+    if (changes === 0) {
+      return res.status(404).json({ error: "Pool not found" });
     }
     res.json({ deleted: true, id });
   });
