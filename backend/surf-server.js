@@ -15,6 +15,7 @@ const { createLogger } = require("./logger");
 const { createRequestLogger } = require("./request-log");
 const { classify } = require("./classifier");
 const { getPools } = require("./pools");
+const { createBreachResponse, railFlashMessage } = require("./breach");
 // db openEntity not needed in surf-server (injected via dbs)
 
 /**
@@ -123,13 +124,20 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           // Check for breach (cap hit)
           const breached = checkBreach(entry, usageDb);
           if (breached) {
-            // Out-of-band breach status
-            return res.status(429).json({
-              error: "cap_breached",
-              detail: `Cap exceeded for ${entry.model}`,
-              model: entry.model,
-              provider: entry.provider,
-            });
+            // Out-of-band breach status (never enters assistant body / session history)
+            const remaining = entry.cap
+              ? entry.cap.limit - entry.cap.used
+              : undefined;
+            const flash = railFlashMessage(remaining);
+            return res.status(429).json(
+              createBreachResponse({
+                message: flash || "Cap exceeded",
+                model: entry.model,
+                provider: entry.provider,
+                remaining,
+                flash,
+              })
+            );
           }
 
           return res.json(response.body);
