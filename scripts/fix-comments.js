@@ -49,6 +49,7 @@ const SKIP_DIRS = new Set([
   "build",
   "coverage",
   ".git",
+  ".husky",
   ".agents",
   "data",
 ]);
@@ -205,6 +206,10 @@ function mergeCommentRuns(lines, file = "snippet.js") {
   };
 }
 
+function isHiddenDir(entry) {
+  return entry.name.startsWith(".");
+}
+
 function findJsFiles(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -214,7 +219,8 @@ function findJsFiles(dir) {
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) out.push(...findJsFiles(full));
+      if (isHiddenDir(entry) || SKIP_DIRS.has(entry.name)) continue;
+      out.push(...findJsFiles(full));
     } else if (entry.isFile() && FILE_RE.test(entry.name)) {
       out.push(full);
     }
@@ -261,13 +267,21 @@ function inScope(file) {
   as given. File arguments (what lint-staged passes) are only taken when they
   live under SCAN_DIRS, so staging a root file never widens the fixer's scope.
 */
+function isUnderScripts(file) {
+  const rel = path.relative(root, file);
+  const top = rel.split(path.sep)[0];
+  return top === "scripts";
+}
+
 function collectTargets(args) {
   if (args.length === 0) {
-    return SCAN_DIRS.flatMap((d) => findJsFiles(path.resolve(root, d)));
+    return SCAN_DIRS.flatMap((d) => findJsFiles(path.resolve(root, d)))
+      .filter((f) => !isUnderScripts(f));
   }
   const files = [];
   for (const arg of args) {
     const full = path.resolve(process.cwd(), arg);
+    if (isUnderScripts(full)) continue;
     if (!fs.existsSync(full)) continue;
     if (fs.statSync(full).isDirectory()) files.push(...findJsFiles(full));
     else if (FILE_RE.test(full) && inScope(full)) files.push(full);

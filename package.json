@@ -13,6 +13,8 @@
     "lint": "eslint . && node scripts/check-syntax.js",
     "lint:fix": "eslint --fix .",
     "fix:comments": "node scripts/fix-comments.js",
+    "fix:slop": "node scripts/fix-slop.js",
+    "check:slop": "node scripts/fix-slop.js --check",
     "format": "prettier --write \"backend/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
     "check": "npm run lint && npx prettier --check \"backend/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
     "prepare": "husky"

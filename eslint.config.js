@@ -15,6 +15,54 @@ const js = require("@eslint/js");
 const prettier = require("eslint-config-prettier");
 const globals = require("globals");
 
+/*
+  Custom ESLint plugin: disallow en dash (U+2013) and em dash (U+2014) in
+  comments. Code files get their comments fixed by scripts/fix-slop.js; this
+  rule keeps the linter in sync so a stray dash is caught before commit.
+*/
+const dashPlugin = {
+  rules: {
+    "no-unicode-dash": {
+      meta: {
+        type: "problem",
+        docs: {
+          description:
+            "disallow en/em dashes in comments; use a hyphen '-' instead",
+        },
+        fixable: "whitespace",
+        schema: [],
+      },
+      create(context) {
+        const sourceCode = context.getSourceCode();
+        return {
+          Program() {
+            for (const comment of sourceCode.getAllComments()) {
+              if (/[\u2013\u2014]/.test(comment.value)) {
+                context.report({
+                  comment,
+                  message: "Use hyphen '-' instead of en/em dash in comments",
+                  fix(fixer) {
+                    const replacement = comment.value.replace(
+                      /[\u2013\u2014]/g,
+                      "-",
+                    );
+                    return fixer.replaceText(
+                      comment,
+                      comment.type === "Block"
+                        ? `/*${replacement}*/`
+                        : `//${replacement}`,
+                    );
+                  },
+                });
+              }
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
 const EXT = "{js,mjs,cjs,jsx,tsx,ts}";
 const SOURCE_FILES = [
   `backend/**/*.${EXT}`,
@@ -92,6 +140,16 @@ module.exports = [
           caughtErrors: "none",
         },
       ],
+    },
+  },
+  // Dash plugin applies to all source files: flag en/em dashes in comments.
+  {
+    files: SOURCE_FILES,
+    plugins: {
+      dash: dashPlugin,
+    },
+    rules: {
+      "dash/no-unicode-dash": "error",
     },
   },
 ];
