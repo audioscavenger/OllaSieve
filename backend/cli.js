@@ -146,12 +146,16 @@ function stop() {
       killed = true;
       console.log("OllaSieve: stopping PID " + pid);
     } catch (err) {
-      console.log(
-        "OllaSieve: failed to stop PID " +
-          pid +
-          ": " +
-          (err && err.message ? err.message : err)
-      );
+      if (err && err.code !== "ESRCH") {
+        console.log(
+          "OllaSieve: failed to stop PID " +
+            pid +
+            ": " +
+            (err && err.message ? err.message : err)
+        );
+      } else {
+        killed = true;
+      }
     }
   } else if (pid) {
     console.log("OllaSieve: PID " + pid + " not running (stale pid file)");
@@ -173,14 +177,18 @@ function stop() {
             "OllaSieve: stopping PID " + row.pid + " on port :" + row.port
           );
         } catch (err) {
-          console.log(
-            "OllaSieve: failed to stop PID " +
-              row.pid +
-              " on port :" +
-              row.port +
-              ": " +
-              (err && err.message ? err.message : err)
-          );
+          if (err && err.code !== "ESRCH") {
+            console.log(
+              "OllaSieve: failed to stop PID " +
+                row.pid +
+                " on port :" +
+                row.port +
+                ": " +
+                (err && err.message ? err.message : err)
+            );
+          } else {
+            killed = true;
+          }
         }
       }
     }
