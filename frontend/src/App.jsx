@@ -8,9 +8,9 @@ import UsageRail from "./pages/UsageRail";
  */
 function App() {
   return (
-    <div className="h-screen flex flex-col bg-gray-900 text-white">
+    <div className="h-screen flex flex-row bg-gray-900 text-white">
       {/* Left Nav */}
-      <nav className="w-64 bg-gray-900 border-r border-gray-700 flex flex-col h-full">
+      <nav className="w-64 shrink-0 bg-gray-900 border-r border-gray-700 flex flex-col">
         <div className="p-4 border-b border-gray-700">
           <h1 className="text-xl font-bold">OllaSieve</h1>
           <p className="text-sm text-gray-400 mt-1">Gateway Manager</p>
@@ -42,7 +42,7 @@ function App() {
       </nav>
 
       {/* Main Content */}
-      <main className="flex-1 p-8 overflow-auto">
+      <main className="flex-1 min-w-0 p-8 overflow-auto">
         <Overview />
         <UsageRail />
       </main>
