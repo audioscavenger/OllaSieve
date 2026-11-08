@@ -15,29 +15,18 @@ const { spawn, spawnSync } = require("child_process");
 const HELP_TEXT = `OllaSieve - agent proxy between OpenChamber and OpenCode
 
 Usage:
-  node index.js [--debug]
-  node index.js [command] [--debug]
-  node index.js serve [--debug]
-  npm start -- [--debug]
-  npm run debug
+  OllaSieve.cmd [command] [--debug]
 
 Commands:
   serve      Start OllaSurf (:11400) + OllaClass (:11401) (default).
-  stop       Stop the running instance using ollasieve.pid.
+  stop       Stop the running instance.
   restart    Stop then start a fresh instance.
   status     Show the active ports (with PIDs) for :11400, :11401, :9091.
   help       Show this help and exit.
 
 Options:
-  --debug, -d    Enable deep debug logging. Traces requests received by the
-                   servers (the prompt) and the replies (wrapped OllaClass
-                   responses, tev1 payloads and replies).
+  --debug, -d    Enable deep debug logging.
   --help, -h     Show this help and exit.
-
-Notes:
-  When invoked via npm start, npm strips unknown flags (such as --help, --debug)
-  unless prefixed with "--". Use "npm start -- --debug" to enable debug tracing.
-  npm run debug is provided to make debug tracing unconditional.
 
 Environment:
   OLLASIEVE_CONFIG    Path to ollasieve.config.json (overrides default).
@@ -368,7 +357,11 @@ function status() {
   if (pid && pidAlive) {
     console.log("OllaSieve: running (PID " + pid + ")");
   } else if (pid) {
-    console.log("OllaSieve: stopped (stale PID " + pid + ")");
+    console.log(
+      "OllaSieve: stopped (stale PID " +
+        pid +
+        " - process no longer running; PID file will be cleaned up on next start)"
+    );
   } else {
     console.log("OllaSieve: stopped");
   }
