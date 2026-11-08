@@ -17,6 +17,7 @@
 const { loadConfig } = require("./backend/config");
 const { createClassApp } = require("./backend/class-server");
 const { createGatewayApp } = require("./backend/gateway-server");
+const { createSurfApp } = require("./backend/surf-server");
 const { RealAdapter } = require("./backend/adapter");
 const {
   parseArgs,
@@ -67,6 +68,22 @@ async function main() {
   const config = loadConfig();
   const adapter = new RealAdapter();
 
+  const { openEntity } = require("./backend/db");
+  const settingsDb = openEntity(
+    "settings",
+    require("path").join(
+      require("path").dirname(config.storage.dbPath),
+      "settings.db"
+    )
+  );
+  const usageDb = openEntity(
+    "usage",
+    require("path").join(
+      require("path").dirname(config.storage.dbPath),
+      "usage.db"
+    )
+  );
+
   // OllaClass only, for now. OllaSurf (:11400) and Gateway (:9091) are rebuilt
   // against the plan and re-added here as they land.
   const classApp =
@@ -75,6 +92,30 @@ async function main() {
       : null;
 
   const servers = [];
+
+  // OllaSurf proxy on :11400
+  const surfApp = createSurfApp(
+    config,
+    adapter,
+    { settings: settingsDb, usage: usageDb },
+    { debug }
+  );
+  const surfServer = surfApp.listen(
+    config.server.surfPort,
+    config.server.host,
+    () => {
+      console.log(
+        "OllaSurf listening on " +
+          config.server.host +
+          ":" +
+          config.server.surfPort +
+          " (debug tracing: " +
+          (debug ? "on" : "off") +
+          ")"
+      );
+    }
+  );
+  servers.push({ app: surfApp, server: surfServer });
 
   if (classApp) {
     const classServer = classApp.listen(
