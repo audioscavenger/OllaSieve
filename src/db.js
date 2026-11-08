@@ -164,42 +164,6 @@ function runMigrations(db, entity, _from, _to) {
 }
 
 /**
- * Opens a settings database at the given path.
- * @param {string} dbPath - Path to settings.db.
- * @returns {Database}
- */
-function openSettings(dbPath) {
-  return openEntity("settings", dbPath);
-}
-
-/**
- * Opens an accounts database at the given path.
- * @param {string} dbPath - Path to accounts.db.
- * @returns {Database}
- */
-function openAccounts(dbPath) {
-  return openEntity("accounts", dbPath);
-}
-
-/**
- * Opens a usage database at the given path.
- * @param {string} dbPath - Path to usage.db.
- * @returns {Database}
- */
-function openUsage(dbPath) {
-  return openEntity("usage", dbPath);
-}
-
-/**
- * Opens a catalog database at the given path.
- * @param {string} dbPath - Path to catalog.db.
- * @returns {Database}
- */
-function openCatalog(dbPath) {
-  return openEntity("catalog", dbPath);
-}
-
-/**
  * Safely closes a database connection if open.
  *
  * @param {Database} db - better-sqlite3 Database instance.
@@ -212,10 +176,6 @@ function closeDatabase(db) {
 
 module.exports = {
   openEntity,
-  openSettings,
-  openAccounts,
-  openUsage,
-  openCatalog,
   closeDatabase,
   ENTITY_SCHEMAS,
   ENTITY_VERSIONS,

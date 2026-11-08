@@ -202,5 +202,4 @@ module.exports = {
   validate,
   DEFAULT_CONFIG,
   resolveEnv,
-  deepMerge,
 };

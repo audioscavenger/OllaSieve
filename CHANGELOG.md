@@ -16,6 +16,11 @@
 
 ## Unreleased
 
+* Deepened the OllaClass lineage into a classifier module (src/classifier.js): classify() hides normalization, Jev payload building, tev1 transport, multi-shape response parsing, and confidence gating behind one function; src/class-server.js is now a thin HTTP adapter. Added tests/classifier.test.js (60/61 pass; remaining failure is environmental tev1 health check).
+* Collapsed src/adapter-base.js, src/adapter-mock.js, src/adapter-real.js into src/adapter.js; the ProviderAdapter seam survives internally with Mock and Real adapters.
+* Tightened src/config.js public surface: deepMerge and validatePort are now internal.
+* Dropped the openSettings/openAccounts/openUsage/openCatalog wrappers in src/db.js; callers use openEntity(entity, dbPath).
+
 * Rebuilt the backend against the Gateway plan (ADR 0006): dropped dead OllaSurf scaffolding (plugin registry, cap ledger, surf server, proxy router, dashboard stub) and its tests; kept the OllaClass lineage (classifier, logger, request-log, adapters). `src/` now holds only the kept set.
 * Added `docs/project/gateway-page.md` (the Gateway plan): single process on three ports, four ranked task pools, per-model/per-dimension caps, React + Vite + Tailwind + shadcn frontend, one DB per entity with no foreign keys, pull with snapshot rollback, breach UX on both surfaces.
 * Added D/T handle scheme to the plan and ADR-0007: D01–D25 for design decisions, T01+ for implementation tasks, M for milestones. Glossary defines all three.
