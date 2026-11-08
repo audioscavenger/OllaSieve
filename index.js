@@ -57,6 +57,20 @@ async function main() {
     process.exit(0);
   }
 
+  // If services are already running, show status instead of crashing.
+  const { isPortListening } = require("./backend/cli");
+  let alreadyRunning = false;
+  try {
+    const config = loadConfig();
+    alreadyRunning = isPortListening(config.server.surfPort);
+  } catch (_) {
+    // Config load failed; proceed to start (will fail later with clear error)
+  }
+  if (alreadyRunning) {
+    runCommand("status");
+    process.exit(0);
+  }
+
   writePidFile();
 
   if (process.env.npm_lifecycle_event === "start" && !debug) {

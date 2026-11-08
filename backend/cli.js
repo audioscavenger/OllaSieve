@@ -361,6 +361,8 @@ function isPortListening(port) {
  *   ports:Array<{port:number,listening:boolean,pid:number|null}>}}
  */
 function status() {
+  printHelp();
+  console.log("");
   const pid = readPid();
   const pidAlive = pid ? isProcessRunning(pid) : false;
   if (pid && pidAlive) {
