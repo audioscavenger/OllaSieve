@@ -21,6 +21,8 @@
 * Ticket #46: Adapter failure shape - RealAdapter.call returns { status, headers, body } on non-2xx instead of throwing; headers exposed on response; MockAdapter aligned. All tests pass.
 * Ticket #47: Pools - four ranked pools persisted in settings.db with /api/pools CRUD and rank editing. All 74 tests pass.
 * Ticket #48: Accounts, Pull, credential resolver - account CRUD, resolveCredential precedence, pull preview, snapshot rollback. All tests pass.
+* Ticket #49: Frontend skeleton - React + Vite + Tailwind with Overview and usage rail. Frontend builds to frontend/dist/. All tests pass.
+* Ticket #50: OllaSurf pool routing - classify, route, record, exhaust, breach status (tracer bullet). All 76 tests pass.
 
 * Deepened the OllaClass lineage into a classifier module (src/classifier.js): classify() hides normalization, Jev payload building, tev1 transport, multi-shape response parsing, and confidence gating behind one function; src/class-server.js is now a thin HTTP adapter. Added tests/classifier.test.js (60/61 pass; remaining failure is environmental tev1 health check).
 * Collapsed src/adapter-base.js, src/adapter-mock.js, src/adapter-real.js into src/adapter.js; the ProviderAdapter seam survives internally with Mock and Real adapters.
