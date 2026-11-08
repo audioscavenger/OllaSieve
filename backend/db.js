@@ -47,13 +47,23 @@ const ENTITY_SCHEMAS = {
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
     CREATE TABLE IF NOT EXISTS snapshots (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       action TEXT NOT NULL,
       payload TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS pools (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      model TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      account TEXT NOT NULL,
+      rank INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
   `,
   accounts: `
@@ -65,8 +75,8 @@ const ENTITY_SCHEMAS = {
       auth_type TEXT,
       credential_ref TEXT,
       status TEXT NOT NULL DEFAULT 'unknown',
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
   `,
   usage: `
@@ -80,7 +90,7 @@ const ENTITY_SCHEMAS = {
       cost_usd REAL DEFAULT 0,
       status INTEGER,
       latency_ms INTEGER,
-      ts TEXT NOT NULL DEFAULT (datetime('now'))
+      ts TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
   `,
   catalog: `
@@ -91,7 +101,7 @@ const ENTITY_SCHEMAS = {
       verdict TEXT,
       digest TEXT,
       captured_at TEXT,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
     CREATE TABLE IF NOT EXISTS models (
       id TEXT PRIMARY KEY,
@@ -100,7 +110,7 @@ const ENTITY_SCHEMAS = {
       canonical_id TEXT,
       name TEXT,
       pool TEXT,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
   `,
 };

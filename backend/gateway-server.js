@@ -27,6 +27,7 @@ const {
 } = require("./accounts");
 const { createLogger } = require("./logger");
 const { createRequestLogger } = require("./request-log");
+const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -274,6 +275,12 @@ function createGatewayApp(config, options = {}) {
    * gateway token and a loopback Origin before any handler runs.
    */
   app.use("/api/snapshots", requireToken(token), requireLoopbackOrigin());
+
+  /**
+   * Middleware chain applied to /api/pools mutations: requires a valid
+   * gateway token and a loopback Origin before any handler runs.
+   */
+  app.use("/api/pools", requireToken(token), requireLoopbackOrigin());
 
   /**
    * GET /api/health - probe endpoint. Loops back so local clients can confirm
