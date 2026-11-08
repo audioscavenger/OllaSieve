@@ -20,7 +20,7 @@ Wayfinder is the planning framework for large, foggy efforts. The wayfinder skil
 
 Wayfinding operations (map, child tickets, blocking, frontier, claim, resolve) are documented in `docs/agents/issue-tracker.md` under "Wayfinding operations".
 
-Past effort: the Reboot map (Gitea #31) is complete; its mirror files were removed in the 0.3.0 cleanup. A new map will set up its own artifacts when it starts.
+Past effort: the Reboot map (Gitea #31) is complete; its map mirror and its governance file were removed in the 0.3.0 cleanup. Its research stays under `docs/research/map-<n>/` (one folder per map) so the next map can see where this one came from; a new map will set up its own artifacts when it starts.
 
 ### Ticket update rule
 

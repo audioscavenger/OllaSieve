@@ -113,7 +113,7 @@ Phase 1 delivered the backend and the page shell; the page is not yet wired to i
 
 1. **Frontend wiring.** `frontend/src` contains no `fetch` call. The Overview page must become the control console (pull, start/stop, snapshot undo) and the existing `/api` surface must be consumed: `/api/health`, `/api/pools` CRUD, `/api/accounts` CRUD, `/api/snapshots` + restore, `/api/token`. Until then the usage bars render mock numbers (`UsageRail.jsx`).
 2. **Usage bars endpoint.** No `/api/usage` endpoint exists. `backend/probes.js` exports `reconcile(probe, ledger, openCode)` but nothing in the gateway server calls it. A bars endpoint must reconcile the three sources per "Usage and bars" (D18, D20, D22) and label each bar `measured` / `estimated` / `none`.
-3. **Probes.** Step 8 above. Per-provider data: `docs/research/provider-quota-apis.md` (which providers are probeable and how). Pull sources: `docs/research/local-config-surfaces.md` (OpenCode / OpenChamber config surfaces). Frontend reference: `docs/research/muxlayer-patterns.md`.
+3. **Probes.** Step 8 above. Per-provider data: `docs/research/map-31/provider-quota-apis.md` (which providers are probeable and how). Pull sources: `docs/research/map-31/local-config-surfaces.md` (OpenCode / OpenChamber config surfaces). Frontend reference: `docs/research/map-31/muxlayer-patterns.md`.
 4. **Gateway page prototypes.** No prototypes exist yet for the control console, the pull preview, or the account editor. Prototype before building (per the main flow: prototype, then spec, then tickets).
 
 Open decisions D20–D25 above are all settled (see "Settled decisions"); D24's research note is at `docs/research/opencode-subagent-identification.md`.

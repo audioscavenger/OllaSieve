@@ -61,6 +61,6 @@
 
 ## Unreleased
 
-* Docs cleanup: removed the Reboot wayfinder map mirror (`docs/wayfinder-map.md`), its governance file (`docs/agents/wayfinder-conventions.md`), and the map-31 research dumps (28MB of scraped HTML/PNG). Kept the three research notes phase 2 needs (`provider-quota-apis.md`, `local-config-surfaces.md`, `muxlayer-patterns.md`) at `docs/research/`. ADR-0006 and ADR-0007 marked Implemented (0.3.0); `docs/project/gateway-page.md` gained a Phase 2 section (frontend wiring, usage-bars endpoint, probes, page prototypes).
+* Docs cleanup: removed the Reboot wayfinder map mirror (`docs/wayfinder-map.md`) and its governance file (`docs/agents/wayfinder-conventions.md`); per-map research is kept under `docs/research/map-<n>/` (map-31 intact, including primary-source quota dumps). ADR-0006 and ADR-0007 marked Implemented (0.3.0); `docs/project/gateway-page.md` gained a Phase 2 section (frontend wiring, usage-bars endpoint, probes, page prototypes).
 
 ## Released
