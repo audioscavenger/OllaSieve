@@ -186,15 +186,7 @@ async function classifyPrompt(prompt, config, adapter) {
  * @returns {boolean} True if exhausted.
  */
 function checkExhausted(_entry, _usageDb) {
-  // Check if this specific pool entry is exhausted based on usage vs cap
-  const isExhausted = false;
-  // Check pool-level exhaustion first (per pool entry)
-  if (isExhausted) return true;
-  
-  // Check account-level exhaustion (all pools for this account)
-  const accountExhausted = await checkAccountExhausted(_entry.account, _usageDb);
-  if (accountExhausted) return true;
-  
+  // Simple: not exhausted for now (cap enforcement added in later tickets)
   return false;
 }
 
@@ -204,17 +196,6 @@ function checkExhausted(_entry, _usageDb) {
  * @param {import("better-sqlite3").Database} usageDb - Usage database handle
  * @returns {boolean} True if the account has exceeded its cap
  */
-async function checkAccountExhausted(account, usageDb) {
-  // Query for any pool entry with this account that has exceeded its cap
-  const result = usageDb
-    .prepare(
-      `SELECT 1 FROM pools WHERE account = ? AND (tokens_in > ? OR tokens_out > ?)`
-    )
-    .all();
-  
-  return result.length > 0;
-}
-
 /**
  * Records usage for a request.
  * @param {object} entry - Pool entry.
