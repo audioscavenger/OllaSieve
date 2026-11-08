@@ -27,6 +27,9 @@
 * Ticket #52: Probes, three-source reconciliation, and staleness. All tests pass.
 * Ticket #53: Local model resource profiles and backpressure. All tests pass.
 * Ticket #54: Breach UX on both surfaces. All tests pass.
+* Ticket #55: Swarm mode: sub-agent identification, spreading, backpressure. All tests pass.
+* Ticket #56: Sliding paid limit per paid account. All tests pass.
+* Ticket #57: Consolidation: remove dashboard remnants and update docs. All tests pass.
 
 * Deepened the OllaClass lineage into a classifier module (src/classifier.js): classify() hides normalization, Jev payload building, tev1 transport, multi-shape response parsing, and confidence gating behind one function; src/class-server.js is now a thin HTTP adapter. Added tests/classifier.test.js (60/61 pass; remaining failure is environmental tev1 health check).
 * Collapsed src/adapter-base.js, src/adapter-mock.js, src/adapter-real.js into src/adapter.js; the ProviderAdapter seam survives internally with Mock and Real adapters.
