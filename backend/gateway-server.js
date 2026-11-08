@@ -18,6 +18,13 @@ const express = require("express");
 const crypto = require("crypto");
 const path = require("path");
 const { openEntity, closeDatabase } = require("./db");
+const {
+  createAccount,
+  getAccount,
+  updateAccount,
+  deleteAccount,
+  resolveCredential,
+} = require("./accounts");
 const { createLogger } = require("./logger");
 const { createRequestLogger } = require("./request-log");
 
@@ -205,12 +212,10 @@ function requireToken(expectedToken) {
       req.headers["x-gateway-token"] ||
       (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     if (!expectedToken || !safeTokenEqual(provided, expectedToken)) {
-      return res
-        .status(401)
-        .json({
-          error: "Unauthorized",
-          detail: "Invalid or missing gateway token",
-        });
+      return res.status(401).json({
+        error: "Unauthorized",
+        detail: "Invalid or missing gateway token",
+      });
     }
     next();
   };
@@ -387,6 +392,90 @@ function createGatewayApp(config, options = {}) {
       return res.status(404).json({ error: "Snapshot not found" });
     }
     res.json({ deleted: true, id });
+  });
+
+  /**
+   * GET /api/accounts - list all accounts (secrets never returned).
+   */
+  app.get("/api/accounts", (req, res) => {
+    const entityDb = openEntity("accounts", entityDbPath(config, "accounts"));
+    let rows;
+    try {
+      rows = entityDb
+        .prepare(
+          "SELECT id, provider_id, label, auth_type, status, created_at, updated_at FROM accounts"
+        )
+        .all();
+    } finally {
+      closeDatabase(entityDb);
+    }
+    res.json({ accounts: rows });
+  });
+
+  /**
+   * POST /api/accounts - create a new account.
+   */
+  app.post("/api/accounts", async (req, res) => {
+    try {
+      const account = await createAccount(req);
+      res.status(201).json(account);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * GET /api/accounts/:id - read a single account.
+   */
+  app.get("/api/accounts/:id", async (req, res) => {
+    try {
+      const account = await getAccount(req.params.id);
+      if (!account) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      res.json(account);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * PUT /api/accounts/:id - update an account.
+   */
+  app.put("/api/accounts/:id", async (req, res) => {
+    try {
+      const account = await updateAccount(req.params.id, req.body);
+      res.json(account);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * DELETE /api/accounts/:id - delete an account.
+   */
+  app.delete("/api/accounts/:id", async (req, res) => {
+    try {
+      const changes = await deleteAccount(req.params.id);
+      if (changes === 0) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      res.json({ deleted: true, id: req.params.id });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * POST /api/accounts/:providerId/resolveCredential - resolve credential with precedence env -> store -> OpenCode (never persisted).
+   */
+  app.post("/api/accounts/:providerId/resolveCredential", async (req, res) => {
+    try {
+      const credential = await resolveCredential(req.params.providerId);
+      res.json({ credential });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
   });
 
   /** Clean up the settings.db connection when the server shuts down. */
