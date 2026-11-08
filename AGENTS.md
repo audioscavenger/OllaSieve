@@ -43,4 +43,3 @@ See `CODING_STANDARDS.md` for file edit rules, comment requirements, and house s
 - Files under 100 lines: prefer `write` over piecemeal edits.
 - No `sed`. Only `sd` (literal replace) permitted.
 - JSDocs required on all public functions/classes.
-- No em-dashes in prose.
