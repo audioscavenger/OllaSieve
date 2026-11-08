@@ -138,17 +138,9 @@ function isProcessRunning(pid) {
 function stop() {
   const pidfile = getPidFilePath();
   const pid = readPid();
-  if (!pid) {
-    console.log("OllaSieve: no pid file found at " + pidfile);
-    try {
-      fs.unlinkSync(pidfile);
-    } catch (_) {
-      /* ignore */
-    }
-    return { stopped: false, pid: null };
-  }
   let killed = false;
-  if (isProcessRunning(pid)) {
+
+  if (pid && isProcessRunning(pid)) {
     try {
       process.kill(pid);
       killed = true;
@@ -161,9 +153,39 @@ function stop() {
           (err && err.message ? err.message : err)
       );
     }
+  } else if (pid) {
+    console.log("OllaSieve: PID " + pid + " not running (stale pid file)");
   } else {
-    console.log("OllaSieve: PID " + pid + " not running");
+    console.log("OllaSieve: no pid file found at " + pidfile);
   }
+
+  // If no PID or process not running, try to find and kill processes on known ports.
+  if (!killed) {
+    const config = loadConfigSafe();
+    const ports = resolvePorts(config).map((d) => d.port);
+    const results = probePorts(ports);
+    for (const row of results) {
+      if (row.listening && row.pid) {
+        try {
+          process.kill(row.pid);
+          killed = true;
+          console.log(
+            "OllaSieve: stopping PID " + row.pid + " on port :" + row.port
+          );
+        } catch (err) {
+          console.log(
+            "OllaSieve: failed to stop PID " +
+              row.pid +
+              " on port :" +
+              row.port +
+              ": " +
+              (err && err.message ? err.message : err)
+          );
+        }
+      }
+    }
+  }
+
   try {
     fs.unlinkSync(pidfile);
   } catch (_) {
@@ -178,7 +200,7 @@ function stop() {
  * @param {number} [timeoutMs=5000] - Max milliseconds to wait.
  * @returns {boolean} true when the port is free, false on timeout.
  */
-function waitPortFree(port, timeoutMs = 5000) {
+function waitPortFree(port, timeoutMs = 10000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (!isPortListening(port)) return true;
@@ -198,10 +220,17 @@ function waitPortFree(port, timeoutMs = 5000) {
  */
 function restart() {
   stop();
+  // Give the OS time to release sockets after process termination.
+  const until = Date.now() + 500;
+  while (Date.now() < until) {
+    /* brief pause */
+  }
   const entry = path.join(__dirname, "..", "index.js");
   for (const { port } of resolvePorts(loadConfigSafe())) {
     if (!waitPortFree(port)) {
-      console.log(`OllaSieve: port :${port} still in use`);
+      console.log(
+        `OllaSieve: port :${port} still in use after stop; try 'OllaSieve.cmd stop' then 'OllaSieve.cmd serve' manually.`
+      );
       return { restarted: false };
     }
   }
