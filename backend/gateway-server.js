@@ -485,6 +485,64 @@ function createGatewayApp(config, options = {}) {
     }
   });
 
+  /** GET /api/pools - list all pools (ranked). */
+  app.get("/api/pools", (req, res) => {
+    const pools = getPools(settingsDb);
+    res.json({ pools });
+  });
+
+  /** POST /api/pools - add a new pool entry. */
+  app.post("/api/pools", (req, res) => {
+    const body = req.body || {};
+    if (!body.name || !body.model || !body.provider || !body.account) {
+      return res.status(400).json({
+        error: "Missing required fields: name, model, provider, account",
+      });
+    }
+    const rank = body.rank !== undefined ? body.rank : 0;
+    const id = insertPool(
+      settingsDb,
+      body.name,
+      body.model,
+      body.provider,
+      body.account,
+      rank
+    );
+    res.status(201).json({
+      id,
+      name: body.name,
+      model: body.model,
+      provider: body.provider,
+      account: body.account,
+      rank,
+    });
+  });
+
+  /** PUT /api/pools/:id - reorder a pool entry (change rank). */
+  app.put("/api/pools/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const body = req.body || {};
+    if (body.rank === undefined) {
+      return res.status(400).json({ error: "Missing required field: rank" });
+    }
+    updatePoolRank(settingsDb, id, body.rank);
+    res.json({
+      id,
+      rank: body.rank,
+      updated: true,
+    });
+  });
+
+  /** DELETE /api/pools/:id - delete a pool entry. */
+  app.delete("/api/pools/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const changes = deletePool(settingsDb, id);
+    if (changes === 0) {
+      return res.status(404).json({ error: "Pool not found" });
+    }
+    res.json({ deleted: true, id });
+  });
+
   /** Clean up the settings.db connection when the server shuts down. */
   app.close = () => {
     try {
