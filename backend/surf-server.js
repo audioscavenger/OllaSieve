@@ -30,6 +30,21 @@ const exhaustedEntries = new Set();
 const exhaustedAccounts = new Set();
 
 /**
+ * Truncates text to the terminal width (single line, ellipsis when cut).
+ *
+ * @param {string} text - Text to truncate.
+ * @returns {string} Single-line text truncated to terminal width.
+ */
+function truncateToTerminalWidth(text) {
+  const width = process.stdout.columns || 80;
+  const line = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (line.length <= width) return line;
+  return line.slice(0, Math.max(width - 1, 0)) + "…";
+}
+
+/**
  * Creates the OllaSurf Express application.
  *
  * @param {object} config - Full config.
@@ -42,7 +57,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
   const app = express();
   const opts = options || {};
   const debug = Boolean(opts.debug);
-  const _log = createLogger("OllaSurf", {
+  const log = createLogger("OllaSurf", {
     debug,
     sink: opts.sink,
     logPath: opts.logPath,
@@ -95,12 +110,17 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           adapter,
           {
             debug,
+            log,
           }
         );
         category = result.category || "implement";
       } catch (e) {
         // Classification failed; default to implement
       }
+
+      // Whether the request asked OllaSurf to route automatically.
+      const autoMode =
+        !body.model || body.model === "auto" || body.model === "ollasurf/auto";
 
       // Get all pools from settings
       const allPools = settingsDb ? getPools(settingsDb) : [];
@@ -124,8 +144,24 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         });
       }
 
+      // INFO essentials: one prompt line with turn stats + provider/model.
+      const firstEntry = poolsToTry[0];
+      log.log(
+        "prompt_sent",
+        `prompt: ${truncateToTerminalWidth(prompt)} turns=${messages.length} messages=${messages.length} category=${category} provider=${firstEntry.provider} model=${firstEntry.model}`,
+        {
+          requestId: req.id,
+          category,
+          provider: firstEntry.provider,
+          model: firstEntry.model,
+          messageCount: messages.length,
+        }
+      );
+
       // Walk pool rank with exhaustion and fallback
       const tried = new Set();
+      let lastProvider = null;
+      let lastModel = null;
       let fallbackChain = [category];
 
       // Build fallback chain
@@ -148,6 +184,27 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           if (exhaustedAccounts.has(entry.account)) continue;
 
           tried.add(entry.id);
+
+          // INFO essentials: AUTO switch line when provider/model changes.
+          if (
+            autoMode &&
+            lastProvider !== null &&
+            (lastProvider !== entry.provider || lastModel !== entry.model)
+          ) {
+            log.log(
+              "auto_switch",
+              `auto switch: ${lastProvider}/${lastModel} -> ${entry.provider}/${entry.model}`,
+              {
+                requestId: req.id,
+                fromProvider: lastProvider,
+                fromModel: lastModel,
+                toProvider: entry.provider,
+                toModel: entry.model,
+              }
+            );
+          }
+          lastProvider = entry.provider;
+          lastModel = entry.model;
 
           try {
             const request = {

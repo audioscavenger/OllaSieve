@@ -16,6 +16,21 @@ const { createRequestLogger } = require("./request-log");
 const { classify } = require("./classifier");
 
 /**
+ * Truncates text to the terminal width (single line, ellipsis when cut).
+ *
+ * @param {string} text - Text to truncate.
+ * @returns {string} Single-line text truncated to terminal width.
+ */
+function truncateToTerminalWidth(text) {
+  const width = process.stdout.columns || 80;
+  const line = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (line.length <= width) return line;
+  return line.slice(0, Math.max(width - 1, 0)) + "…";
+}
+
+/**
  * Creates the OllaClass Express application.
  *
  * @param {object} config - Full config (server.classPort, class.* settings).
@@ -55,6 +70,17 @@ function createClassApp(config, adapter, options = {}) {
       const action =
         body.action || (body.state && body.state.action) || "implement";
 
+      // INFO essentials: always log the prompt (terminal-width truncated).
+      if (prompt) {
+        log.log(
+          "classification_prompt",
+          `prompt: ${truncateToTerminalWidth(prompt)}`,
+          {
+            requestId: req.id,
+          }
+        );
+      }
+
       if (debug) {
         log.debug(
           "classification_request",
@@ -79,6 +105,16 @@ function createClassApp(config, adapter, options = {}) {
         debug,
         log,
       });
+      // INFO essentials: always log the reply category (and confidence).
+      log.log(
+        "classification_reply",
+        `reply: category=${reply.category} confidence=${reply.confidence}`,
+        {
+          requestId: req.id,
+          category: reply.category,
+          confidence: reply.confidence,
+        }
+      );
       return res.json(reply);
     } catch (err) {
       const status = (err && err.status) || 500;

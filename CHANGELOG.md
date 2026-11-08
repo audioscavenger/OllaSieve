@@ -12,6 +12,8 @@
 
 ## Unreleased
 
+* Fixed INFO logging without --debug: OllaClass logs the prompt (terminal-width truncated) and the reply category; OllaSurf logs one prompt line with turn stats and provider/model, plus AUTO-mode switch lines.
+
 ## Released
 
 * [x] 0.3.0 - Ticket #44: Directory split - moved all server code from `src/` to `backend/`, created `frontend/` for React, updated entry point, package.json scripts, lint glob, tests, and docs. Green, no behaviour change. All 60 tests pass (1 environmental tev1 health check failure).
