@@ -1,12 +1,19 @@
 import { useState } from "react";
 import Overview from "./pages/Overview";
 import UsageRail from "./pages/UsageRail";
+import GatewayPrototype from "./prototype/GatewayPrototype";
+
+/** True only when the page is opened as a layout prototype. */
+const isPrototype =
+  new URLSearchParams(window.location.search).get("prototype") === "1";
 
 /**
  * Main application component.
  * Three-column layout: left nav switches the main view (Overview or
  * Usage Rail), and the right rail is a persistent vertical section
  * showing the three usage bars, per the gateway plan (step 7).
+ * With `?prototype=1` it renders the throwaway Gateway layout prototypes
+ * instead (see src/prototype).
  * @returns {JSX.Element} The main app UI.
  */
 function App() {
@@ -19,6 +26,10 @@ function App() {
     active
       ? "p-3 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-200"
       : "p-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-300";
+
+  if (isPrototype) {
+    return <GatewayPrototype />;
+  }
 
   return (
     <div className="h-screen flex flex-row bg-gray-900 text-white">
