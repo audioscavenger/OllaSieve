@@ -1,0 +1,25 @@
+{
+  "name": "frontend",
+  "version": "0.1.0",
+  "description": "Frontend for OllaSieve - React + Vite + Tailwind + shadcn",
+  "main": "index.js",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "test": "echo \"Backend tests should still pass\""
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.0.0",
+    "vite": "^5.0.0",
+    "postcss": "^8.4.0",
+    "tailwindcss": "^3.3.0",
+    "autoprefixer": "^10.4.0"
+  },
+  "keywords": ["frontend", "react", "vite", "tailwind", "shadcn"],
+  "author": "OllaSieve",
+  "license": "MIT"
+}

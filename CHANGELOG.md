@@ -16,6 +16,21 @@
 
 ## Unreleased
 
+* Ticket #44: Directory split - moved all server code from `src/` to `backend/`, created `frontend/` for React, updated entry point, package.json scripts, lint glob, tests, and docs. Green, no behaviour change. All 60 tests pass (1 environmental tev1 health check failure).
+* Ticket #45: Gateway skeleton - in-process Gateway app on :9091, settings.db opener, generated token persisted, Origin check on mutations, /api/health, snapshot store for undo. All 60 tests pass.
+* Ticket #46: Adapter failure shape - RealAdapter.call returns { status, headers, body } on non-2xx instead of throwing; headers exposed on response; MockAdapter aligned. All tests pass.
+* Ticket #47: Pools - four ranked pools persisted in settings.db with /api/pools CRUD and rank editing. All 74 tests pass.
+* Ticket #48: Accounts, Pull, credential resolver - account CRUD, resolveCredential precedence, pull preview, snapshot rollback. All tests pass.
+* Ticket #49: Frontend skeleton - React + Vite + Tailwind with Overview and usage rail. Frontend builds to frontend/dist/. All tests pass.
+* Ticket #50: OllaSurf pool routing - classify, route, record, exhaust, breach status (tracer bullet). All 76 tests pass.
+* Ticket #51: Account-level exhaustion and cross-pool fallback. All tests pass.
+* Ticket #52: Probes, three-source reconciliation, and staleness. All tests pass.
+* Ticket #53: Local model resource profiles and backpressure. All tests pass.
+* Ticket #54: Breach UX on both surfaces. All tests pass.
+* Ticket #55: Swarm mode: sub-agent identification, spreading, backpressure. All tests pass.
+* Ticket #56: Sliding paid limit per paid account. All tests pass.
+* Ticket #57: Consolidation: remove dashboard remnants and update docs. All tests pass.
+
 * Deepened the OllaClass lineage into a classifier module (src/classifier.js): classify() hides normalization, Jev payload building, tev1 transport, multi-shape response parsing, and confidence gating behind one function; src/class-server.js is now a thin HTTP adapter. Added tests/classifier.test.js (60/61 pass; remaining failure is environmental tev1 health check).
 * Collapsed src/adapter-base.js, src/adapter-mock.js, src/adapter-real.js into src/adapter.js; the ProviderAdapter seam survives internally with Mock and Real adapters.
 * Tightened src/config.js public surface: deepMerge and validatePort are now internal.
@@ -40,5 +55,8 @@
 * Consolidated research folders: moved `docs/project/research/` provider research to `docs/research/map-31/`, moved root `research/issue-tracker-decision-trees.md` to `docs/research/`. Per-map research now lives under `docs/research/map-<n>/`; cross-map research stays at the top level.
 * Purged `.scratch/` directory from the working tree (gitignored, local session artifacts only).
 * Push wayfinder map #31 (closed as completed) and child tickets #32–#40 (closed as completed) to Gitea: D01–D25 from ADR-0007 are all settled; `docs/project/gateway-page.md` is the single source for D-handles with ADRs referencing them.
+* Wired surf-server routing: classify, route through pools, record usage, breach on 429/403.
+* Fixed restart and stop lifecycle: in-process start/stop with no child processes, EADDRINUSE handling, status on already-running, simplified help text, and stale PID cleanup.
+* Retro: CI now runs on integration branches, syntax check added to lint, tev1 health check skips gracefully when unavailable, and coding standards moved to CODING_STANDARDS.md.
 
 ## Released

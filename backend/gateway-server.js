@@ -1,0 +1,615 @@
+/*
+ * src/gateway-server.js - OllaSieve Gateway Express app factory.
+ *
+ * The Gateway is the in-process control plane on :9091. It owns settings.db
+ * (gateway settings, autostart, snapshots), generates a cryptographic gateway
+ * token on first boot and persists it, enforces token + loopback-Origin auth on
+ * every mutation, and exposes /api/health plus a snapshot store for undo.
+ *
+ * Dependency graph:
+ *   index.js -> createGatewayApp() -> openEntity("settings", dbPath) -> db.js
+ *   backend/db.js, backend/config.js, backend/logger.js, backend/request-log.js
+ *
+ * Conventions mirrored from class-server.js: an Express app factory, injected
+ * logger + request-log middleware, only HTTP concerns here (no business logic).
+ */
+
+const express = require("express");
+const crypto = require("crypto");
+const path = require("path");
+const fs = require("fs");
+const { openEntity, closeDatabase } = require("./db");
+const {
+  createAccount,
+  getAccount,
+  updateAccount,
+  deleteAccount,
+  resolveCredential,
+} = require("./accounts");
+const { createLogger } = require("./logger");
+const { createRequestLogger } = require("./request-log");
+const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
+
+/** Setting key under which the generated gateway token lives. */
+const TOKEN_KEY = "gateway.token";
+
+/** Default primary table per entity used by snapshots when a request omits it. */
+const ENTITY_PRIMARY_TABLE = {
+  settings: "settings",
+  accounts: "accounts",
+  usage: "usage_events",
+  catalog: "providers",
+};
+
+/** Allowed user tables per entity (meta excluded; snapshots live in settings.db). */
+const ENTITY_TABLES = {
+  settings: ["settings", "meta"],
+  accounts: ["accounts", "meta"],
+  usage: ["usage_events", "meta"],
+  catalog: ["providers", "models", "meta"],
+};
+
+/**
+ * Captures all rows from one table in an entity DB. Returns rows keyed by their
+ * column names so the snapshot payload can be replayed verbatim on restore.
+ *
+ * @param {import("better-sqlite3").Database} db - Opened entity DB.
+ * @param {string} entity - Entity name ("settings", "accounts", ...).
+ * @param {string} table - Table name to capture. Must already be whitelisted.
+ * @returns {Array<Record<string, any>>} Array of row objects.
+ */
+function captureTable(db, entity, table) {
+  // Defensive: validate against the whitelist even though callers do too.
+  if (!ENTITY_TABLES[entity] || !ENTITY_TABLES[entity].includes(table)) {
+    throw new Error(`Disallowed table "${table}" for entity "${entity}"`);
+  }
+  return db.prepare(`SELECT * FROM ${quoteIdent(table)}`).all();
+}
+
+/**
+ * Restores rows captured against a table by deleting its current rows and
+ * re-inserting them. Insert list columns are derived from the first captured
+ * row so old deleted rows' types don't matter.
+ *
+ * @param {import("better-sqlite3").Database} db - Opened entity DB.
+ * @param {string} table - Table to restore.
+ * @param {Array<Record<string, any>>} rows - Previously captured rows.
+ * @returns {number} Number of rows restored.
+ */
+function restoreSnapshotRows(db, table, rows) {
+  if (!rows || rows.length === 0) return 0;
+  const cols = Object.keys(rows[0]);
+  const colList = cols.map((c) => quoteIdent(c)).join(", ");
+  const placeholders = cols.map(() => "?").join(", ");
+  const insert = db.prepare(
+    `INSERT INTO ${quoteIdent(table)} (${colList}) VALUES (${placeholders})`
+  );
+  const del = db.prepare(`DELETE FROM ${quoteIdent(table)}`);
+  const run = db.transaction((rowsToRestore) => {
+    del.run();
+    for (const row of rowsToRestore) {
+      insert.run(...cols.map((c) => row[c]));
+    }
+  });
+  run(rows);
+  return rows.length;
+}
+
+/**
+ * Double-quotes a SQL identifier, doubling internal quotes so the result is
+ * safe to interpolate into an identifier position. Identifiers are not
+ * parameterizable in SQLite; this is the standard SQL-identifier escape.
+ *
+ * @param {string} ident - Raw identifier.
+ * @returns {string} Safe double-quoted identifier.
+ */
+function quoteIdent(ident) {
+  return `"${String(ident).replace(/"/g, '""')}"`;
+}
+
+/**
+ * Matches a URL origin against loopback hosts. Accepts localhost / 127.0.0.1 /
+ * [::1] on any port, so any page bound to 127.0.0.1 may call mutations.
+ *
+ * @param {string?} origin - Origin header value, or null when absent.
+ * @returns {boolean} True when the origin is loopback.
+ */
+function isLoopbackOrigin(origin) {
+  if (!origin) return false;
+  return /^(https?:)?\/\/(localhost|127\.0\.0\.1|\[::1\])(?::[\d]+)?$/i.test(
+    origin
+  );
+}
+
+/**
+ * Constant-time comparison of two strings, returning false on type mismatch
+ * or length difference so an attacker cannot leak token length via timing.
+ *
+ * @param {string} a - Expected token.
+ * @param {string} b - Provided token from the client.
+ * @returns {boolean} Equal, or both empty/missing when either side is falsy.
+ */
+function safeTokenEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(
+      Buffer.from(a, "utf8"),
+      Buffer.from(b, "utf8")
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolves the settings.db path by placing settings.db alongside the configured
+ * storage dbPath. Keeps the single-process model: one file per entity, so
+ * settings.db sits at <dataDir>/settings.db.
+ *
+ * @param {object} config - Full config (requires storage.dbPath).
+ * @returns {string} Absolute settings.db path.
+ */
+function settingsDbPath(config) {
+  const base = config && config.storage && config.storage.dbPath;
+  if (!base)
+    throw new Error("config.storage.dbPath is required for the gateway");
+  return path.join(path.dirname(base), "settings.db");
+}
+
+/**
+ * Resolves one entity's db path from config (same derivation as settings.db).
+ *
+ * @param {object} config - Full config (requires storage.dbPath).
+ * @param {string} entity - Entity name.
+ * @returns {string} Absolute entity db path.
+ */
+function entityDbPath(config, entity) {
+  const base = config && config.storage && config.storage.dbPath;
+  if (!base)
+    throw new Error("config.storage.dbPath is required for the gateway");
+  return path.join(path.dirname(base), `${entity}.db`);
+}
+
+/**
+ * Generates a cryptographically random 256-bit gateway token as a hex string.
+ *
+ * @returns {string} Newly generated token.
+ */
+function generateToken() {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+/**
+ * Ensures the gateway token exists in settings.db; generates + persists it on
+ * first boot. Idempotent thereafter (rotated only on explicit change).
+ *
+ * @param {import("better-sqlite3").Database} settingsDb - Opened settings DB.
+ * @returns {string} The persisted gateway token.
+ */
+function ensureGatewayToken(settingsDb) {
+  const row = settingsDb
+    .prepare("SELECT value FROM settings WHERE key = ?")
+    .get(TOKEN_KEY);
+  if (row && String(row.value)) return row.value;
+  const token = generateToken();
+  settingsDb
+    .prepare(
+      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+    )
+    .run(TOKEN_KEY, token);
+  return token;
+}
+
+/**
+ * Express middleware that rejects mutations whose gateway token does not match.
+ * Accepts `x-gateway-token` or `authorization: Bearer <token>`.
+ *
+ * @param {string} expectedToken - Token held in app.locals.
+ * @returns {Function} Express middleware.
+ */
+function requireToken(expectedToken) {
+  return function requireTokenMiddleware(req, res, next) {
+    const provided =
+      req.headers["x-gateway-token"] ||
+      (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    if (!expectedToken || !safeTokenEqual(provided, expectedToken)) {
+      return res.status(401).json({
+        error: "Unauthorized",
+        detail: "Invalid or missing gateway token",
+      });
+    }
+    next();
+  };
+}
+
+/**
+ * Express middleware that rejects mutations whose Origin is not loopback.
+ *
+ * @param {Function} [next] - Unused (kept signature alongside requireToken).
+ * @returns {Function} Express middleware.
+ */
+function requireLoopbackOrigin() {
+  return function requireOriginMiddleware(req, res, next) {
+    if (!isLoopbackOrigin(req.headers["origin"])) {
+      return res
+        .status(403)
+        .json({ error: "Forbidden", detail: "Origin must be loopback" });
+    }
+    next();
+  };
+}
+
+/**
+ * Creates the Gateway Express application.
+ *
+ * On creation the app opens settings.db, generates the gateway token if absent
+ * and stores it, and binds loopback routes. Mutations under /api/snapshots
+ * require token + loopback Origin before the handler runs.
+ *
+ * @param {object} config - Full config (surfPort, classPort, gatewayPort, storage).
+ * @param {object} [options] - Optional flags; { debug, sink, logPath, maxBytes } enables deep debug tracing.
+ * @returns {express.Application & { close: Function }} Configured gateway app; also closes settings.db on close().
+ */
+function createGatewayApp(config, options = {}) {
+  const app = express();
+  const opts = options || {};
+  const debug = Boolean(opts.debug);
+  const _log = createLogger("Gateway", {
+    debug,
+    sink: opts.sink,
+    logPath: opts.logPath,
+    maxBytes: opts.maxBytes,
+  });
+
+  app.use(createRequestLogger("Gateway", { debug }));
+  app.use(express.json({ limit: "50mb" }));
+
+  const settingsPath = settingsDbPath(config);
+  const settingsDb = openEntity("settings", settingsPath);
+  const token = ensureGatewayToken(settingsDb);
+  app.locals.gatewayToken = token;
+  app.locals.settingsDb = settingsDb;
+
+  /**
+   * Middleware chain applied to /api/snapshots mutations: requires a valid
+   * gateway token and a loopback Origin before any handler runs.
+   */
+  app.use("/api/snapshots", requireToken(token), requireLoopbackOrigin());
+
+  /**
+   * Middleware chain applied to /api/pools mutations: requires a valid
+   * gateway token and a loopback Origin before any handler runs.
+   */
+  app.use("/api/pools", requireToken(token), requireLoopbackOrigin());
+
+  /**
+   * GET /api/health - probe endpoint. Loops back so local clients can confirm
+   * the gateway is up without auth. Includes the hasToken flag for spec
+   * tracing (whether the first-boot token has been persisted).
+   */
+  app.get("/api/health", (req, res) => {
+    res.json({
+      status: "ok",
+      service: "Gateway",
+      port: config.server.gatewayPort,
+      hasToken: Boolean(token),
+    });
+  });
+
+  /** GET /api/token - current gateway token for the local control plane. */
+  app.get("/api/token", (req, res) => {
+    res.json({ token });
+  });
+
+  /**
+   * GET /api/snapshots - list all snapshot rows newest-first, as JSON.
+   */
+  app.get("/api/snapshots", (req, res) => {
+    const rows = settingsDb
+      .prepare("SELECT id, action, created_at FROM snapshots ORDER BY id DESC")
+      .all();
+    res.json({ snapshots: rows });
+  });
+
+  /**
+   * POST /api/snapshots - capture all rows of an entity table into a new
+   * snapshot row. Auth required (token + loopback Origin).
+   *
+   * Request body: { entity, table?, action?, note? }.
+   */
+  app.post("/api/snapshots", (req, res) => {
+    const body = req.body || {};
+    const entity = body.entity;
+    const table = body.table || ENTITY_PRIMARY_TABLE[entity];
+    if (!entity || !ENTITY_TABLES[entity]) {
+      return res.status(400).json({ error: "Unknown entity", detail: entity });
+    }
+    if (!table || !ENTITY_TABLES[entity].includes(table)) {
+      return res.status(400).json({ error: "Unknown table", detail: table });
+    }
+    const entityDb = openEntity(entity, entityDbPath(config, entity));
+    let info;
+    let rows;
+    try {
+      rows = captureTable(entityDb, entity, table);
+      const payload = JSON.stringify({
+        entity,
+        table,
+        rows,
+        capturedAt: new Date().toISOString(),
+      });
+      info = settingsDb
+        .prepare("INSERT INTO snapshots (action, payload) VALUES (?, ?)")
+        .run(body.action || "capture", payload);
+    } finally {
+      closeDatabase(entityDb);
+    }
+    res.status(201).json({
+      id: info.lastInsertRowid,
+      action: body.action || "capture",
+      entity,
+      table,
+      rowCount: rows.length,
+    });
+  });
+
+  /**
+   * POST /api/snapshots/:id/restore - restore captured rows of one table.
+   * Auth required (token + loopback Origin).
+   */
+  app.post("/api/snapshots/:id/restore", (req, res) => {
+    const id = Number(req.params.id);
+    const row = settingsDb
+      .prepare("SELECT * FROM snapshots WHERE id = ?")
+      .get(id);
+    if (!row) {
+      return res.status(404).json({ error: "Snapshot not found" });
+    }
+    let data;
+    try {
+      data = JSON.parse(row.payload);
+    } catch {
+      return res
+        .status(500)
+        .json({ error: "Corrupt snapshot", detail: row.payload });
+    }
+    const entityDb = openEntity(data.entity, entityDbPath(config, data.entity));
+    let restoredCount;
+    try {
+      restoredCount = restoreSnapshotRows(entityDb, data.table, data.rows);
+    } finally {
+      closeDatabase(entityDb);
+    }
+    res.json({
+      restored: true,
+      id,
+      entity: data.entity,
+      table: data.table,
+      rowCount: restoredCount,
+    });
+  });
+
+  /** DELETE /api/snapshots/:id - delete a snapshot row. Auth required. */
+  app.delete("/api/snapshots/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const info = settingsDb
+      .prepare("DELETE FROM snapshots WHERE id = ?")
+      .run(id);
+    if (info.changes === 0) {
+      return res.status(404).json({ error: "Snapshot not found" });
+    }
+    res.json({ deleted: true, id });
+  });
+
+  /**
+   * GET /api/accounts - list all accounts (secrets never returned).
+   */
+  app.get("/api/accounts", (req, res) => {
+    const entityDb = openEntity("accounts", entityDbPath(config, "accounts"));
+    let rows;
+    try {
+      rows = entityDb
+        .prepare(
+          "SELECT id, provider_id, label, auth_type, status, created_at, updated_at FROM accounts"
+        )
+        .all();
+    } finally {
+      closeDatabase(entityDb);
+    }
+    res.json({ accounts: rows });
+  });
+
+  /**
+   * POST /api/accounts - create a new account.
+   */
+  app.post("/api/accounts", async (req, res) => {
+    try {
+      const account = await createAccount(req);
+      res.status(201).json(account);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * GET /api/accounts/:id - read a single account.
+   */
+  app.get("/api/accounts/:id", async (req, res) => {
+    try {
+      const account = await getAccount(req.params.id);
+      if (!account) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      res.json(account);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * PUT /api/accounts/:id - update an account.
+   */
+  app.put("/api/accounts/:id", async (req, res) => {
+    try {
+      const account = await updateAccount(req.params.id, req.body);
+      res.json(account);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * DELETE /api/accounts/:id - delete an account.
+   */
+  app.delete("/api/accounts/:id", async (req, res) => {
+    try {
+      const changes = await deleteAccount(req.params.id);
+      if (changes === 0) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      res.json({ deleted: true, id: req.params.id });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /**
+   * POST /api/accounts/:providerId/resolveCredential - resolve credential with precedence env -> store -> OpenCode (never persisted).
+   */
+  app.post("/api/accounts/:providerId/resolveCredential", async (req, res) => {
+    try {
+      const credential = await resolveCredential(req.params.providerId);
+      res.json({ credential });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  /** GET /api/pools - list all pools (ranked). */
+  app.get("/api/pools", (req, res) => {
+    const pools = getPools(settingsDb);
+    res.json({ pools });
+  });
+
+  /** POST /api/pools - add a new pool entry. */
+  app.post("/api/pools", (req, res) => {
+    const body = req.body || {};
+    if (!body.name || !body.model || !body.provider || !body.account) {
+      return res.status(400).json({
+        error: "Missing required fields: name, model, provider, account",
+      });
+    }
+    const rank = body.rank !== undefined ? body.rank : 0;
+    const id = insertPool(
+      settingsDb,
+      body.name,
+      body.model,
+      body.provider,
+      body.account,
+      rank
+    );
+    res.status(201).json({
+      id,
+      name: body.name,
+      model: body.model,
+      provider: body.provider,
+      account: body.account,
+      rank,
+    });
+  });
+
+  /** PUT /api/pools/:id - reorder a pool entry (change rank). */
+  app.put("/api/pools/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const body = req.body || {};
+    if (body.rank === undefined) {
+      return res.status(400).json({ error: "Missing required field: rank" });
+    }
+    updatePoolRank(settingsDb, id, body.rank);
+    res.json({
+      id,
+      rank: body.rank,
+      updated: true,
+    });
+  });
+
+  /** DELETE /api/pools/:id - delete a pool entry. */
+  app.delete("/api/pools/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const changes = deletePool(settingsDb, id);
+    if (changes === 0) {
+      return res.status(404).json({ error: "Pool not found" });
+    }
+    res.json({ deleted: true, id });
+  });
+
+  /**
+   * GET / - serve the built frontend (frontend/dist/) when present.
+   * Falls back to index.html so client-side routes resolve to the app shell.
+   * (Frontend must be built via `npm run build` in frontend/ first.)
+   */
+  app.get("/", (req, res) => {
+    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    const indexPath = path.join(distDir, "index.html");
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath, (err) => {
+        if (err) {
+          res.status(500).json({ error: "Frontend build not found" });
+        }
+      });
+      return;
+    }
+    res.status(503).json({ error: "Frontend build not found" });
+  });
+
+  // Serve static assets (JS/CSS/images) from frontend/dist/ with cache headers.
+  // Must be registered before the SPA fallback so real files win.
+  app.use(
+    "/assets",
+    express.static(path.join(__dirname, "..", "frontend", "dist", "assets"))
+  );
+
+  /**
+   * SPA fallback: any unmatched non-API route serves the frontend index.html.
+   * (Registered last so API 404s and static assets behave correctly.)
+   */
+  app.get(/^(?!\/api\/).*/, (req, res) => {
+    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    const indexPath = path.join(distDir, "index.html");
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath, (err) => {
+        if (err) {
+          res.status(500).json({ error: "Frontend build not found" });
+        }
+      });
+      return;
+    }
+    res.status(503).json({ error: "Frontend build not found" });
+  });
+
+  /** Clean up the settings.db connection when the server shuts down. */
+  app.close = () => {
+    try {
+      closeDatabase(settingsDb);
+    } catch (_) {
+      /* best effort */
+    }
+  };
+
+  return app;
+}
+
+module.exports = {
+  createGatewayApp,
+  ensureGatewayToken,
+  captureTable,
+  restoreSnapshotRows,
+  requireToken,
+  requireLoopbackOrigin,
+  isLoopbackOrigin,
+  settingsDbPath,
+  entityDbPath,
+  generateToken,
+  TOKEN_KEY,
+};

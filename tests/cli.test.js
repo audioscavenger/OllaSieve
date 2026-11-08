@@ -19,16 +19,14 @@ const {
   readPid,
   parseListenerLines,
   status,
-} = require("../src/cli");
+} = require("../backend/cli");
 
 describe("cli", () => {
   test("HELP_TEXT documents usage and flags", () => {
     assert.ok(HELP_TEXT.includes("Usage:"));
     assert.ok(HELP_TEXT.includes("--debug"));
     assert.ok(HELP_TEXT.includes("--help"));
-    assert.ok(HELP_TEXT.includes("npm run debug"));
-    assert.ok(HELP_TEXT.includes("node index.js [--debug]"));
-    assert.ok(HELP_TEXT.includes("npm start -- [--debug]"));
+    assert.ok(HELP_TEXT.includes("OllaSieve.cmd"));
   });
 
   test("parseArgs defaults to no flags", () => {

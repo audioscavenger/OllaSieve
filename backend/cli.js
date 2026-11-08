@@ -10,34 +10,23 @@
 
 const fs = require("fs");
 const path = require("path");
-const { spawn, spawnSync } = require("child_process");
+const { spawnSync } = require("child_process");
 
 const HELP_TEXT = `OllaSieve - agent proxy between OpenChamber and OpenCode
 
 Usage:
-  node index.js [--debug]
-  node index.js [command] [--debug]
-  node index.js serve [--debug]
-  npm start -- [--debug]
-  npm run debug
+  OllaSieve.cmd [command] [--debug]
 
 Commands:
   serve      Start OllaSurf (:11400) + OllaClass (:11401) (default).
-  stop       Stop the running instance using ollasieve.pid.
+  stop       Stop the running instance.
   restart    Stop then start a fresh instance.
   status     Show the active ports (with PIDs) for :11400, :11401, :9091.
   help       Show this help and exit.
 
 Options:
-  --debug, -d    Enable deep debug logging. Traces requests received by the
-                   servers (the prompt) and the replies (wrapped OllaClass
-                   responses, tev1 payloads and replies).
+  --debug, -d    Enable deep debug logging.
   --help, -h     Show this help and exit.
-
-Notes:
-  When invoked via npm start, npm strips unknown flags (such as --help, --debug)
-  unless prefixed with "--". Use "npm start -- --debug" to enable debug tracing.
-  npm run debug is provided to make debug tracing unconditional.
 
 Environment:
   OLLASIEVE_CONFIG    Path to ollasieve.config.json (overrides default).
@@ -149,32 +138,62 @@ function isProcessRunning(pid) {
 function stop() {
   const pidfile = getPidFilePath();
   const pid = readPid();
-  if (!pid) {
-    console.log("OllaSieve: no pid file found at " + pidfile);
-    try {
-      fs.unlinkSync(pidfile);
-    } catch (_) {
-      /* ignore */
-    }
-    return { stopped: false, pid: null };
-  }
   let killed = false;
-  if (isProcessRunning(pid)) {
+
+  if (pid && isProcessRunning(pid)) {
     try {
       process.kill(pid);
       killed = true;
       console.log("OllaSieve: stopping PID " + pid);
     } catch (err) {
-      console.log(
-        "OllaSieve: failed to stop PID " +
-          pid +
-          ": " +
-          (err && err.message ? err.message : err)
-      );
+      if (err && err.code !== "ESRCH") {
+        console.log(
+          "OllaSieve: failed to stop PID " +
+            pid +
+            ": " +
+            (err && err.message ? err.message : err)
+        );
+      } else {
+        killed = true;
+      }
     }
+  } else if (pid) {
+    console.log("OllaSieve: PID " + pid + " not running (stale pid file)");
   } else {
-    console.log("OllaSieve: PID " + pid + " not running");
+    console.log("OllaSieve: no pid file found at " + pidfile);
   }
+
+  // If no PID or process not running, try to find and kill processes on known ports.
+  if (!killed) {
+    const config = loadConfigSafe();
+    const ports = resolvePorts(config).map((d) => d.port);
+    const results = probePorts(ports);
+    for (const row of results) {
+      if (row.listening && row.pid) {
+        try {
+          process.kill(row.pid);
+          killed = true;
+          console.log(
+            "OllaSieve: stopping PID " + row.pid + " on port :" + row.port
+          );
+        } catch (err) {
+          if (err && err.code !== "ESRCH") {
+            console.log(
+              "OllaSieve: failed to stop PID " +
+                row.pid +
+                " on port :" +
+                row.port +
+                ": " +
+                (err && err.message ? err.message : err)
+            );
+          } else {
+            killed = true;
+          }
+        }
+      }
+    }
+  }
+
   try {
     fs.unlinkSync(pidfile);
   } catch (_) {
@@ -189,7 +208,7 @@ function stop() {
  * @param {number} [timeoutMs=5000] - Max milliseconds to wait.
  * @returns {boolean} true when the port is free, false on timeout.
  */
-function waitPortFree(port, timeoutMs = 5000) {
+function waitPortFree(port, timeoutMs = 10000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (!isPortListening(port)) return true;
@@ -209,21 +228,21 @@ function waitPortFree(port, timeoutMs = 5000) {
  */
 function restart() {
   stop();
-  const entry = path.join(__dirname, "..", "index.js");
+  // Give the OS time to release sockets after process termination.
+  const until = Date.now() + 500;
+  while (Date.now() < until) {
+    /* brief pause */
+  }
   for (const { port } of resolvePorts(loadConfigSafe())) {
     if (!waitPortFree(port)) {
-      console.log(`OllaSieve: port :${port} still in use`);
+      console.log(
+        `OllaSieve: port :${port} still in use after stop; try 'OllaSieve.cmd stop' then 'OllaSieve.cmd serve' manually.`
+      );
       return { restarted: false };
     }
   }
-  const child = spawn(process.execPath, [entry, "serve"], {
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true,
-  });
-  child.unref();
-  console.log("OllaSieve: restarted");
-  return { restarted: true };
+  console.log("OllaSieve: stopped. Run 'OllaSieve.cmd serve' to start again.");
+  return { restarted: false };
 }
 
 /* ---- Port probing (status reports active ports with listener PIDs) ---- */
@@ -361,12 +380,18 @@ function isPortListening(port) {
  *   ports:Array<{port:number,listening:boolean,pid:number|null}>}}
  */
 function status() {
+  printHelp();
+  console.log("");
   const pid = readPid();
   const pidAlive = pid ? isProcessRunning(pid) : false;
   if (pid && pidAlive) {
     console.log("OllaSieve: running (PID " + pid + ")");
   } else if (pid) {
-    console.log("OllaSieve: stopped (stale PID " + pid + ")");
+    console.log(
+      "OllaSieve: stopped (stale PID " +
+        pid +
+        " - process no longer running; PID file will be cleaned up on next start)"
+    );
   } else {
     console.log("OllaSieve: stopped");
   }
@@ -444,6 +469,7 @@ module.exports = {
   parseListenerLines,
   probePorts,
   isPortListening,
+  waitPortFree,
   stop,
   restart,
   status,
