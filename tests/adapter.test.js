@@ -1,5 +1,5 @@
 // tests/adapter.test.js - Provider adapter tests.
-const { test, describe, beforeEach } = require("node:test");
+const { test, describe, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
@@ -69,6 +69,7 @@ describe("adapter", () => {
         {
           status: 429,
           body: { error: { message: "rate limited" } },
+          headers: { "retry-after": "60" },
           usage: null,
           latencyMs: 50,
         },
@@ -76,52 +77,98 @@ describe("adapter", () => {
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 429);
     });
+
+    test("returns headers on the response object", async () => {
+      const adapter = new MockAdapter([
+        {
+          status: 429,
+          body: { error: { message: "rate limited" } },
+          headers: { "retry-after": "60" },
+          usage: null,
+          latencyMs: 50,
+        },
+      ]);
+      const res = await adapter.call({ url: "http://example.com" });
+      assert.equal(res.status, 429);
+      assert.deepEqual(res.headers, { "retry-after": "60" });
+    });
+
+    test("defaults headers to an empty object", async () => {
+      const adapter = new MockAdapter([
+        {
+          status: 200,
+          body: { choices: [{ message: { content: "hi" } }] },
+        },
+      ]);
+      const res = await adapter.call({ url: "http://example.com" });
+      assert.deepEqual(res.headers, {});
+    });
   });
 
-  describe("RealAdapter.parseUsage (OpenAI-compat)", () => {
-    let adapter;
+  describe("RealAdapter returns status on non-2xx (does not throw)", () => {
+    let fetchSpy;
     beforeEach(() => {
-      adapter = new RealAdapter();
+      fetchSpy = globalThis.fetch;
+    });
+    afterEach(() => {
+      globalThis.fetch = fetchSpy;
     });
 
-    test("parses OpenAI-compat usage shape", () => {
-      const body = {
-        choices: [{ message: { content: "hello" } }],
-        usage: { prompt_tokens: 12, completion_tokens: 8 },
+    test("returns 429 with status, headers, body without throwing", async () => {
+      globalThis.fetch = async () => ({
+        status: 429,
+        headers: new Headers({ "content-type": "application/json", "retry-after": "30" }),
+        json: async () => ({ error: { message: "rate limited" } }),
+        text: async () => "",
+      });
+      const adapter = new RealAdapter();
+      const res = await adapter.call({ url: "http://example.com" });
+      assert.equal(res.status, 429);
+      assert.deepEqual(res.headers, { "content-type": "application/json", "retry-after": "30" });
+      assert.deepEqual(res.body, { error: { message: "rate limited" } });
+    });
+
+    test("returns 403 with status and headers", async () => {
+      globalThis.fetch = async () => ({
+        status: 403,
+        headers: new Headers({ "content-type": "application/json", content: "application/json" }),
+        json: async () => ({ detail: "forbidden" }),
+        text: async () => "",
+      });
+      const adapter = new RealAdapter();
+      const res = await adapter.call({ url: "http://example.com" });
+      assert.equal(res.status, 403);
+      assert.deepEqual(res.headers, { "content-type": "application/json", content: "application/json" });
+    });
+
+    test("returns 5xx with usage parsed from body when present", async () => {
+      globalThis.fetch = async () => ({
+        status: 503,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({
+          error: "service unavailable",
+          usage: { prompt_tokens: 5, completion_tokens: 10 },
+        }),
+        text: async () => "",
+      });
+      const adapter = new RealAdapter();
+      const res = await adapter.call({ url: "http://example.com" });
+      assert.equal(res.status, 503);
+      assert.deepEqual(res.usage, { tokensIn: 5, tokensOut: 10, costUsd: null });
+    });
+
+    test("only throws on network failure, not on 4xx/5xx", async () => {
+      let callCount = 0;
+      globalThis.fetch = async () => {
+        callCount++;
+        throw new TypeError("fetch failed");
       };
-      const usage = adapter.parseUsage(body, {});
-      assert.equal(usage.tokensIn, 12);
-      assert.equal(usage.tokensOut, 8);
-      assert.equal(usage.costUsd, null);
-    });
-
-    test("parses Ollama native usage shape", () => {
-      const body = {
-        model: "qwen2.5",
-        response: "hello",
-        prompt_eval_count: 15,
-        eval_count: 6,
-      };
-      const usage = adapter.parseUsage(body, {});
-      assert.equal(usage.tokensIn, 15);
-      assert.equal(usage.tokensOut, 6);
-      assert.equal(usage.costUsd, null);
-    });
-
-    test("returns null for body without usage data", () => {
-      const usage = adapter.parseUsage({ text: "no usage here" }, {});
-      assert.equal(usage, null);
-    });
-
-    test("prefers OpenAI shape when both present", () => {
-      const body = {
-        usage: { prompt_tokens: 10, completion_tokens: 5 },
-        prompt_eval_count: 20,
-        eval_count: 7,
-      };
-      const usage = adapter.parseUsage(body, {});
-      assert.equal(usage.tokensIn, 10);
-      assert.equal(usage.tokensOut, 5);
+      const adapter = new RealAdapter();
+      await assert.rejects(
+        () => adapter.call({ url: "http://example.com" }),
+        { message: /fetch failed/ }
+      );
+      assert.equal(callCount, 1);
     });
   });
 

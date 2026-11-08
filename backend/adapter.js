@@ -1,5 +1,5 @@
 /*
- * src/adapter.js - Provider client adapters for OllaSieve.
+ * backend/adapter.js - Provider client adapters for OllaSieve.
  *
  * Defines the adapter seam (ProviderAdapter) and its two implementations:
  *   MockAdapter - deterministic test double
@@ -7,7 +7,7 @@
  *
  * Consumers (class-server, tests) import from here:
  *
- *   const { ProviderAdapter, MockAdapter, RealAdapter } = require('./src/adapter');
+ *   const { ProviderAdapter, MockAdapter, RealAdapter } = require('./backend/adapter');
  */
 
 /**
@@ -23,8 +23,8 @@ class ProviderAdapter {
    * @param {string} request.url - Full URL including path.
    * @param {object} request.headers - HTTP headers (Authorization, etc.).
    * @param {object} [request.body] - Request body (JSON-serialized).
-   * @returns {Promise<{status: number, body: any, usage: object|null, latencyMs: number}>}
-   * @throws {Error} On network failure or non-OK status (caller handles retries).
+   * @returns {Promise<{status: number, body: any, headers: object, usage: object|null, latencyMs: number}>}
+   * @throws {Error} On network failure or timeout (caller handles retries).
    */
   async call(_request) {
     throw new Error("Not implemented: extend ProviderAdapter");
@@ -48,23 +48,26 @@ class MockAdapter extends ProviderAdapter {
    * Returns the next canned response (or default) and increments callCount.
    *
    * @param {object} request - Request descriptor (ignored, but accepted for interface compat).
-   * @returns {Promise<{status: number, body: any, usage: object|null, latencyMs: number}>}
+   * @returns {Promise<{status: number, body: any, headers: object, usage: object|null, latencyMs: number}>}
    */
   async call(_request) {
     this.callCount++;
-    const response = this.responses[this.callCount - 1] ||
-      this.responses[0] || {
-        status: 200,
-        body: { choices: [{ message: { content: "" } }], usage: null },
-        usage: null,
-        latencyMs: 0,
-      };
-
+    const defaultResponse = {
+      status: 200,
+      body: { choices: [{ message: { content: "" } }], usage: null },
+      headers: {},
+      usage: null,
+      latencyMs: 0,
+    };
+    const response = this.responses[this.callCount - 1] || this.responses[0] || defaultResponse;
+    // Ensure headers exists on response
+    const merged = { ...defaultResponse, ...response };
     return {
-      status: response.status,
-      body: response.body,
-      usage: response.usage,
-      latencyMs: response.latencyMs,
+      status: merged.status,
+      body: merged.body,
+      headers: merged.headers,
+      usage: merged.usage,
+      latencyMs: merged.latencyMs,
     };
   }
 }
@@ -84,8 +87,12 @@ class RealAdapter extends ProviderAdapter {
   /**
    * Executes an HTTP request against an upstream provider.
    *
+   * Returns { status, headers, body, usage, latencyMs } for every response,
+   * including 4xx and 5xx, so failure outcomes (429, 403, etc.) are recordable.
+   * Only network errors (fetch failures, timeouts) are thrown.
+   *
    * @param {object} request - Request descriptor.
-   * @returns {Promise<{status: number, body: any, usage: object|null, latencyMs: number}>}
+   * @returns {Promise<{status: number, body: any, headers: Headers, usage: object|null, latencyMs: number}>}
    * @throws {Error} On network failure, timeout, or non-recoverable error.
    */
   async call(request) {
@@ -115,6 +122,7 @@ class RealAdapter extends ProviderAdapter {
 
       return {
         status: res.status,
+        headers: Object.fromEntries(res.headers.entries()),
         body,
         usage: this.parseUsage(body, res.headers),
         latencyMs,
