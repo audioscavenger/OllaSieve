@@ -115,6 +115,18 @@ async function main() {
       );
     }
   );
+  surfServer.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(
+        "OllaSurf: port " +
+          config.server.surfPort +
+          " already in use. Run 'OllaSieve.cmd status' to check, or 'OllaSieve.cmd stop' to stop the running instance."
+      );
+    } else {
+      console.error("OllaSurf error:", err.message);
+    }
+    process.exit(1);
+  });
   servers.push({ app: surfApp, server: surfServer });
 
   if (classApp) {
@@ -133,6 +145,18 @@ async function main() {
         );
       }
     );
+    classServer.on("error", (err) => {
+      if (err.code === "EADDRINUSE") {
+        console.error(
+          "OllaClass: port " +
+            config.server.classPort +
+            " already in use. Run 'OllaSieve.cmd status' to check, or 'OllaSieve.cmd stop' to stop."
+        );
+      } else {
+        console.error("OllaClass error:", err.message);
+      }
+      process.exit(1);
+    });
     servers.push({ app: classApp, server: classServer });
   } else {
     console.log("OllaClass disabled (class.enabled = false)");
@@ -155,6 +179,18 @@ async function main() {
       );
     }
   );
+  gatewayServer.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(
+        "Gateway: port " +
+          config.server.gatewayPort +
+          " already in use. Run 'OllaSieve.cmd status' to check, or 'OllaSieve.cmd stop' to stop."
+      );
+    } else {
+      console.error("Gateway error:", err.message);
+    }
+    process.exit(1);
+  });
   servers.push({ app: gatewayApp, server: gatewayServer });
 
   const shutdown = () => {
