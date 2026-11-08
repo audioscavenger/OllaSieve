@@ -12,6 +12,7 @@
 
 ## Unreleased
 
+* Added `scripts/fix-slop.js` to replace en/em dashes with hyphens everywhere in code comments and Markdown, and replace ellipsis `…` with `...` inside code comments and Markdown files. Excludes hidden folders, `node_modules`, `.git`, `.husky`, `.agents`, `data`, `dist`, `build`, `coverage`, and all files under `scripts/`. Also added `no-unicode-dash` ESLint rule and `fix:slop`/`check:slop` npm scripts. All on branch `feature/fix-slop`, awaiting review.
 * Fixed INFO logging without --debug: OllaClass logs the prompt (terminal-width truncated) and the reply category; OllaSurf logs one prompt line with turn stats and provider/model, plus AUTO-mode switch lines. Log width now resolves from config logging.width (0 = auto-detect via stdout columns, fallback 80) so it can be fixed for non-TTY, service, and piped setups.
 
 ## Released
