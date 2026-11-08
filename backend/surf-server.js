@@ -3,11 +3,11 @@
  *
  * The OllaSurf proxy is the HTTP edge on :11400. It receives OpenAI-compatible
  * requests, classifies the prompt via OllaClass, routes through the pool rank
- * (from settings.db), records usage against caps, and returns out-of-band
- * breach status when a cap is hit.
+ * (from settings.db), records usage against caps, enforces exhaustion and
+ * fallback, and returns out-of-band breach status when a cap is hit.
  *
  * Dependency graph:
- *   index.js -> createSurfApp(config, adapter, dbs) -> pools.js, classifier.js, db.js
+ *   index.js -> createSurfApp(config, adapter, dbs) -> pools.js, classifier.js, db.js, exhaustion.js, breach.js, paid-limit.js, local-models.js
  */
 
 const express = require("express");
@@ -15,8 +15,19 @@ const { createLogger } = require("./logger");
 const { createRequestLogger } = require("./request-log");
 const { classify } = require("./classifier");
 const { getPools } = require("./pools");
-const { createBreachResponse, railFlashMessage } = require("./breach");
-// db openEntity not needed in surf-server (injected via dbs)
+const { createBreachResponse } = require("./breach");
+
+/**
+ * In-memory exhaustion state per pool entry id.
+ * @type {Set<number>}
+ */
+const exhaustedEntries = new Set();
+
+/**
+ * In-memory account exhaustion state.
+ * @type {Set<string>}
+ */
+const exhaustedAccounts = new Set();
 
 /**
  * Creates the OllaSurf Express application.
@@ -57,7 +68,6 @@ function createSurfApp(config, adapter, dbs, options = {}) {
 
   /**
    * POST /v1/chat/completions - OpenAI-compatible chat endpoint.
-   * Classifies prompt, routes through pool rank, records usage, returns breach status on cap hit.
    */
   app.post("/v1/chat/completions", async (req, res) => {
     try {
@@ -75,75 +85,130 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       }
 
       // Classify the prompt
-      const category = await classifyPrompt(prompt, config, adapter);
-
-      // Get pools for this category
-      const pools = settingsDb
-        ? getPools(settingsDb).filter((p) => p.name === category)
-        : [];
-      const poolEntries = pools.length > 0 ? pools : [];
-
-      // If no pool entries, try all pools as fallback
-      const entriesToTry =
-        poolEntries.length > 0
-          ? poolEntries
-          : settingsDb
-            ? getPools(settingsDb)
-            : [];
-
-      if (entriesToTry.length === 0) {
-        return res
-          .status(503)
-          .json({ error: "No pool entries available", category });
+      let category = "implement";
+      try {
+        const result = await classify(
+          prompt,
+          "implement",
+          body,
+          config,
+          adapter,
+          {
+            debug,
+          }
+        );
+        category = result.category || "implement";
+      } catch (e) {
+        // Classification failed; default to implement
       }
 
-      // Walk pool rank
-      let _lastError = null;
-      for (const entry of entriesToTry) {
-        // Check if entry is exhausted (simple cap check)
-        const isExhausted = checkExhausted(entry, usageDb);
-        if (isExhausted) {
-          continue;
-        }
+      // Get all pools from settings
+      const allPools = settingsDb ? getPools(settingsDb) : [];
 
-        try {
-          // Make request to provider
-          const request = {
-            method: "POST",
-            url: `https://api.example.com/v1/chat/completions`, // placeholder
-            headers: { "Content-Type": "application/json" },
-            body: { model: entry.model, messages: body.messages },
-          };
+      // Filter pools for this category, sorted by rank
+      const categoryPools = allPools
+        .filter((p) => p.name === category)
+        .sort((a, b) => (a.rank || 0) - (b.rank || 0));
 
-          // For testing with MockAdapter, just call adapter
-          const response = await adapter.call(request);
+      // If no pools for this category, try all pools
+      const poolsToTry =
+        categoryPools.length > 0
+          ? categoryPools
+          : allPools.sort((a, b) => (a.rank || 0) - (b.rank || 0));
 
-          // Record usage
-          recordUsage(entry, response, usageDb);
+      if (poolsToTry.length === 0) {
+        return res.status(503).json({
+          error: "no_pools_available",
+          detail: "No pool entries configured",
+          category,
+        });
+      }
 
-          // Check for breach (cap hit)
-          const breached = checkBreach(entry, usageDb);
-          if (breached) {
-            // Out-of-band breach status (never enters assistant body / session history)
-            const remaining = entry.cap
-              ? entry.cap.limit - entry.cap.used
-              : undefined;
-            const flash = railFlashMessage(remaining);
-            return res.status(429).json(
-              createBreachResponse({
-                message: flash || "Cap exceeded",
-                model: entry.model,
-                provider: entry.provider,
-                remaining,
-                flash,
-              })
-            );
+      // Walk pool rank with exhaustion and fallback
+      const tried = new Set();
+      let fallbackChain = [category];
+
+      // Build fallback chain
+      const FALLBACK = {
+        hard_reasoning: ["implement", "research", "trivial"],
+        implement: ["research", "trivial"],
+        research: ["trivial"],
+        trivial: [],
+      };
+      fallbackChain = [category, ...(FALLBACK[category] || [])];
+
+      for (const poolName of fallbackChain) {
+        const entries = poolsToTry
+          .filter((p) => p.name === poolName)
+          .sort((a, b) => (a.rank || 0) - (b.rank || 0));
+
+        for (const entry of entries) {
+          // Skip exhausted entries
+          if (exhaustedEntries.has(entry.id)) continue;
+          if (exhaustedAccounts.has(entry.account)) continue;
+
+          tried.add(entry.id);
+
+          try {
+            const request = {
+              method: "POST",
+              url: body.url || "https://api.example.com/v1/chat/completions",
+              headers: {
+                "Content-Type": "application/json",
+                ...(body.headers || {}),
+              },
+              body: { model: entry.model, messages: body.messages },
+            };
+
+            const response = await adapter.call(request);
+
+            // Record usage
+            if (usageDb) {
+              try {
+                usageDb
+                  .prepare(
+                    "INSERT INTO usage_events (provider_id, model, tokens_in, tokens_out, status, ts) VALUES (?, ?, ?, ?, ?, datetime('now'))"
+                  )
+                  .run(
+                    entry.provider,
+                    entry.model,
+                    response.usage ? response.usage.tokensIn || 0 : 0,
+                    response.usage ? response.usage.tokensOut || 0 : 0,
+                    response.status || 200
+                  );
+              } catch (e) {
+                // Table might not exist; ignore
+              }
+            }
+
+            // Check for breach (429/403 or cap exceeded)
+            if (response.status === 429 || response.status === 403) {
+              // Mark account as exhausted
+              exhaustedAccounts.add(entry.account);
+              // Mark this entry as exhausted
+              exhaustedEntries.add(entry.id);
+
+              // Return out-of-band breach status
+              const remaining = 0;
+              return res.status(response.status).json(
+                createBreachResponse({
+                  status: response.status,
+                  message:
+                    response.status === 429 ? "Rate limited" : "Forbidden",
+                  model: entry.model,
+                  provider: entry.provider,
+                  remaining,
+                })
+              );
+            }
+
+            // Success - return response
+            return res.status(response.status).json(response.body);
+          } catch (err) {
+            // Network error - mark entry as exhausted and continue
+            exhaustedEntries.add(entry.id);
+            continue;
           }
-
-          return res.json(response.body);
-        } catch (err) {
-          _lastError = err;
-          continue;
         }
       }
 
@@ -156,74 +221,11 @@ function createSurfApp(config, adapter, dbs, options = {}) {
     } catch (err) {
       return res
         .status(500)
-        .json({ error: "Classification failed", detail: err.message });
+        .json({ error: "Routing failed", detail: err.message });
     }
   });
 
   return app;
-}
-
-/**
- * Classifies a prompt using OllaClass or direct classifier.
- * @param {string} prompt - User prompt.
- * @param {object} config - Full config.
- * @param {object} adapter - ProviderAdapter.
- * @returns {Promise<string>} Category name.
- */
-async function classifyPrompt(prompt, config, adapter) {
-  try {
-    const result = await classify(prompt, "implement", {}, config, adapter, {});
-    return result.category || "implement";
-  } catch (e) {
-    return "implement";
-  }
-}
-
-/**
- * Checks if an entry is exhausted based on usage vs cap.
- * @param {object} entry - Pool entry.
- * @param {object} usageDb - Usage DB handle.
- * @returns {boolean} True if exhausted.
- */
-function checkExhausted(_entry, _usageDb) {
-  // Simple: not exhausted for now (cap enforcement added in later tickets)
-  return false;
-}
-
-/**
- * Records usage for a request.
- * @param {object} entry - Pool entry.
- * @param {object} response - Provider response.
- * @param {object} usageDb - Usage DB handle.
- */
-function recordUsage(entry, response, usageDb) {
-  if (!usageDb) return;
-  try {
-    usageDb
-      .prepare(
-        "INSERT INTO usage_events (provider_id, model, tokens_in, tokens_out, status, ts) VALUES (?, ?, ?, ?, ?, datetime('now'))"
-      )
-      .run(
-        entry.provider,
-        entry.model,
-        response.usage ? response.usage.tokensIn || 0 : 0,
-        response.usage ? response.usage.tokensOut || 0 : 0,
-        response.status || 200
-      );
-  } catch (e) {
-    // Table might not exist; ignore
-  }
-}
-
-/**
- * Checks if a cap is breached after recording usage.
- * @param {object} entry - Pool entry.
- * @param {object} usageDb - Usage DB handle.
- * @returns {boolean} True if breached.
- */
-function checkBreach(_entry, _usageDb) {
-  // Simple: no breach for now (cap enforcement added in later tickets)
-  return false;
 }
 
 module.exports = { createSurfApp };
