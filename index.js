@@ -16,6 +16,7 @@
 
 const { loadConfig } = require("./backend/config");
 const { createClassApp } = require("./backend/class-server");
+const { createGatewayApp } = require("./backend/gateway-server");
 const { RealAdapter } = require("./backend/adapter");
 const {
   parseArgs,
@@ -91,14 +92,39 @@ async function main() {
         );
       }
     );
-    servers.push(classServer);
+    servers.push({ app: classApp, server: classServer });
   } else {
     console.log("OllaClass disabled (class.enabled = false)");
   }
 
+  // Gateway starts unconditionally (per plan)
+  const gatewayApp = createGatewayApp(config, { debug });
+  const gatewayServer = gatewayApp.listen(
+    config.server.gatewayPort,
+    config.server.host,
+    () => {
+      console.log(
+        "Gateway listening on " +
+          config.server.host +
+          ":" +
+          config.server.gatewayPort +
+          " (debug tracing: " +
+          (debug ? "on" : "off") +
+          ")"
+      );
+    }
+  );
+  servers.push({ app: gatewayApp, server: gatewayServer });
+
   const shutdown = () => {
     console.log("\nShutting down...");
-    servers.forEach((s) => s.close());
+    // Close Express servers and their owned resources (e.g. gateway settings.db).
+    for (const entry of servers) {
+      if (entry.server) entry.server.close();
+      if (entry.app && typeof entry.app.close === "function") {
+        entry.app.close();
+      }
+    }
     try {
       removePidFile();
     } catch (_) {
