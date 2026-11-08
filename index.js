@@ -10,6 +10,7 @@ const { createClassApp } = require("./backend/class-server");
 const { createGatewayApp } = require("./backend/gateway-server");
 const { createSurfApp } = require("./backend/surf-server");
 const { RealAdapter } = require("./backend/adapter");
+const { startClassWarmup } = require("./backend/warmup");
 const {
   parseArgs,
   printHelp,
@@ -120,7 +121,11 @@ async function startServers(config, adapter, debug) {
       }
       process.exit(1);
     });
-    servers.push({ app: classApp, server: classServer });
+    // Keep the local classifier model loaded: a cold tev1 load takes longer
+    // than OpenChamber's 4s Jev timeout, so the first real classification
+    // would time out on the caller's side even though the answer arrives.
+    const classWarmup = startClassWarmup(config, adapter, { debug });
+    servers.push({ app: classApp, server: classServer, warmup: classWarmup });
   } else {
     console.log("OllaClass disabled (class.enabled = false)");
   }
@@ -162,6 +167,13 @@ async function startServers(config, adapter, debug) {
  */
 function stopServers() {
   for (const entry of servers) {
+    if (entry.warmup && typeof entry.warmup.stop === "function") {
+      try {
+        entry.warmup.stop();
+      } catch (_) {
+        /* ignore */
+      }
+    }
     if (entry.server) {
       try {
         entry.server.close();

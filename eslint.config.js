@@ -33,7 +33,9 @@ const dashPlugin = {
         schema: [],
       },
       create(context) {
-        const sourceCode = context.getSourceCode();
+        // ESLint 10 removed context.getSourceCode(); the rule gets it from
+        // the context's sourceCode property instead.
+        const sourceCode = context.sourceCode;
         return {
           Program() {
             for (const comment of sourceCode.getAllComments()) {
@@ -44,13 +46,13 @@ const dashPlugin = {
                   fix(fixer) {
                     const replacement = comment.value.replace(
                       /[\u2013\u2014]/g,
-                      "-",
+                      "-"
                     );
                     return fixer.replaceText(
                       comment,
                       comment.type === "Block"
                         ? `/*${replacement}*/`
-                        : `//${replacement}`,
+                        : `//${replacement}`
                     );
                   },
                 });

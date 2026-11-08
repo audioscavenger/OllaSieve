@@ -57,6 +57,10 @@ const DEFAULT_CONFIG = {
     confidenceThreshold: 0.6,
     fallbackCategory: "implement",
     promptWrapping: "jev-style",
+    // Warm-up keeps the local model loaded so the first real request is warm.
+    // The default interval sits under Ollama's 5-minute idle unload window.
+    warmupEnabled: true,
+    warmupIntervalMs: 240000,
   },
 };
 
@@ -121,6 +125,15 @@ function validate(config) {
     errors.push(
       "logging.width must be a non-negative number (0 = auto-detect)"
     );
+  }
+  if (config.class && typeof config.class === "object") {
+    if (
+      config.class.warmupIntervalMs !== undefined &&
+      (typeof config.class.warmupIntervalMs !== "number" ||
+        config.class.warmupIntervalMs <= 0)
+    ) {
+      errors.push("class.warmupIntervalMs must be a positive number");
+    }
   }
   return errors;
 }
