@@ -17,6 +17,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const path = require("path");
+const fs = require("fs");
 const { openEntity, closeDatabase } = require("./db");
 const {
   createAccount,
@@ -541,6 +542,50 @@ function createGatewayApp(config, options = {}) {
       return res.status(404).json({ error: "Pool not found" });
     }
     res.json({ deleted: true, id });
+  });
+
+  /**
+   * GET / - serve the built frontend (frontend/dist/) when present.
+   * Falls back to index.html so client-side routes resolve to the app shell.
+   * (Frontend must be built via `npm run build` in frontend/ first.)
+   */
+  app.get("/", (req, res) => {
+    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    const indexPath = path.join(distDir, "index.html");
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath, (err) => {
+        if (err) {
+          res.status(500).json({ error: "Frontend build not found" });
+        }
+      });
+      return;
+    }
+    res.status(503).json({ error: "Frontend build not found" });
+  });
+
+  // Serve static assets (JS/CSS/images) from frontend/dist/ with cache headers.
+  // Must be registered before the SPA fallback so real files win.
+  app.use(
+    "/assets",
+    express.static(path.join(__dirname, "..", "frontend", "dist", "assets"))
+  );
+
+  /**
+   * SPA fallback: any unmatched non-API route serves the frontend index.html.
+   * (Registered last so API 404s and static assets behave correctly.)
+   */
+  app.get(/^(?!\/api\/).*/, (req, res) => {
+    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    const indexPath = path.join(distDir, "index.html");
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath, (err) => {
+        if (err) {
+          res.status(500).json({ error: "Frontend build not found" });
+        }
+      });
+      return;
+    }
+    res.status(503).json({ error: "Frontend build not found" });
   });
 
   /** Clean up the settings.db connection when the server shuts down. */
