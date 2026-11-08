@@ -43,10 +43,10 @@ The server stays CommonJS. The browser build is separate from the server module 
 
 One SQLite database per entity, no foreign keys anywhere. `db.js` exposes one opener per DB; nothing shares a file, so usage, settings and accounts never contend, and a corrupted log DB is replaceable in place.
 
-- `data/settings.db` — gateway settings, autostart, gates, snapshots.
-- `data/accounts.db` — provider accounts and credential metadata (pointer only; never the secret).
-- `data/usage.db` — usage events, provider state, daily summaries. Replaceable.
-- `catalog/provider-caps.json` — pulled provider/model catalog (digest-cached), imported at pull time from the hand-curated source files in `catalog/` (e.g. `catalog/provider-caps.json`).
+- `data/settings.db` - gateway settings, autostart, gates, snapshots.
+- `data/accounts.db` - provider accounts and credential metadata (pointer only; never the secret).
+- `data/usage.db` - usage events, provider state, daily summaries. Replaceable.
+- `catalog/provider-caps.json` - pulled provider/model catalog (digest-cached), imported at pull time from the hand-curated source files in `catalog/` (e.g. `catalog/provider-caps.json`).
 
 Pool names are `hard_reasoning`, `trivial`, `research`, `implement` and match the classifier categories Jev returns, so no mapping layer is needed.
 
@@ -82,7 +82,7 @@ Before a pull, sync or import applies, the accounts DB writes a snapshot of the 
 
 ## Usage and bars
 
-Three sources reconcile into one number per bar: the ledger (OllaSurf traffic, exact), provider probes (remaining quota), and OpenCode stats (traffic sent straight to a provider). The rail aggregates to three account-level bars — requests, tokens, dollars — summing only the models the four pools reference. Every bar carries a source label: `measured`, `estimated` (catalog ceiling against local traffic), or `none` (local Ollama, Zen-only OpenCode, Groq). A provider with no source never shows a fabricated percentage. A probe failure keeps the last good snapshot marked stale.
+Three sources reconcile into one number per bar: the ledger (OllaSurf traffic, exact), provider probes (remaining quota), and OpenCode stats (traffic sent straight to a provider). The rail aggregates to three account-level bars - requests, tokens, dollars - summing only the models the four pools reference. Every bar carries a source label: `measured`, `estimated` (catalog ceiling against local traffic), or `none` (local Ollama, Zen-only OpenCode, Groq). A provider with no source never shows a fabricated percentage. A probe failure keeps the last good snapshot marked stale.
 
 Probes run on page load, periodically, and manually, with per-provider backoff. Providers are adopted one at a time: implement and exercise the first end to end before the second. Groq is out of v1 (incompatibility, recorded `unsupported`).
 
@@ -94,7 +94,7 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 
 ## Delivery order
 
-Status as of 0.3.0 (2026-11-08): steps 1–6, 9–10 are done. Step 7 landed as a frontend skeleton only (layout, mock data, no wiring). Step 8 landed as a pure reconciliation function only (no endpoint, nothing calls it). The unwired remainder is Phase 2, below.
+Status as of 0.3.0 (2026-11-08): steps 1-6, 9-10 are done. Step 7 landed as a frontend skeleton only (layout, mock data, no wiring). Step 8 landed as a pure reconciliation function only (no endpoint, nothing calls it). The unwired remainder is Phase 2, below.
 
 1. Directory split: `src/` to `backend/`, new `frontend/`, update entry, scripts, lint glob, tests. Green, no behaviour change.
 2. Move the :11400 dashboard routes to :9091; :11400 keeps `/v1` and `/health`.
@@ -114,9 +114,9 @@ Phase 1 delivered the backend and the page shell; the page is not yet wired to i
 1. **Frontend wiring.** `frontend/src` contains no `fetch` call. The Overview page must become the control console (pull, start/stop, snapshot undo) and the existing `/api` surface must be consumed: `/api/health`, `/api/pools` CRUD, `/api/accounts` CRUD, `/api/snapshots` + restore, `/api/token`. Until then the usage bars render mock numbers (`UsageRail.jsx`).
 2. **Usage bars endpoint.** No `/api/usage` endpoint exists. `backend/probes.js` exports `reconcile(probe, ledger, openCode)` but nothing in the gateway server calls it. A bars endpoint must reconcile the three sources per "Usage and bars" (D18, D20, D22) and label each bar `measured` / `estimated` / `none`.
 3. **Probes.** Step 8 above. Per-provider data: `docs/research/map-31/provider-quota-apis.md` (which providers are probeable and how). Pull sources: `docs/research/map-31/local-config-surfaces.md` (OpenCode / OpenChamber config surfaces). Frontend reference: `docs/research/map-31/muxlayer-patterns.md`.
-4. **Gateway page prototypes.** No prototypes exist yet for the control console, the pull preview, or the account editor. Prototype before building (per the main flow: prototype, then spec, then tickets).
+4. **Gateway page prototypes.** Done (Phase 2). Three layout prototypes were built and judged: A (Ops console), B (Cards) and C (Master/detail). Variant **B (Cards)** won. The throwaway code is captured on branch `prototype/gateway-page`, served by `cd frontend && npm run dev` with `?prototype=1&variant=A|B|C`; it never merges into main. The control console and pull preview live inside variant B's Overview page; the account editor is the Gateway Settings page of the same shell.
 
-Open decisions D20–D25 above are all settled (see "Settled decisions"); D24's research note is at `docs/research/opencode-subagent-identification.md`.
+Open decisions D20-D25 above are all settled (see "Settled decisions"); D24's research note is at `docs/research/opencode-subagent-identification.md`.
 
 ## Risks
 
@@ -135,7 +135,7 @@ A cap breach is communicated on both surfaces at once, because the user cannot w
 
 The delay itself is handled like a crash recovery (see ollama-warden's `attemptRetry`): re-fire the same body only if the socket is still open, never mutating content, never showing a retry notice. If the socket is closed, return the structured status reply instead.
 
-## Settled decisions (D01–D19)
+## Settled decisions (D01-D19)
 
 Handles are `D01`, `D02`, ... for design decisions (wayfinder + grill stage). Implementation tasks get `T01`, `T02`, ... handles once the build starts. A task cites the D handle(s) it implements.
 
@@ -146,7 +146,7 @@ Handles are `D01`, `D02`, ... for design decisions (wayfinder + grill stage). Im
 - **D05** Swarm mode: user-activated; spreads concurrent sub-agent requests across eligible pools; main session keeps sequential cascade; per-pool `swarmEligible` flag (eligible, not reserved); backpressure is one in-flight request per account. (ADR-0007 #10)
 - **D06** Paid limit: user-declared daily dollar ceiling per paid account; paid phase activates only after every free pool for the task at hand is exhausted everywhere, in the same provider priority order. (ADR-0007 #8)
 - **D07** Out-of-band status: delay/warning messages are never part of the assistant message body; they are out-of-band status (non-2xx with structured body OpenChamber renders as a toast). (ADR-0007 #9)
-- **D08** Breach UX: alert on both surfaces at once — dashboard rail flash + out-of-band toast. (see Breach UX section above)
+- **D08** Breach UX: alert on both surfaces at once - dashboard rail flash + out-of-band toast. (see Breach UX section above)
 - **D09** Pool names equal classifier categories: `hard_reasoning`, `trivial`, `research`, `implement`. No mapping layer. (ADR-0007)
 - **D10** Single process, no children; Start/Stop act on in-process servers. (ADR-0006)
 - **D11** Frontend: React + Vite + Tailwind + shadcn/ui, built to `frontend/dist/`. (ADR-0006)
@@ -159,7 +159,7 @@ Handles are `D01`, `D02`, ... for design decisions (wayfinder + grill stage). Im
 - **D18** Usage bars: three account-level bars (requests, tokens, dollars), summing only pool-referenced models, source-labelled `measured`/`estimated`/`none`. (plan)
 - **D19** Probes: one provider at a time; per-provider backoff; cached timestamp. (plan)
 
-## Decisions settled from fog (D20–D25)
+## Decisions settled from fog (D20-D25)
 
 All settled by the Reboot wayfinder effort (map #31, archived). Kept here as the record; the phase-2 work they feed is listed above.
 
@@ -169,3 +169,18 @@ All settled by the Reboot wayfinder effort (map #31, archived). Kept here as the
 - **D23** The `auto`/fallback pool once the four pools exist.
 - **D24** Sub-agent request identification: OpenCode sends `x-opencode-parent-session-id` (and redundant `x-parent-session-id`) on sub-agent provider requests; main-thread requests omit both. OllaSurf classifies by presence of either header. Fallback: per-agent `request.headers` injection (`X-OllaSieve-Swarm: 1`) or a dedicated virtual model (`ollasurf/swarm`). See `docs/research/opencode-subagent-identification.md`. (Settled.)
 - **D25** VRAM vs provider quotas for local models (how local_compute caps are defined and enforced).
+## Phase 2 decisions (D26-D36)
+
+Settled by the Phase 2 wayfinder map (Gitea map #58). Each line names the ticket that holds the full answer.
+
+- **D26** Vocabulary: a **Turn** is one agent loop iteration (prompt in, thinking, zero or more tool calls, reply out); a **Request** is one provider HTTP call, thinking included. Both are glossary entries. (Settle turn vs request counts)
+- **D27** Endpoint documentation: OpenAPI 3.1 generated from JSDoc blocks on each route, rendered by Scalar inside the Gateway. `docs/api/endpoints.md` is the single canonical list. swagger-jsdoc and a hand-written `openapi.yaml` are rejected because they drift. (Settle OpenAPI tooling)
+- **D28** OpenChamber parity: its turn wording is OpenChamber-internal copy, not provider output, so OllaSieve exposes a category and picks its own phrasing; its usage figures come from per-provider quota APIs, so OllaSieve feeds bars from probes and the Ledger, never from header scraping; its retry-then-fallback is reactive, so OllaSurf stays proactive. (Settle OpenChamber wording and usage sources)
+- **D29** Vocabulary: **core component** is the term for OllaSurf, OllaClass and Gateway. There are no plugins; `plugin` is an avoided historical synonym. (Settle core component vocabulary)
+- **D30** Gateway shell: pages-only left menu in the order Overview, OllaSurf (Details, Activity, Settings), OllaClass (Details, Activity, Settings), Gateway (Settings). Routes mirror the menu: `/overview`, `/surf/details`, `/surf/activity`, `/surf/settings`, `/class/details`, `/class/activity`, `/class/settings`, `/gateway/settings`. Gateway Activity folds into Gateway Settings. Four regions: top navbar, left menu (the only page switcher), main, permanent right rail, plus a global collapsible bottom logger (expanded on Activity, collapsed elsewhere). The "Usage Rail" page is removed. (Settle Gateway layout menus and routes)
+- **D31** Top navbar, on every page: AUTO, silly sounds, auto-recovery, Start/Stop OllaSurf, Start/Stop OllaClass. Every control shows the real state and updates from backend health. AUTO and auto-recovery persist in `settings.db`; sounds are a browser preference. Sounds are static files under `assets/sounds/<category>-<type>-<n>.mp3`, served as URLs and picked at random from a pool; the result phase carries the outcome (good, oops). (Settle top navbar toggles)
+- **D32** Plumbing: backend one folder per core component (`backend/surf/`, `backend/class/`, `backend/gateway/`) plus `backend/common/` and `backend/adapters/`; `index.js` stays entry plus start/stop. Frontend `src/services/api.mjs` holds one function per endpoint, all `.mjs` and `.jsx`, no plain `.js`. i18n is react-i18next with `locales/en.json` only. (Settle frontend-backend plumbing)
+- **D33** Live logger: `info` (one line per turn), `verbose` (2-3 lines) and `debug` (full prompts and bodies) are display modes over one always-full JSONL record. A separate headers switch, off by default, shows sent and received headers. Browser truncation uses the pane width, never `logging.width`. (Settle live logger modes and headers toggle)
+- **D34** INFO log contract without `--debug`: OllaClass logs the prompt (truncated) and the reply category plus confidence; OllaSurf logs one prompt line with turn stats, category, provider and model, plus an AUTO switch line on every change. Truncation width is `logging.width` (0 = auto-detect from the TTY, fallback 80). (Fix INFO logging without debug)
+- **D35** Classifier warm-up: ping tev1 at startup and every `class.warmupIntervalMs` (default 240000, under Ollama's idle unload) so the local model never answers cold. A cold load was 4.8 s against OpenChamber's 4.0 s Jev timeout; warm is 0.65 s. (Fix classifier test against OpenChamber)
+- **D36** Layout prototype: variant **B (Cards)** won. The throwaway code stays on branch `prototype/gateway-page` (`?prototype=1`), never on main. (Prototype the Gateway page)

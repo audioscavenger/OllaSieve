@@ -90,7 +90,7 @@ _Avoid_: Provider priority list, fallback chain
 
 **Cascading**:
 The routing logic that walks model → provider → account → local models in order, exhausting each before moving to the next. Not load-balancing; not round-robin.
-_Avoid_: Sequential exhaustion (different concept — cascading is the broader algorithm)
+_Avoid_: Sequential exhaustion (different concept - cascading is the broader algorithm)
 
 **Local model**:
 An Ollama model loaded on the local RTX 3090. Treated as a last-resort provider with VRAM-constrained capacity (~24GB). Loading penalty (10-20s) is acceptable as a failover cost.

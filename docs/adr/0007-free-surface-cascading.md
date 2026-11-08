@@ -1,7 +1,7 @@
 # Free-surface cascading: automatic model-to-model, provider-to-provider, account-to-account routing
 
 ## Status
-Accepted, implemented in 0.3.0 (2026-11-08): spec #43 (free-surface cascading), tickets #44–#57, all closed with Reason: completed. All decisions D01–D25 below were settled by the Reboot wayfinder effort (map #31, now archived); no open decisions remain.
+Accepted, implemented in 0.3.0 (2026-11-08): spec #43 (free-surface cascading), tickets #44-#57, all closed with Reason: completed. All decisions D01-D25 below were settled by the Reboot wayfinder effort (map #31, now archived); no open decisions remain.
 
 ## Context
 Different providers impose caps in incompatible ways:
@@ -42,19 +42,19 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Loading penalty (10-20s) is acceptable as failover penalty
    - Only used when all provider accounts/models are exhausted
 
-7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the *account* level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too — a free account like OpenCode exhausts all of its free models at once, not one at a time. A *model*-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag. Free exhaustion does **not** block paid models on the same account. (Plan: D03)
+7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the *account* level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too - a free account like OpenCode exhausts all of its free models at once, not one at a time. A *model*-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag. Free exhaustion does **not** block paid models on the same account. (Plan: D03)
 
 8. **Sliding paid limit.** A user-adjustable daily dollar ceiling per paid provider that overrides free-surface cascading: when the free tier is exhausted, the user may spend up to this limit before the cascade moves on, so a preferred model can be kept for heavy reasoning tasks. Free accounts (Google free tier, OpenCode Zen) do not use it; the limit is unset for them and the cascade moves on immediately. (Plan: D06)
 
-9. **Out-of-band status.** Delay and warning messages are never part of the assistant message body; they are out-of-band status (a non-2xx with a structured body OpenChamber renders as a toast, or a delayed reply). They do not enter session history and cannot poison the prompt. Guardrails alert the user on both surfaces at once — the dashboard rail and the out-of-band status — because the user cannot watch the dashboard while working in OpenChamber. (Plan: D07)
+9. **Out-of-band status.** Delay and warning messages are never part of the assistant message body; they are out-of-band status (a non-2xx with a structured body OpenChamber renders as a toast, or a delayed reply). They do not enter session history and cannot poison the prompt. Guardrails alert the user on both surfaces at once - the dashboard rail and the out-of-band status - because the user cannot watch the dashboard while working in OpenChamber. (Plan: D07)
 
 10. **Swarm mode.** A user-activated routing mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved, so the pool stays available to the main session too). Backpressure is one in-flight request per account. Identification of sub-agent requests depends on a signal from OpenCode; if none exists, the fallback is a dedicated virtual model (`ollasurf/swarm`) or a settings toggle. (Plan: D05)
 
-Note: D handles (D01–D25) are defined and tracked in `docs/project/gateway-page.md` (Settled decisions section). This ADR keeps its own sequential numbering (1–10) and cites the relevant D handle in parentheses.
+Note: D handles (D01-D25) are defined and tracked in `docs/project/gateway-page.md` (Settled decisions section). This ADR keeps its own sequential numbering (1-10) and cites the relevant D handle in parentheses.
 
 ## Settled from the wayfinder fog
 
-All decisions from the wayfinder map (D01–D25) are now settled. The full D-handle list lives in `docs/project/gateway-page.md`. Key decisions settled here:
+All decisions from the wayfinder map (D01-D25) are now settled. The full D-handle list lives in `docs/project/gateway-page.md`. Key decisions settled here:
 
 D01. **Provider ranking priority is a user preference, not a derived score.** Model ranking (Chatbot Arena position, scraped leaderboards) does not feed provider ranking. They are independent dimensions: model ranking orders models within a provider's answer to a task, provider ranking orders providers for the whole cascade. When a provider account is exhausted it is skipped; it is not re-ranked. Stored as `provider_order` in settings; editable by drag/drop.
 
@@ -70,7 +70,7 @@ D23. **`auto`/fallback pool.** `auto` is a routing mode over the four task pools
 
 D24. **Sub-agent request identification.** Primary signal: `x-opencode-parent-session-id` (or `x-parent-session-id`) HTTP header. Fallback: settings toggle injecting `X-OllaSieve-Swarm: 1`. Conservative default: treat unknown as main-thread. Swarm requests spread across eligible pools; main session keeps sequential cascade.
 
-D25. **Local model resource limits (VRAM) vs provider quotas.** Local models do NOT get a cap entry in `usage.db`. Instead, they get a resource profile in `catalog/provider-caps.json` under a `local` section (vramMB, maxConcurrent, maxContext, tokensPerSecond). Router treats local models as always-available with backpressure via maxConcurrent. No bar, no percentage, no source label in the UI — token volume only plus a "Local resources" panel.
+D25. **Local model resource limits (VRAM) vs provider quotas.** Local models do NOT get a cap entry in `usage.db`. Instead, they get a resource profile in `catalog/provider-caps.json` under a `local` section (vramMB, maxConcurrent, maxContext, tokensPerSecond). Router treats local models as always-available with backpressure via maxConcurrent. No bar, no percentage, no source label in the UI - token volume only plus a "Local resources" panel.
 
 ## User story 1: Details on Google AI reasoning task (complex)
 
@@ -185,5 +185,5 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 - Provider ranking becomes a first-class configuration instead of hardcoded logic
 
 ## References
-- ADR-0006 (rebuild the backend against the Gateway plan) — supersedes ADR-0001 through ADR-0005
+- ADR-0006 (rebuild the backend against the Gateway plan) - supersedes ADR-0001 through ADR-0005
 - catalog/provider-caps.json (catalog of provider caps)

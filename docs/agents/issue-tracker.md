@@ -40,9 +40,9 @@ The close reason is conveyed by posting a comment **before** closing. Always do 
 
 You must use any of these 3 close reasons:
 
-- `Reason: completed` — work is done (all checkboxes checked, code committed, tests pass).
-- `Reason: not planned` — rejected or will not be actioned (superseded, obsolete, out of scope).
-- `Reason: duplicate` — duplicate of another issue (link the canonical issue in the comment).
+- `Reason: completed` - work is done (all checkboxes checked, code committed, tests pass).
+- `Reason: not planned` - rejected or will not be actioned (superseded, obsolete, out of scope).
+- `Reason: duplicate` - duplicate of another issue (link the canonical issue in the comment).
 
 Never close without the reason comment. See `triage-labels.md` for close-reason definitions.
 
@@ -135,8 +135,8 @@ The following read tools do **not** have a bare `list` method. An agent pattern-
 | Skill | Needs `label_read`? | Needs `label_write`? | Why |
 |---|---|---|---|
 | `/wayfinder` | ✅ verify `wayfinder:*` labels exist before creating map/tickets | ✅ create missing `wayfinder:*` labels | Five canonical labels must exist before map creation |
-| `/implement` | — | — | Fetches tickets by reference; no label operations |
-| `/implement-spec` | — | — | Consumes published tickets; closes via `update` + `add_comment` |
+| `/implement` | - | - | Fetches tickets by reference; no label operations |
+| `/implement-spec` | - | - | Consumes published tickets; closes via `update` + `add_comment` |
 | `/to-spec` | ✅ verify `ready-for-agent` exists | ✅ create `ready-for-agent` if missing | Applies `ready-for-agent` triage label to published spec |
 | `/to-tickets` | ✅ verify `ready-for-agent` exists | ✅ create `ready-for-agent` if missing | Applies `ready-for-agent` triage label to each published ticket |
 

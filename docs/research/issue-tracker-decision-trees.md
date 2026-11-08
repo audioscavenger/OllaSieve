@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document compares issue tracker systems that support hierarchical decision trees, better navigation, and clearer governance — beyond the limitations of Gitea/Tea (colored labels, flat list structure, poor navigation for orchestrators, lack of decision tree visualization).
+This document compares issue tracker systems that support hierarchical decision trees, better navigation, and clearer governance - beyond the limitations of Gitea/Tea (colored labels, flat list structure, poor navigation for orchestrators, lack of decision tree visualization).
 
 ## 1. GitHub Projects
 

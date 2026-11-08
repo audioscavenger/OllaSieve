@@ -12,9 +12,11 @@
 
 ## Unreleased
 
+* Phase 2 decisions settled in docs/project/gateway-page.md (D26-D36): Turn and Request vocabulary, core component vocabulary, OpenAPI 3.1 from JSDoc with Scalar, Gateway shell and routes, navbar controls and on-disk sounds, one-folder-per-component plumbing with `services/api.mjs` and react-i18next, live logger modes with a separate headers switch, INFO log contract, and classifier warm-up.
+* Prototyped the Gateway page as three layout variants; variant B (Cards) won. The throwaway code lives on branch `prototype/gateway-page`, reachable with `?prototype=1`, and does not merge into main.
 * Fixed slop guard rails blocking work: fix-slop.js drops its unused espree/typescript parser imports, and both fix-slop and fix-comments now exit 0 in write mode (only an explicit --check fails); the dash ESLint rule is a warning, so lint and commits never break on house style.
 
-* Added `scripts/fix-slop.js` to replace en/em dashes with hyphens everywhere in code comments and Markdown, and replace ellipsis `…` with `...` inside code comments and Markdown files. Excludes hidden folders, `node_modules`, `.git`, `.husky`, `.agents`, `data`, `dist`, `build`, `coverage`, and all files under `scripts/`. Also added `no-unicode-dash` ESLint rule and `fix:slop`/`check:slop` npm scripts. All on branch `feature/fix-slop`, awaiting review.
+* Added `scripts/fix-slop.js` to replace en/em dashes with hyphens everywhere in code comments and Markdown, and replace ellipsis `...` with `...` inside code comments and Markdown files. Excludes hidden folders, `node_modules`, `.git`, `.husky`, `.agents`, `data`, `dist`, `build`, `coverage`, and all files under `scripts/`. Also added `no-unicode-dash` ESLint rule and `fix:slop`/`check:slop` npm scripts. All on branch `feature/fix-slop`, awaiting review.
 * Fixed INFO logging without --debug: OllaClass logs the prompt (terminal-width truncated) and the reply category; OllaSurf logs one prompt line with turn stats and provider/model, plus AUTO-mode switch lines. Log width now resolves from config logging.width (0 = auto-detect via stdout columns, fallback 80) so it can be fixed for non-TTY, service, and piped setups.
 
 ## Released
@@ -39,9 +41,9 @@
 * [x] 0.3.0 - Dropped the openSettings/openAccounts/openUsage/openCatalog wrappers in src/db.js; callers use openEntity(entity, dbPath).
 * [x] 0.3.0 - Rebuilt the backend against the Gateway plan (ADR 0006): dropped dead OllaSurf scaffolding (plugin registry, cap ledger, surf server, proxy router, dashboard stub) and its tests; kept the OllaClass lineage (classifier, logger, request-log, adapters). `src/` now holds only the kept set.
 * [x] 0.3.0 - Added `docs/project/gateway-page.md` (the Gateway plan): single process on three ports, four ranked task pools, per-model/per-dimension caps, React + Vite + Tailwind + shadcn frontend, one DB per entity with no foreign keys, pull with snapshot rollback, breach UX on both surfaces.
-* [x] 0.3.0 - Added D/T handle scheme to the plan and ADR-0007: D01–D25 for design decisions, T01+ for implementation tasks, M for milestones. Glossary defines all three.
+* [x] 0.3.0 - Added D/T handle scheme to the plan and ADR-0007: D01-D25 for design decisions, T01+ for implementation tasks, M for milestones. Glossary defines all three.
 * [x] 0.3.0 - Added provider research: `catalog/provider-caps.json` (8 providers, 35 models, 104 cap triples), `docs/research/map-20/provider-quota-apis.md`, `local-config-surfaces.md`, `muxlayer-patterns.md`. Research scoped per map under `docs/research/map-<n>/`.
-* [x] 0.3.0 - Consolidated two wayfinder maps (#20 superseded by #31) into one effort: "Reboot". Closed obsolete tickets (#25, #29, #26–#28, #30) as not planned. Created tickets #38–#40 for open decisions D20, D22, D23. All 16 open issues wired to the Reboot project board.
+* [x] 0.3.0 - Consolidated two wayfinder maps (#20 superseded by #31) into one effort: "Reboot". Closed obsolete tickets (#25, #29, #26-#28, #30) as not planned. Created tickets #38-#40 for open decisions D20, D22, D23. All 16 open issues wired to the Reboot project board.
 * [x] 0.3.0 - Renamed Gitea project from "OllaSieve Wayfinder" to "Reboot".
 * [x] 0.3.0 - Added `docs/adr/0007-free-surface-cascading.md`: free-surface cascading algorithm with account-level exhaustion cascade, cross-pool fallback, swarm mode, sliding paid limit, out-of-band status, breach UX.
 * [x] 0.3.0 - Close reasons defined: `Reason: completed`, `Reason: not planned`, `Reason: duplicate`. Gitea has no formal close-reason field; the reason is conveyed via a comment posted before closing. Documented in `docs/agents/issue-tracker.md`.
@@ -55,7 +57,7 @@
 * [x] 0.3.0 - Tests: 54/54 pass (minus environmental tev1 health check requiring running Ollama).
 * [x] 0.3.0 - Consolidated research folders: moved `docs/project/research/` provider research to `docs/research/map-31/`, moved root `research/issue-tracker-decision-trees.md` to `docs/research/`. Per-map research now lives under `docs/research/map-<n>/`; cross-map research stays at the top level.
 * [x] 0.3.0 - Purged `.scratch/` directory from the working tree (gitignored, local session artifacts only).
-* [x] 0.3.0 - Push wayfinder map #31 (closed as completed) and child tickets #32–#40 (closed as completed) to Gitea: D01–D25 from ADR-0007 are all settled; `docs/project/gateway-page.md` is the single source for D-handles with ADRs referencing them.
+* [x] 0.3.0 - Push wayfinder map #31 (closed as completed) and child tickets #32-#40 (closed as completed) to Gitea: D01-D25 from ADR-0007 are all settled; `docs/project/gateway-page.md` is the single source for D-handles with ADRs referencing them.
 * [x] 0.3.0 - Wired surf-server routing: classify, route through pools, record usage, breach on 429/403.
 * [x] 0.3.0 - Fixed restart and stop lifecycle: in-process start/stop with no child processes, EADDRINUSE handling, status on already-running, simplified help text, and stale PID cleanup.
 * [x] 0.3.0 - Retro: CI now runs on integration branches, syntax check added to lint, tev1 health check skips gracefully when unavailable, and coding standards moved to CODING_STANDARDS.md.
