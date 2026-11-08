@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Supersedes and replaces ADR-0001 through ADR-0005, which documented decisions from a first scaffolding phase that is being rewritten.
+Accepted, implemented in 0.3.0 (2026-11-08). Supersedes and replaces ADR-0001 through ADR-0005, which documented decisions from a first scaffolding phase that was rewritten.
 
 ## Context
 
@@ -50,11 +50,11 @@ The following ADRs are deleted and replaced by this one:
 - 0004 JSONL narrative log for decision traces
 - 0005 CommonJS over ESM for this phase
 
-## Wayfinder linkage
+## Implementation status
 
-This ADR is the **destination** of the wayfinder map (`docs/wayfinder-map.md`). The map's child tickets (Gitea #32–#40, all closed as completed) charted the D01–D25 decisions that led here. `docs/project/gateway-page.md` is the single source for D-handles; this ADR cites the D-handles that originate here (D10–D13) and references the plan for the rest.
+Implemented in 0.3.0 (2026-11-08): spec #43 (free-surface cascading), tickets #44–#57, all closed with Reason: completed. Decisions D01–D25 (see `docs/project/gateway-page.md`) were settled by the Reboot wayfinder effort (map #31, now archived); the map mirror and its governance files have been removed from `docs/`.
 
-- **Map**: `docs/wayfinder-map.md` (mirror of Gitea #31, closed)
+Known phase-2 gap: the frontend (step 7) was delivered as a skeleton and is not yet wired to the `/api` surface, and the usage-bars endpoint (step 8) does not exist yet. Tracked in the plan's Phase 2 section.
+
 - **Plan**: `docs/project/gateway-page.md` (single source for D-handles D01–D25)
-- **Child tickets**: Gitea #32–#40 (wayfinder:research / wayfinder:grilling, all closed)
-- **Conventions**: `docs/agents/wayfinder-conventions.md`
+- **Implementation tickets**: Gitea #44–#57 (all closed)

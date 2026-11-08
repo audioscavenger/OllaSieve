@@ -1,7 +1,7 @@
 # Free-surface cascading: automatic model-to-model, provider-to-provider, account-to-account routing
 
 ## Status
-Accepted
+Accepted, implemented in 0.3.0 (2026-11-08): spec #43 (free-surface cascading), tickets #44–#57, all closed with Reason: completed. All decisions D01–D25 below were settled by the Reboot wayfinder effort (map #31, now archived); no open decisions remain.
 
 ## Context
 Different providers impose caps in incompatible ways:
@@ -50,7 +50,7 @@ Users must manually switch between providers/models to avoid hitting limits, bre
 
 10. **Swarm mode.** A user-activated routing mode that spreads concurrent (sub-agent) requests across eligible pools instead of sequential routing. Only sub-agent requests are spread; the main session keeps account-level exhaustion cascade. A pool carries a `swarmEligible` flag (eligible, not reserved, so the pool stays available to the main session too). Backpressure is one in-flight request per account. Identification of sub-agent requests depends on a signal from OpenCode; if none exists, the fallback is a dedicated virtual model (`ollasurf/swarm`) or a settings toggle. (Plan: D05)
 
-Note: D handles (D01–D25) are defined and tracked in `docs/project/gateway-page.md` (Settled decisions and Open decisions sections). This ADR keeps its own sequential numbering (1–10) and cites the relevant D handle in parentheses. The Map's Decisions so far and the plan's Settled decisions are the authoritative D-handle lists.
+Note: D handles (D01–D25) are defined and tracked in `docs/project/gateway-page.md` (Settled decisions section). This ADR keeps its own sequential numbering (1–10) and cites the relevant D handle in parentheses.
 
 ## Settled from the wayfinder fog
 
@@ -187,14 +187,3 @@ Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider nev
 ## References
 - ADR-0006 (rebuild the backend against the Gateway plan) — supersedes ADR-0001 through ADR-0005
 - catalog/provider-caps.json (catalog of provider caps)
-- /e/Github/muxlayer (cloned muxlayer repo — adapter design, protocol conversion, provider catalog format)
-- wayfinder:map (map of decisions) — this ADR is the **destination** the wayfinder is charting toward; see Gitea #31 and child issues #32–#40 for the map's decisions and D-handles D01–D25
-
-## Wayfinder map destination
-The destination of the wayfinder map is this ADR: a settled routing algorithm that cascades model → provider → account → local, with user-defined provider ranking and normalized cap tracking. This ADR is **Accepted**; the wayfinder map is complete.
-
-- **Map source**: Gitea Issue #31 (wayfinder:map label), open (living map)
-- **Map decisions**: Child tickets #32–#42 (wayfinder:research, wayfinder:grilling, all closed as completed)
-- **D-handles**: D01–D25 are tracked in the map and referenced here; see `docs/project/gateway-page.md` for the single source of D-handles
-- **Conventions**: `docs/agents/wayfinder-conventions.md` (master reference)
-- **Gitea Projects**: Visual board linking child issues to map decisions

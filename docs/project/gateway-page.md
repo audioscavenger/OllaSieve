@@ -94,6 +94,8 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 
 ## Delivery order
 
+Status as of 0.3.0 (2026-11-08): steps 1–6, 9–10 are done. Step 7 landed as a frontend skeleton only (layout, mock data, no wiring). Step 8 landed as a pure reconciliation function only (no endpoint, nothing calls it). The unwired remainder is Phase 2, below.
+
 1. Directory split: `src/` to `backend/`, new `frontend/`, update entry, scripts, lint glob, tests. Green, no behaviour change.
 2. Move the :11400 dashboard routes to :9091; :11400 keeps `/v1` and `/health`.
 3. Adapter failure shape (return status/headers on non-2xx).
@@ -104,6 +106,17 @@ Loopback only, with a token (generated on first boot, stored in `settings.db`) a
 8. Probes and catalog: one provider at a time; source-labelled bars.
 9. Wire OllaSurf to the pools and resolver; swap switching onto the pool rank.
 10. Consolidate: remove dashboard remnants, update README, CHANGELOG, GLOSSARY.
+
+## Phase 2: plumbing backend to frontend (not implemented)
+
+Phase 1 delivered the backend and the page shell; the page is not yet wired to it. The work that remains, in the plan's terms:
+
+1. **Frontend wiring.** `frontend/src` contains no `fetch` call. The Overview page must become the control console (pull, start/stop, snapshot undo) and the existing `/api` surface must be consumed: `/api/health`, `/api/pools` CRUD, `/api/accounts` CRUD, `/api/snapshots` + restore, `/api/token`. Until then the usage bars render mock numbers (`UsageRail.jsx`).
+2. **Usage bars endpoint.** No `/api/usage` endpoint exists. `backend/probes.js` exports `reconcile(probe, ledger, openCode)` but nothing in the gateway server calls it. A bars endpoint must reconcile the three sources per "Usage and bars" (D18, D20, D22) and label each bar `measured` / `estimated` / `none`.
+3. **Probes.** Step 8 above. Per-provider data: `docs/research/provider-quota-apis.md` (which providers are probeable and how). Pull sources: `docs/research/local-config-surfaces.md` (OpenCode / OpenChamber config surfaces). Frontend reference: `docs/research/muxlayer-patterns.md`.
+4. **Gateway page prototypes.** No prototypes exist yet for the control console, the pull preview, or the account editor. Prototype before building (per the main flow: prototype, then spec, then tickets).
+
+Open decisions D20–D25 above are all settled (see "Settled decisions"); D24's research note is at `docs/research/opencode-subagent-identification.md`.
 
 ## Risks
 
@@ -146,7 +159,9 @@ Handles are `D01`, `D02`, ... for design decisions (wayfinder + grill stage). Im
 - **D18** Usage bars: three account-level bars (requests, tokens, dollars), summing only pool-referenced models, source-labelled `measured`/`estimated`/`none`. (plan)
 - **D19** Probes: one provider at a time; per-provider backoff; cached timestamp. (plan)
 
-## Open decisions (D20–D25)
+## Decisions settled from fog (D20–D25)
+
+All settled by the Reboot wayfinder effort (map #31, archived). Kept here as the record; the phase-2 work they feed is listed above.
 
 - **D20** The exact three-source reconciliation rule for usage numbers (ledger vs probe vs OpenCode stats).
 - **D21** Minute-window handling is provider-specific: Google disables the model for the rest of the day on a TPM breach (no cooldown), so the earlier "short cooldown" idea is not universal. Decide per provider whether a breach is a cooldown or a disable.

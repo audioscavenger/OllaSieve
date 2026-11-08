@@ -18,12 +18,9 @@ Single-context layout: one `GLOSSARY.md` and one `docs/adr/` at the repo root. S
 
 Wayfinder is the planning framework for large, foggy efforts. The wayfinder skill itself lives in `~/.config/opencode/skills/engineering/wayfinder/`.
 
-Wayfinding operations (map, child tickets, blocking, frontier, claim, resolve) are documented in `docs/agents/issue-tracker.md` under "Wayfinding operations". Sync rules, mirror governance, CLI commands, and board wiring are in `docs/agents/wayfinder-conventions.md`.
+Wayfinding operations (map, child tickets, blocking, frontier, claim, resolve) are documented in `docs/agents/issue-tracker.md` under "Wayfinding operations".
 
-Current map artifacts (OllaSieve):
-- `docs/wayfinder-map.md` — active wayfinder map mirror (destination, decisions so far, fog, out of scope)
-- `docs/agents/wayfinder-conventions.md` — sync rules, MCP tool recipes, mirror governance (master reference for agents)
-- Gitea master: issue `#31` (`wayfinder:map`), child tickets `#32`–`#37`
+Past effort: the Reboot map (Gitea #31) is complete; its mirror files were removed in the 0.3.0 cleanup. A new map will set up its own artifacts when it starts.
 
 ### Ticket update rule
 
