@@ -13,6 +13,7 @@
 ## Unreleased
 
 * Phase 2 decisions settled in docs/project/gateway-page.md (D26-D36): Turn and Request vocabulary, core component vocabulary, OpenAPI 3.1 from JSDoc with Scalar, Gateway shell and routes, navbar controls and on-disk sounds, one-folder-per-component plumbing with `services/api.mjs` and react-i18next, live logger modes with a separate headers switch, INFO log contract, and classifier warm-up.
+* Published the Phase 2 implementation spec to Gitea (#71, ready-for-agent): Gateway shell and routes, control plane, usage and turn stats, SSE live logs with redaction, sounds manifest, frontend services and i18n, plus the three testing seams.
 * Prototyped the Gateway page as three layout variants; variant B (Cards) won. The throwaway code lives on branch `prototype/gateway-page`, reachable with `?prototype=1`, and does not merge into main.
 * Fixed slop guard rails blocking work: fix-slop.js drops its unused espree/typescript parser imports, and both fix-slop and fix-comments now exit 0 in write mode (only an explicit --check fails); the dash ESLint rule is a warning, so lint and commits never break on house style.
 
