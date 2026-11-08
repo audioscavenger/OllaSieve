@@ -12,18 +12,37 @@ const STALE_THRESHOLD_MS = 12 * 60 * 60 * 1000; // 12 hours
  * @param {number} tolerance - Tolerance percentage (default 0.05).
  * @returns {object} Reconciled result { value, source, stale, as_of }.
  */
-function reconcile(probe, ledger, openCode, tolerance = 0.05) {
+function reconcile(probe, ledger, openCode, _tolerance = 0.05) {
   // Probe takes precedence
   if (probe && probe.remaining !== undefined && probe.remaining !== null) {
-    return { value: probe.remaining, source: "measured", stale: false, as_of: probe.as_of };
+    return {
+      value: probe.remaining,
+      source: "measured",
+      stale: false,
+      as_of: probe.as_of,
+    };
   }
   // Ledger fallback
   if (ledger && ledger.remaining !== undefined && ledger.remaining !== null) {
-    return { value: ledger.remaining, source: "measured", stale: false, as_of: null };
+    return {
+      value: ledger.remaining,
+      source: "measured",
+      stale: false,
+      as_of: null,
+    };
   }
   // OpenCode stats fallback
-  if (openCode && openCode.remaining !== undefined && openCode.remaining !== null) {
-    return { value: openCode.remaining, source: "estimated", stale: false, as_of: null };
+  if (
+    openCode &&
+    openCode.remaining !== undefined &&
+    openCode.remaining !== null
+  ) {
+    return {
+      value: openCode.remaining,
+      source: "estimated",
+      stale: false,
+      as_of: null,
+    };
   }
   return { value: null, source: "none", stale: false, as_of: null };
 }
