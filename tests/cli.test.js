@@ -19,7 +19,7 @@ const {
   readPid,
   parseListenerLines,
   status,
-} = require("../src/cli");
+} = require("../backend/cli");
 
 describe("cli", () => {
   test("HELP_TEXT documents usage and flags", () => {
