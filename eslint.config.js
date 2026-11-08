@@ -2,7 +2,7 @@
   ESLint flat config: adapted from Linkedin-purge/eslint.config.js for
   OllaSieve's mixed codebase.
 
-  Backend stays CommonJS (require) in src/tests/tools/root .js files;
+  Backend stays CommonJS (require) in backend/tests/tools/root .js files;
   frontend React will be ESM (.mjs/.jsx/.tsx). The base below lints like
   Linkedin-purge (recommended rules, Node + browser globals, Prettier
   compatible), but then splits sourceType so each side parses correctly.
@@ -29,6 +29,13 @@ const SOURCE_FILES = [
 ];
 
 module.exports = [
+  {
+    ignores: [
+      "frontend/dist/**",
+      "frontend/node_modules/**",
+      "node_modules/**",
+    ],
+  },
   // Backend: CommonJS first. Everything below that is not frontend ESM
   // parses as CommonJS so require/module.exports work without conversion.
   {
@@ -59,7 +66,7 @@ module.exports = [
       globals: { ...globals.node, ...globals.browser },
     },
   },
-  // Callers/tests that are ESM-style helper files still under src/tests
+  // Callers/tests that are ESM-style helper files still under backend/tests
   // (future React helpers, tool scripts) also parse as modules.
   {
     files: ["**/*.mjs"],
