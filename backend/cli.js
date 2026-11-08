@@ -10,7 +10,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { spawn, spawnSync } = require("child_process");
+const { spawnSync } = require("child_process");
 
 const HELP_TEXT = `OllaSieve - agent proxy between OpenChamber and OpenCode
 
@@ -225,7 +225,6 @@ function restart() {
   while (Date.now() < until) {
     /* brief pause */
   }
-  const entry = path.join(__dirname, "..", "index.js");
   for (const { port } of resolvePorts(loadConfigSafe())) {
     if (!waitPortFree(port)) {
       console.log(
@@ -234,14 +233,8 @@ function restart() {
       return { restarted: false };
     }
   }
-  const child = spawn(process.execPath, [entry, "serve"], {
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true,
-  });
-  child.unref();
-  console.log("OllaSieve: restarted");
-  return { restarted: true };
+  console.log("OllaSieve: stopped. Run 'OllaSieve.cmd serve' to start again.");
+  return { restarted: false };
 }
 
 /* ---- Port probing (status reports active ports with listener PIDs) ---- */
@@ -468,6 +461,7 @@ module.exports = {
   parseListenerLines,
   probePorts,
   isPortListening,
+  waitPortFree,
   stop,
   restart,
   status,
