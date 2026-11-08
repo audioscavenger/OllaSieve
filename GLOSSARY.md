@@ -20,6 +20,10 @@ _Avoid_: OllaClassifier, OllaJeV
 The manager on port 9091. Serves the page and its JSON API; controls Start/Stop, the pull of provider config, account editing, and the usage rail.
 _Avoid_: Dashboard, control plane UI (prefer Gateway)
 
+**Core component**:
+One of the three first-class parts of OllaSieve: OllaSurf, OllaClass, Gateway. There are no plugins; older uses of the word plugin for these parts survive only as an avoided historical synonym.
+_Avoid_: Plugin (historical synonym only, never for OllaSurf, OllaClass or Gateway)
+
 **tev1**:
 A local decision model (Qwen3.5-0.8B, 772M params) from Together AI. Runs on a CPU-only Ollama instance. Supports `choice` (multi-option with probabilities) and `noul` (yes/no) question types in a single `/v1/systemone` call. Used by OllaClass for prompt classification.
 _Avoid_: Nimble, JEV, System One
@@ -99,6 +103,14 @@ _Avoid_: Budget cap, spending limit
 **Request ID**:
 The correlation identifier minted at the OllaSurf edge and propagated (via header) to OllaClass, tying provider attempts and summaries to one logical request across servers.
 _Avoid_: Trace ID (reserved for future tracing integrations), correlation key
+
+**Turn**:
+One agent loop iteration: user prompt in, thinking, zero or more tool calls (read, execute, write), and reply out. One turn can contain many requests, including thinking-phase calls that consume RPM.
+_Avoid_: Request (a different unit: one HTTP call)
+
+**Request**:
+One HTTP call to a model provider. Thinking-phase calls count as requests for RPM and cap accounting, whether the agent surfaces them or not.
+_Avoid_: Turn (a different unit: one agent loop iteration)
 
 ## Handles (D and T)
 
