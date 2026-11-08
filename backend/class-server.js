@@ -11,24 +11,9 @@
  */
 
 const express = require("express");
-const { createLogger } = require("./logger");
+const { createLogger, resolveLogWidth, truncateToWidth } = require("./logger");
 const { createRequestLogger } = require("./request-log");
 const { classify } = require("./classifier");
-
-/**
- * Truncates text to the terminal width (single line, ellipsis when cut).
- *
- * @param {string} text - Text to truncate.
- * @returns {string} Single-line text truncated to terminal width.
- */
-function truncateToTerminalWidth(text) {
-  const width = process.stdout.columns || 80;
-  const line = String(text || "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (line.length <= width) return line;
-  return line.slice(0, Math.max(width - 1, 0)) + "…";
-}
 
 /**
  * Creates the OllaClass Express application.
@@ -74,7 +59,7 @@ function createClassApp(config, adapter, options = {}) {
       if (prompt) {
         log.log(
           "classification_prompt",
-          `prompt: ${truncateToTerminalWidth(prompt)}`,
+          `prompt: ${truncateToWidth(prompt, resolveLogWidth(config))}`,
           {
             requestId: req.id,
           }

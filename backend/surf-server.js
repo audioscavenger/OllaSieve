@@ -11,7 +11,7 @@
  */
 
 const express = require("express");
-const { createLogger } = require("./logger");
+const { createLogger, resolveLogWidth, truncateToWidth } = require("./logger");
 const { createRequestLogger } = require("./request-log");
 const { classify } = require("./classifier");
 const { getPools } = require("./pools");
@@ -28,21 +28,6 @@ const exhaustedEntries = new Set();
  * @type {Set<string>}
  */
 const exhaustedAccounts = new Set();
-
-/**
- * Truncates text to the terminal width (single line, ellipsis when cut).
- *
- * @param {string} text - Text to truncate.
- * @returns {string} Single-line text truncated to terminal width.
- */
-function truncateToTerminalWidth(text) {
-  const width = process.stdout.columns || 80;
-  const line = String(text || "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (line.length <= width) return line;
-  return line.slice(0, Math.max(width - 1, 0)) + "…";
-}
 
 /**
  * Creates the OllaSurf Express application.
@@ -148,7 +133,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       const firstEntry = poolsToTry[0];
       log.log(
         "prompt_sent",
-        `prompt: ${truncateToTerminalWidth(prompt)} turns=${messages.length} messages=${messages.length} category=${category} provider=${firstEntry.provider} model=${firstEntry.model}`,
+        `prompt: ${truncateToWidth(prompt, resolveLogWidth(config))} turns=${messages.length} messages=${messages.length} category=${category} provider=${firstEntry.provider} model=${firstEntry.model}`,
         {
           requestId: req.id,
           category,

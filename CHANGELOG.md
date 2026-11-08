@@ -12,7 +12,7 @@
 
 ## Unreleased
 
-* Fixed INFO logging without --debug: OllaClass logs the prompt (terminal-width truncated) and the reply category; OllaSurf logs one prompt line with turn stats and provider/model, plus AUTO-mode switch lines.
+* Fixed INFO logging without --debug: OllaClass logs the prompt (terminal-width truncated) and the reply category; OllaSurf logs one prompt line with turn stats and provider/model, plus AUTO-mode switch lines. Log width now resolves from config logging.width (0 = auto-detect via stdout columns, fallback 80) so it can be fixed for non-TTY, service, and piped setups.
 
 ## Released
 

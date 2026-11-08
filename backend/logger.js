@@ -39,6 +39,38 @@ function resolveLogPath(dir) {
 }
 
 /**
+ * Resolves the log truncation width.
+ *
+ * A positive config override wins; otherwise Node's TTY size is used
+ * (process.stdout.columns, which is the libuv winsize ioctl on the
+ * stdout handle), falling back to 80 when the output is not a TTY.
+ *
+ * @param {object} [config] - Full config; reads config.logging.width.
+ * @returns {number} Truncation width in columns.
+ */
+function resolveLogWidth(config) {
+  const override = config && config.logging && config.logging.width;
+  if (typeof override === "number" && override > 0) return override;
+  return process.stdout.columns || 80;
+}
+
+/**
+ * Truncates text to the given width (single line, ellipsis when cut).
+ *
+ * @param {string} text - Text to truncate.
+ * @param {number} width - Width in columns.
+ * @returns {string} Single-line text truncated to width.
+ */
+function truncateToWidth(text, width) {
+  const w = width > 0 ? width : 80;
+  const line = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (line.length <= w) return line;
+  return line.slice(0, Math.max(w - 1, 0)) + "…";
+}
+
+/**
  * Rotates the JSONL log file: renames the current file to the next backup slot
  * and evicts backups beyond KEEP_LOG_FILES.
  *
@@ -191,6 +223,8 @@ module.exports = {
   createEvent,
   createDefaultFileSink,
   resolveLogPath,
+  resolveLogWidth,
+  truncateToWidth,
   rotateLogFile,
   MAX_LOG_BYTES,
   KEEP_LOG_FILES,

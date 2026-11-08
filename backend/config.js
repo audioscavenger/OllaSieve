@@ -44,6 +44,11 @@ const DEFAULT_CONFIG = {
     retentionDays: null,
     purgeOptions: [7, 30, 90, 365],
   },
+  logging: {
+    // 0 means auto-detect (process.stdout.columns, fallback 80).
+    // Positive value fixes the log truncation width in columns.
+    width: 0,
+  },
   class: {
     enabled: true,
     tev1Endpoint: "http://127.0.0.1:11433/v1/systemone",
@@ -106,6 +111,16 @@ function validate(config) {
     config.storage.dbPath.trim() === ""
   ) {
     errors.push("storage.dbPath must be a non-empty string");
+  }
+  if (
+    config.logging !== undefined &&
+    (typeof config.logging !== "object" ||
+      typeof config.logging.width !== "number" ||
+      config.logging.width < 0)
+  ) {
+    errors.push(
+      "logging.width must be a non-negative number (0 = auto-detect)"
+    );
   }
   return errors;
 }
