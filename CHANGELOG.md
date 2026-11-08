@@ -55,5 +55,8 @@
 * Consolidated research folders: moved `docs/project/research/` provider research to `docs/research/map-31/`, moved root `research/issue-tracker-decision-trees.md` to `docs/research/`. Per-map research now lives under `docs/research/map-<n>/`; cross-map research stays at the top level.
 * Purged `.scratch/` directory from the working tree (gitignored, local session artifacts only).
 * Push wayfinder map #31 (closed as completed) and child tickets #32–#40 (closed as completed) to Gitea: D01–D25 from ADR-0007 are all settled; `docs/project/gateway-page.md` is the single source for D-handles with ADRs referencing them.
+* Wired surf-server routing: classify, route through pools, record usage, breach on 429/403.
+* Fixed restart and stop lifecycle: in-process start/stop with no child processes, EADDRINUSE handling, status on already-running, simplified help text, and stale PID cleanup.
+* Retro: CI now runs on integration branches, syntax check added to lint, tev1 health check skips gracefully when unavailable, and coding standards moved to CODING_STANDARDS.md.
 
 ## Released
