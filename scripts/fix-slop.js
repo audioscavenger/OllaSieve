@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
   Fix slop: replace en/em dashes with "-" everywhere in code and Markdown
-  files; replace the ellipsis character "…" (U+2026) with three dots "..."
+  files; replace the ellipsis character "..." (U+2026) with three dots "..."
   only inside comments of code files and everywhere in Markdown files.
 
   Hidden folders (anything starting with "."), node_modules, .git and the
@@ -65,7 +65,7 @@ function replaceDashesEverywhere(text) {
 }
 
 /*
-  Replace the ellipsis "…" with "..." only inside the given comment ranges.
+  Replace the ellipsis "..." with "..." only inside the given comment ranges.
 */
 function replaceEllipsisInComments(text, comments) {
   const ranges = comments
@@ -94,7 +94,8 @@ function processCodeFile(file) {
   let out = replaceDashesEverywhere(text);
   out = replaceEllipsisInComments(out, comments);
 
-  return { text: out, changed: out !== text };
+  // `bom` is returned so the writer can put it back; the parser must not see it.
+  return { text: out, changed: out !== text, bom };
 }
 
 function processMarkdownFile(file) {
@@ -179,10 +180,16 @@ function main(argv) {
       const ext = path.extname(file).toLowerCase();
       if (FILE_RE.test(file)) {
         const result = processCodeFile(file);
-        if (result.changed) changedFiles.push(file);
+        if (result.changed) {
+          if (!check) fs.writeFileSync(file, result.bom + result.text);
+          changedFiles.push(file);
+        }
       } else if (ext === ".md") {
         const result = processMarkdownFile(file);
-        if (result.changed) changedFiles.push(file);
+        if (result.changed) {
+          if (!check) fs.writeFileSync(file, result.text);
+          changedFiles.push(file);
+        }
       }
     } catch (err) {
       errors.push({ file: path.relative(root, file), message: err.message });
