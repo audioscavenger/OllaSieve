@@ -147,7 +147,7 @@ function createLogger(serviceName, options = {}) {
   }
 
   const emitEvent = (event) => {
-    let handled = true;
+    let handled;
     try {
       handled = sink(event) !== false;
     } catch (err) {
