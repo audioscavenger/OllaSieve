@@ -34,6 +34,7 @@ const { apiReference } = require("@scalar/express-api-reference");
 const supervisor = require("./supervisor");
 const { collectUsage } = require("./usage");
 const { collectStats } = require("./stats");
+const { getEvents, getCursor, subscribe } = require("../common/log-buffer");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -449,6 +450,62 @@ function createGatewayApp(config, options = {}) {
       return res.status(404).json({ error: "Unknown component" });
     }
     res.json(collectStats(component, usageDb, window));
+  });
+
+  /**
+   * @openapi
+   * /api/logs:
+   *   get:
+   *     operationId: getGatewayLogs
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/logs", (req, res) => {
+    const since = Number(req.query.since) || 0;
+    const limit = Number(req.query.limit) || 200;
+    res.json({ events: getEvents(since, limit), cursor: getCursor() });
+  });
+
+  /**
+   * @openapi
+   * /api/logs/stream:
+   *   get:
+   *     operationId: getGatewayLogStream
+   *     responses:
+   *       '200':
+   *         description: Server-Sent Events stream of log events
+   */
+  app.get("/api/logs/stream", (req, res) => {
+    res.set({
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    });
+    res.flushHeaders?.();
+
+    // Replay what the client missed, then follow live events.
+    const since = Number(req.query.since) || 0;
+    for (const event of getEvents(since, 200)) {
+      res.write(`event: log\ndata: ${JSON.stringify(event)}\n\n`);
+    }
+    const unsubscribe = subscribe((event) => {
+      res.write(`event: log\ndata: ${JSON.stringify(event)}\n\n`);
+    });
+    const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15000);
+    const close = () => {
+      clearInterval(keepAlive);
+      unsubscribe();
+      try {
+        res.end();
+      } catch (_) {
+        /* best effort */
+      }
+    };
+    req.on("close", close);
+    req.on("aborted", close);
+    app.locals.logStreamClosers = app.locals.logStreamClosers || [];
+    app.locals.logStreamClosers.push(close);
   });
 
   /**
@@ -873,6 +930,14 @@ function createGatewayApp(config, options = {}) {
 
   /** Clean up the settings.db connection when the server shuts down. */
   app.close = () => {
+    for (const close of app.locals.logStreamClosers || []) {
+      try {
+        close();
+      } catch (_) {
+        /* best effort */
+      }
+    }
+    app.locals.logStreamClosers = [];
     try {
       closeDatabase(settingsDb);
     } catch (_) {

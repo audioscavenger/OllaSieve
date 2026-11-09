@@ -22,6 +22,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { record } = require("./log-buffer");
 
 const DEFAULT_LOG_DIR = "./data";
 const DEFAULT_LOG_FILE = "ollasieve.log.jsonl";
@@ -179,9 +180,17 @@ function createLogger(serviceName, options = {}) {
   }
 
   const emitEvent = (event) => {
+    // The buffer stores the redacted event first, so the file sink, the live
+    // stream and the console all see the same secret-free record.
+    let stored = event;
+    try {
+      stored = record(event);
+    } catch (_) {
+      /* The buffer must never fail a log call. */
+    }
     let handled;
     try {
-      handled = sink(event) !== false;
+      handled = sink(stored) !== false;
     } catch (err) {
       handled = false;
     }

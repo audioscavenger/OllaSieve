@@ -55,6 +55,11 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 
 - `GET /api/stats/:component` - Turn and classification stats - `getGatewayStats`
 
+### Logs
+
+- `GET /api/logs` - Buffered events after a cursor - `getGatewayLogs`
+- `GET /api/logs/stream` - Server-Sent Events log stream - `getGatewayLogStream`
+
 ### Documentation
 
 - `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`
