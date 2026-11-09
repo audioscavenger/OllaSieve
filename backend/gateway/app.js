@@ -29,6 +29,8 @@ const {
 const { createLogger } = require("../common/logger");
 const { createRequestLogger } = require("../common/request-log");
 const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
+const { buildOpenApiSpec } = require("./openapi");
+const { apiReference } = require("@scalar/express-api-reference");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -284,9 +286,13 @@ function createGatewayApp(config, options = {}) {
   app.use("/api/pools", requireToken(token), requireLoopbackOrigin());
 
   /**
-   * GET /api/health - probe endpoint. Loops back so local clients can confirm
-   * the gateway is up without auth. Includes the hasToken flag for spec
-   * tracing (whether the first-boot token has been persisted).
+   * @openapi
+   * /api/health:
+   *   get:
+   *     operationId: getGatewayHealth
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.get("/api/health", (req, res) => {
     res.json({
@@ -297,13 +303,51 @@ function createGatewayApp(config, options = {}) {
     });
   });
 
-  /** GET /api/token - current gateway token for the local control plane. */
+  /**
+   * @openapi
+   * /api/token:
+   *   get:
+   *     operationId: getGatewayToken
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.get("/api/token", (req, res) => {
     res.json({ token });
   });
 
   /**
-   * GET /api/snapshots - list all snapshot rows newest-first, as JSON.
+   * @openapi
+   * /api/openapi.json:
+   *   get:
+   *     operationId: getGatewayOpenApi
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/openapi.json", (req, res) => {
+    res.json(buildOpenApiSpec());
+  });
+
+  /**
+   * @openapi
+   * /api/docs:
+   *   get:
+   *     operationId: getGatewayDocs
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/docs", apiReference({ url: "/api/openapi.json" }));
+
+  /**
+   * @openapi
+   * /api/snapshots:
+   *   get:
+   *     operationId: getGatewaySnapshots
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.get("/api/snapshots", (req, res) => {
     const rows = settingsDb
@@ -313,10 +357,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * POST /api/snapshots - capture all rows of an entity table into a new
-   * snapshot row. Auth required (token + loopback Origin).
-   *
-   * Request body: { entity, table?, action?, note? }.
+   * @openapi
+   * /api/snapshots:
+   *   post:
+   *     operationId: postGatewaySnapshot
+   *     responses:
+   *       '201':
+   *         description: Created
    */
   app.post("/api/snapshots", (req, res) => {
     const body = req.body || {};
@@ -355,8 +402,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * POST /api/snapshots/:id/restore - restore captured rows of one table.
-   * Auth required (token + loopback Origin).
+   * @openapi
+   * /api/snapshots/{id}/restore:
+   *   post:
+   *     operationId: postGatewaySnapshotRestore
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.post("/api/snapshots/:id/restore", (req, res) => {
     const id = Number(req.params.id);
@@ -390,7 +442,15 @@ function createGatewayApp(config, options = {}) {
     });
   });
 
-  /** DELETE /api/snapshots/:id - delete a snapshot row. Auth required. */
+  /**
+   * @openapi
+   * /api/snapshots/{id}:
+   *   delete:
+   *     operationId: deleteGatewaySnapshot
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.delete("/api/snapshots/:id", (req, res) => {
     const id = Number(req.params.id);
     const info = settingsDb
@@ -403,7 +463,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * GET /api/accounts - list all accounts (secrets never returned).
+   * @openapi
+   * /api/accounts:
+   *   get:
+   *     operationId: getGatewayAccounts
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.get("/api/accounts", (req, res) => {
     const entityDb = openEntity("accounts", entityDbPath(config, "accounts"));
@@ -421,7 +487,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * POST /api/accounts - create a new account.
+   * @openapi
+   * /api/accounts:
+   *   post:
+   *     operationId: postGatewayAccount
+   *     responses:
+   *       '201':
+   *         description: Created
    */
   app.post("/api/accounts", async (req, res) => {
     try {
@@ -433,7 +505,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * GET /api/accounts/:id - read a single account.
+   * @openapi
+   * /api/accounts/{id}:
+   *   get:
+   *     operationId: getGatewayAccount
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.get("/api/accounts/:id", async (req, res) => {
     try {
@@ -447,8 +525,14 @@ function createGatewayApp(config, options = {}) {
     }
   });
 
-  /**
-   * PUT /api/accounts/:id - update an account.
+/**
+   * @openapi
+   * /api/accounts/{id}:
+   *   put:
+   *     operationId: putGatewayAccount
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.put("/api/accounts/:id", async (req, res) => {
     try {
@@ -460,7 +544,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * DELETE /api/accounts/:id - delete an account.
+   * @openapi
+   * /api/accounts/{id}:
+   *   delete:
+   *     operationId: deleteGatewayAccount
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.delete("/api/accounts/:id", async (req, res) => {
     try {
@@ -475,7 +565,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /**
-   * POST /api/accounts/:providerId/resolveCredential - resolve credential with precedence env -> store -> OpenCode (never persisted).
+   * @openapi
+   * /api/accounts/{providerId}/resolveCredential:
+   *   post:
+   *     operationId: postGatewayResolveCredential
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.post("/api/accounts/:providerId/resolveCredential", async (req, res) => {
     try {
@@ -486,13 +582,49 @@ function createGatewayApp(config, options = {}) {
     }
   });
 
-  /** GET /api/pools - list all pools (ranked). */
+  /**
+   * @openapi
+   * /api/pools:
+   *   get:
+   *     operationId: getGatewayPools
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.get("/api/pools", (req, res) => {
     const pools = getPools(settingsDb);
     res.json({ pools });
   });
 
-  /** POST /api/pools - add a new pool entry. */
+  /**
+   * @openapi
+   * /api/pools:
+   *   post:
+   *     operationId: postGatewayPool
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [name, model, provider, account]
+   *             properties:
+   *               name:
+   *                 type: string
+   *               model:
+   *                 type: string
+   *               provider:
+   *                 type: string
+   *               account:
+   *                 type: string
+   *               rank:
+   *                 type: integer
+   *     responses:
+   *       '201':
+   *         description: Created
+   *       '400':
+   *         description: Bad request
+   */
   app.post("/api/pools", (req, res) => {
     const body = req.body || {};
     if (!body.name || !body.model || !body.provider || !body.account) {
@@ -519,7 +651,15 @@ function createGatewayApp(config, options = {}) {
     });
   });
 
-  /** PUT /api/pools/:id - reorder a pool entry (change rank). */
+  /**
+   * @openapi
+   * /api/pools/{id}:
+   *   put:
+   *     operationId: putGatewayPool
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.put("/api/pools/:id", (req, res) => {
     const id = Number(req.params.id);
     const body = req.body || {};
@@ -534,7 +674,15 @@ function createGatewayApp(config, options = {}) {
     });
   });
 
-  /** DELETE /api/pools/:id - delete a pool entry. */
+  /**
+   * @openapi
+   * /api/pools/{id}:
+   *   delete:
+   *     operationId: deleteGatewayPool
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.delete("/api/pools/:id", (req, res) => {
     const id = Number(req.params.id);
     const changes = deletePool(settingsDb, id);

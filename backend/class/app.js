@@ -37,6 +37,15 @@ function createClassApp(config, adapter, options = {}) {
   app.use(createRequestLogger("OllaClass", { debug }));
   app.use(express.json({ limit: "50mb" }));
 
+  /**
+   * @openapi
+   * /health:
+   *   get:
+   *     operationId: getClassHealth
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.get("/health", (req, res) => {
     res.json({
       status: "ok",
@@ -45,6 +54,15 @@ function createClassApp(config, adapter, options = {}) {
     });
   });
 
+  /**
+   * @openapi
+   * /v1/systemone:
+   *   post:
+   *     operationId: postClassSystemOne
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
   app.post("/v1/systemone", async (req, res) => {
     try {
       const body = req.body || {};
