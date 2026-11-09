@@ -7,24 +7,20 @@
  * Hidden folders (anything starting with "."), node_modules, .git and the
  * other SKIP_DIRS are never touched.
  *
- * Usage: node scripts/fix-slop.mjs [--check] [file-or-dir ...]
+ * Usage: node scripts/fix-slop.js [--check] [file-or-dir ...]
  *   (no paths)  scan src, tests, scripts, tools and frontend dirs for code
  *               files; scan all .md files in the repo (excluding hidden dirs).
  *   --check     report only; exit 1 if any file would change
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import * as espree from "espree";
+const fs = require("node:fs");
+const path = require("node:path");
+const espree = require("espree");
 
-// Lazily load the TypeScript parser so ordinary `npm run lint` doesn't pay
-// the cost when no .ts/.tsx file exists. Top-level await is avoided so a
-// missing optional dependency never breaks the module evaluation.
 let tsParser = null;
 try {
-  tsParser =
-    (await import("@typescript-eslint/parser"))?.parse ||
-    (await import("@typescript-eslint/parser")).default;
+  const mod = require("@typescript-eslint/parser");
+  tsParser = mod.parse ? mod : mod.default;
 } catch {
   /*
     TS files will be reported as errors if the parser is missing.
@@ -32,7 +28,7 @@ try {
   */
 }
 
-const root = path.resolve(import.meta.dirname, "..");
+const root = path.resolve(__dirname, "..");
 const SCAN_DIRS = [
   "src",
   "tests",
@@ -264,7 +260,7 @@ function main(argv) {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (require.main === module) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {
@@ -275,7 +271,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
 }
 
-export {
+module.exports = {
   REPLACEMENTS,
   processCodeFile,
   processMarkdownFile,
