@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 
 /**
- * Grouped left menu listing pages only.
- * @param {object} props
+ * Grouped left menu. Lists pages only; the usage rail never becomes a page.
+ * Takes no props: routing state comes from the router.
  * @returns {JSX.Element}
  */
 export default function LeftMenu() {

@@ -4,7 +4,9 @@ import { usePoll } from "../hooks/usePoll.mjs";
 import * as api from "../services/api.mjs";
 
 /**
- * Permanent right usage rail reading /api/usage.
+ * Permanent right usage rail reading /api/usage. Shows one card per account
+ * with three bars, a source label and the per-model breakdown behind a click.
+ * Takes no props: the rail owns its own polling.
  * @returns {JSX.Element}
  */
 export default function RightRail() {
