@@ -32,6 +32,20 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 
 - `GET /api/token` - Current gateway token - `getGatewayToken`
 
+### Status
+
+- `GET /api/status` - Component status - `getGatewayStatus`
+
+### Components
+
+- `POST /api/components/:id/start` - Start a component - `postGatewayComponentStart`
+- `POST /api/components/:id/stop` - Stop a component - `postGatewayComponentStop`
+
+### Settings
+
+- `GET /api/settings` - Read gateway settings - `getGatewaySettings`
+- `PUT /api/settings` - Update gateway settings - `putGatewaySettings`
+
 ### Documentation
 
 - `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`

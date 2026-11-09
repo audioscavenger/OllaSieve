@@ -31,6 +31,7 @@ const { createRequestLogger } = require("../common/request-log");
 const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
 const { buildOpenApiSpec } = require("./openapi");
 const { apiReference } = require("@scalar/express-api-reference");
+const supervisor = require("./supervisor");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -272,6 +273,7 @@ function createGatewayApp(config, options = {}) {
   const token = ensureGatewayToken(settingsDb);
   app.locals.gatewayToken = token;
   app.locals.settingsDb = settingsDb;
+  supervisor.setSettingsDb(settingsDb);
 
   /**
    * Middleware chain applied to /api/snapshots mutations: requires a valid
@@ -284,6 +286,11 @@ function createGatewayApp(config, options = {}) {
    * gateway token and a loopback Origin before any handler runs.
    */
   app.use("/api/pools", requireToken(token), requireLoopbackOrigin());
+  app.use("/api/components", requireToken(token), requireLoopbackOrigin());
+  app.use("/api/settings", (req, res, next) => {
+    if (req.method === "GET") return next();
+    return requireToken(token)(req, res, () => requireLoopbackOrigin()(req, res, next));
+  });
 
   /**
    * @openapi
@@ -314,6 +321,81 @@ function createGatewayApp(config, options = {}) {
    */
   app.get("/api/token", (req, res) => {
     res.json({ token });
+  });
+
+  /**
+   * @openapi
+   * /api/status:
+   *   get:
+   *     operationId: getGatewayStatus
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/status", (req, res) => {
+    res.json({ components: supervisor.getStatus(config) });
+  });
+
+  /**
+   * @openapi
+   * /api/components/{id}/start:
+   *   post:
+   *     operationId: postGatewayComponentStart
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.post("/api/components/:id/start", (req, res) => {
+    const result = supervisor.startComponent(config, req.params.id);
+    res.json({ component: result });
+  });
+
+  /**
+   * @openapi
+   * /api/components/{id}/stop:
+   *   post:
+   *     operationId: postGatewayComponentStop
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.post("/api/components/:id/stop", (req, res) => {
+    const result = supervisor.stopComponent(config, req.params.id);
+    res.json({ component: result });
+  });
+
+  /**
+   * @openapi
+   * /api/settings:
+   *   get:
+   *     operationId: getGatewaySettings
+   *     responses:
+   *       '200':
+   *         description: OK
+   *   put:
+   *     operationId: putGatewaySettings
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/settings", (req, res) => {
+    res.json({
+      autoMode: supervisor.getAutoMode(),
+      autoRecovery: supervisor.getAutoRecovery(),
+      logWidth: supervisor.getLogWidth(),
+    });
+  });
+
+  app.put("/api/settings", (req, res) => {
+    const body = req.body || {};
+    if (body.autoMode !== undefined) supervisor.setAutoMode(Boolean(body.autoMode));
+    if (body.autoRecovery !== undefined) supervisor.setAutoRecovery(Boolean(body.autoRecovery));
+    if (body.logWidth !== undefined) supervisor.setLogWidth(body.logWidth);
+    res.json({
+      autoMode: supervisor.getAutoMode(),
+      autoRecovery: supervisor.getAutoRecovery(),
+      logWidth: supervisor.getLogWidth(),
+    });
   });
 
   /**

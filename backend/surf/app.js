@@ -115,9 +115,23 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         // Classification failed; default to implement
       }
 
+      // Persisted AUTO mode: when off, only an explicit model (not "auto") routes.
+      const persistedAuto = settingsDb
+        ? (() => {
+            try {
+              const r = settingsDb
+                .prepare("SELECT value FROM settings WHERE key = 'surf.autoMode'")
+                .get();
+              return !r || r.value !== "false";
+            } catch (_) {
+              return true;
+            }
+          })()
+        : true;
       // Whether the request asked OllaSurf to route automatically.
       const autoMode =
-        !body.model || body.model === "auto" || body.model === "ollasurf/auto";
+        persistedAuto &&
+        (!body.model || body.model === "auto" || body.model === "ollasurf/auto");
 
       // Get all pools from settings
       const allPools = settingsDb ? getPools(settingsDb) : [];

@@ -1,73 +1,147 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import "./i18n.mjs";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import LeftMenu from "./components/LeftMenu";
+import RightRail from "./components/RightRail";
+import Logger from "./components/Logger";
 import Overview from "./pages/Overview";
-import UsageRail from "./pages/UsageRail";
+import SurfDetails from "./pages/SurfDetails";
+import SurfActivity from "./pages/SurfActivity";
+import SurfSettings from "./pages/SurfSettings";
+import ClassDetails from "./pages/ClassDetails";
+import ClassActivity from "./pages/ClassActivity";
+import ClassSettings from "./pages/ClassSettings";
+import GatewaySettings from "./pages/GatewaySettings";
+import * as api from "./services/api.mjs";
 
 /**
- * Main application component.
- * Three-column layout: left nav switches the main view (Overview or
- * Usage Rail), and the right rail is a persistent vertical section
- * showing the three usage bars, per the gateway plan (step 7).
- * @returns {JSX.Element} The main app UI.
+ * Root application: router host with the four-region shell.
+ * @returns {JSX.Element}
  */
-function App() {
-  // Which page the left nav is showing in the main column.
-  // "overview" shows the control console; "usage" shows the rail detail.
-  const [page, setPage] = useState("overview");
+function Shell() {
+  const [components, setComponents] = useState([]);
+  const [autoMode, setAutoMode] = useState(true);
+  const [sounds, setSounds] = useState(() => {
+    try {
+      return localStorage.getItem("sounds") === "true";
+    } catch (_) {
+      return false;
+    }
+  });
+  const [recovery, setRecovery] = useState(true);
 
-  // Style for the active nav item vs idle ones.
-  const navItem = (active) =>
-    active
-      ? "p-3 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-200"
-      : "p-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-300";
+  async function loadStatus() {
+    try {
+      const data = await api.getStatus();
+      setComponents(data.components || []);
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  async function loadSettings() {
+    try {
+      const s = await api.getSettings();
+      setAutoMode(Boolean(s.autoMode));
+      setRecovery(Boolean(s.autoRecovery));
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  useEffect(() => {
+    loadStatus();
+    loadSettings();
+    const id = setInterval(loadStatus, 15000);
+    const onFocus = () => loadStatus();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
+  async function handleToggleAuto() {
+    const next = !autoMode;
+    setAutoMode(next);
+    try {
+      await api.putSettings({ autoMode: next });
+    } catch (_) {
+      setAutoMode(autoMode);
+    }
+  }
+  function handleToggleSounds() {
+    const next = !sounds;
+    setSounds(next);
+    localStorage.setItem("sounds", String(next));
+  }
+  async function handleToggleRecovery() {
+    const next = !recovery;
+    setRecovery(next);
+    try {
+      await api.putSettings({ autoRecovery: next });
+    } catch (_) {
+      setRecovery(recovery);
+    }
+  }
+  async function handleStart(id) {
+    try {
+      await api.startComponent(id);
+      await loadStatus();
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  async function handleStop(id) {
+    try {
+      await api.stopComponent(id);
+      await loadStatus();
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  const isActivity = window.location.pathname.includes("activity");
 
   return (
-    <div className="h-screen flex flex-row bg-gray-900 text-white">
-      {/* Left Nav */}
-      <nav className="w-64 shrink-0 bg-gray-900 border-r border-gray-700 flex flex-col">
-        <div className="p-4 border-b border-gray-700">
-          <h1 className="text-xl font-bold">OllaSieve</h1>
-          <p className="text-sm text-gray-400 mt-1">Gateway Manager</p>
-        </div>
-        <ul className="flex flex-col gap-1 p-2">
-          <li className={navItem(page === "overview")}>
-            <button
-              className="w-full text-left hover:text-white flex items-center gap-2"
-              onClick={() => setPage("overview")}
-            >
-              <span className="w-4 h-4 flex items-center justify-center text-blue-300">
-                📊
-              </span>
-              Overview
-            </button>
-          </li>
-          <li className={navItem(page === "usage")}>
-            <button
-              className="w-full text-left hover:text-white flex items-center gap-2"
-              onClick={() => setPage("usage")}
-            >
-              <span className="w-4 h-4 flex items-center justify-center text-gray-500">
-                📈
-              </span>
-              Usage Rail
-            </button>
-          </li>
-        </ul>
-      </nav>
-
-      {/* Main Content: switches between Overview and the rail detail */}
-      <main className="flex-1 min-w-0 p-8 overflow-auto">
-        {page === "overview" ? <Overview /> : <UsageRail />}
-      </main>
-
-      {/* Right Rail: persistent vertical usage section, hidden on the
-          usage page so the rail is never shown twice */}
-      {page === "overview" && (
-        <aside className="w-80 shrink-0 bg-gray-900 border-l border-gray-700 overflow-auto">
-          <UsageRail />
-        </aside>
-      )}
+    <div className="flex h-screen flex-col bg-gray-950 text-gray-100">
+      <Navbar
+        components={components}
+        autoMode={autoMode}
+        sounds={sounds}
+        recovery={recovery}
+        onToggleAuto={handleToggleAuto}
+        onToggleSounds={handleToggleSounds}
+        onToggleRecovery={handleToggleRecovery}
+        onStart={handleStart}
+        onStop={handleStop}
+      />
+      <div className="flex min-h-0 flex-1">
+        <LeftMenu />
+        <main className="min-w-0 flex-1 overflow-auto px-5 py-4">
+          <Routes>
+            <Route path="/" element={<Navigate to="/overview" replace />} />
+            <Route path="/overview" element={<Overview />} />
+            <Route path="/surf/details" element={<SurfDetails />} />
+            <Route path="/surf/activity" element={<SurfActivity />} />
+            <Route path="/surf/settings" element={<SurfSettings />} />
+            <Route path="/class/details" element={<ClassDetails />} />
+            <Route path="/class/activity" element={<ClassActivity />} />
+            <Route path="/class/settings" element={<ClassSettings />} />
+            <Route path="/gateway/settings" element={<GatewaySettings />} />
+          </Routes>
+        </main>
+        <RightRail />
+      </div>
+      <Logger expanded={isActivity} />
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Shell />
+    </BrowserRouter>
+  );
+}
