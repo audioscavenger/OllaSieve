@@ -35,6 +35,7 @@ const supervisor = require("./supervisor");
 const { collectUsage } = require("./usage");
 const { collectStats } = require("./stats");
 const { getEvents, getCursor, subscribe } = require("../common/log-buffer");
+const { buildManifest } = require("./sounds");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -901,6 +902,24 @@ function createGatewayApp(config, options = {}) {
       return;
     }
     res.status(503).json({ error: "Frontend build not found" });
+  });
+
+  // Sound files live on disk and are served by URL, never bundled or preloaded.
+  // Registered before the frontend bundle so /assets/sounds wins.
+  const soundsDir = path.join(__dirname, "..", "..", "assets", "sounds");
+  app.use("/assets/sounds", express.static(soundsDir));
+
+  /**
+   * @openapi
+   * /api/sounds:
+   *   get:
+   *     operationId: getGatewaySounds
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/sounds", (req, res) => {
+    res.json(buildManifest(soundsDir));
   });
 
   // Serve static assets (JS/CSS/images) from frontend/dist/ with cache headers.
