@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePoll } from "../hooks/usePoll.mjs";
 import * as api from "../services/api.mjs";
 
 /**
@@ -11,23 +12,17 @@ export default function ClassDetails() {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const data = await api.getStats("class", "day");
-        if (!cancelled) setStats(data);
-      } catch (e) {
-        if (!cancelled) setError(e && e.error ? e.error : "unreachable");
-      }
+  /** Loads classification stats. */
+  async function load() {
+    try {
+      const data = await api.getStats("class", "day");
+      setStats(data);
+    } catch (e) {
+      setError(e && e.error ? e.error : "unreachable");
     }
-    load();
-    const id = setInterval(load, 15000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, []);
+  }
+
+  usePoll(load);
 
   return (
     <div className="space-y-4">

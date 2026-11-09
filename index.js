@@ -10,6 +10,7 @@ const { createClassApp } = require("./backend/class/app");
 const { createGatewayApp } = require("./backend/gateway/app");
 const { createSurfApp } = require("./backend/surf/app");
 const { RealAdapter } = require("./backend/common/adapter");
+const { createLogger } = require("./backend/common/logger");
 const { startClassWarmup } = require("./backend/class/warmup");
 const {
   parseArgs,
@@ -170,6 +171,9 @@ async function startServers(config, adapter, debug) {
   try {
     const supervisor = require("./backend/gateway/supervisor");
     supervisor.setServers(servers);
+    // Auto-recovery checks the persisted toggle each pass, so the navbar switch
+    // takes effect without a restart.
+    supervisor.startRecovery(config, createLogger("Gateway", { debug }));
   } catch (_) {
     /* best effort */
   }
@@ -179,6 +183,11 @@ async function startServers(config, adapter, debug) {
  * Stops all in-process servers.
  */
 function stopServers() {
+  try {
+    require("./backend/gateway/supervisor").stopRecovery();
+  } catch (_) {
+    /* best effort */
+  }
   for (const entry of servers) {
     if (entry.warmup && typeof entry.warmup.stop === "function") {
       try {

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import * as api from "../services/api.mjs";
+import { usePoll } from "../hooks/usePoll.mjs";
 
 /**
  * Overview page: core components + control.
@@ -11,26 +12,14 @@ export default function Overview() {
   const [components, setComponents] = useState([]);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const data = await api.getStatus();
-        if (!cancelled) setComponents(data.components || []);
-      } catch (e) {
-        if (!cancelled) setError(e && e.error ? e.error : "unreachable");
-      }
+  usePoll(async () => {
+    try {
+      const data = await api.getStatus();
+      setComponents(data.components || []);
+    } catch (e) {
+      setError(e && e.error ? e.error : "unreachable");
     }
-    load();
-    const id = setInterval(load, 15000);
-    const onFocus = () => load();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, []);
+  });
 
   return (
     <div className="space-y-4">

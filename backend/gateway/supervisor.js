@@ -2,6 +2,8 @@
  * backend/gateway/supervisor.js - Component supervisor for the Gateway control plane.
  */
 
+const http = require("http");
+
 const COMPONENT_IDS = ["surf", "class"];
 
 let servers = [];
@@ -179,6 +181,103 @@ function setAutoRecovery(value) {
   setSetting("gateway.autoRecovery", value ? "true" : "false");
 }
 
+/** How often auto-recovery probes a component. */
+const RECOVERY_INTERVAL_MS = 10000;
+
+/** Consecutive failed probes before a component is restarted. */
+const RECOVERY_STRIKES = 2;
+
+/** Failed-probe counters per component id. */
+const strikes = new Map();
+
+/** Active recovery timer, so a second start does not double-poll. */
+let recoveryTimer = null;
+
+/**
+ * Probes one component's /health endpoint.
+ * @param {string} id - Component id.
+ * @param {object} config - Loaded config for the port.
+ * @returns {Promise<boolean>} True when the component answered.
+ */
+function probe(id, config) {
+  const port = portFor(id, config);
+  return new Promise((resolve) => {
+    const request = http.get(
+      { host: "127.0.0.1", port, path: "/health", timeout: 2000 },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode >= 200 && res.statusCode < 500);
+      }
+    );
+    request.on("timeout", () => {
+      request.destroy();
+      resolve(false);
+    });
+    request.on("error", () => resolve(false));
+  });
+}
+
+/**
+ * Runs one recovery pass: probes both components and restarts one that has
+ * been unreachable for two consecutive probes.
+ * @param {object} config - Loaded config.
+ * @param {object} [logger] - Logger with a warn() method.
+ * @returns {Promise<Array<string>>} Component ids that were restarted.
+ */
+async function recoverOnce(config, logger) {
+  const restarted = [];
+  for (const id of COMPONENT_IDS) {
+    const healthy = await probe(id, config);
+    if (healthy) {
+      strikes.set(id, 0);
+      continue;
+    }
+    const next = (strikes.get(id) || 0) + 1;
+    strikes.set(id, next);
+    if (next < RECOVERY_STRIKES) continue;
+    strikes.set(id, 0);
+    if (logger && typeof logger.warn === "function") {
+      logger.warn("auto_recovery", `${id} unreachable; restarting`, {
+        component: id,
+        strikes: next,
+      });
+    }
+    await stopComponent(config, id);
+    await startComponent(config, id);
+    restarted.push(id);
+  }
+  return restarted;
+}
+
+/**
+ * Starts the auto-recovery loop. Reads the persisted toggle each pass, so the
+ * navbar switch takes effect without a restart.
+ * @param {object} config - Loaded config.
+ * @param {object} [logger] - Logger with a warn() method.
+ * @returns {void}
+ */
+function startRecovery(config, logger) {
+  if (recoveryTimer) return;
+  recoveryTimer = setInterval(() => {
+    if (!getAutoRecovery()) return;
+    recoverOnce(config, logger).catch(() => {
+      /* a failed pass must not kill the timer */
+    });
+  }, RECOVERY_INTERVAL_MS);
+  if (typeof recoveryTimer.unref === "function") recoveryTimer.unref();
+}
+
+/**
+ * Stops the auto-recovery loop.
+ * @returns {void}
+ */
+function stopRecovery() {
+  if (recoveryTimer) {
+    clearInterval(recoveryTimer);
+    recoveryTimer = null;
+  }
+}
+
 function getLogWidth() {
   return getSetting("logging.width", "0");
 }
@@ -201,4 +300,9 @@ module.exports = {
   getLogWidth,
   setLogWidth,
   portFor,
+  recoverOnce,
+  startRecovery,
+  stopRecovery,
+  RECOVERY_INTERVAL_MS,
+  RECOVERY_STRIKES,
 };

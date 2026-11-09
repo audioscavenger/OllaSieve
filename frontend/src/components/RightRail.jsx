@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePoll } from "../hooks/usePoll.mjs";
 import * as api from "../services/api.mjs";
 
 /**
@@ -11,26 +12,17 @@ export default function RightRail() {
   const [accounts, setAccounts] = useState([]);
   const [open, setOpen] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const data = await api.getUsage("day");
-        if (!cancelled) setAccounts(data.accounts || []);
-      } catch (_) {
-        /* ignore */
-      }
+  /** Loads the usage bars for the rail. */
+  async function load() {
+    try {
+      const data = await api.getUsage("day");
+      setAccounts(data.accounts || []);
+    } catch (_) {
+      /* The rail keeps its last good bars. */
     }
-    load();
-    const id = setInterval(load, 15000);
-    const onFocus = () => load();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, []);
+  }
+
+  usePoll(load);
 
   function barPct(bar) {
     if (!bar || bar.cap === null || bar.cap === 0) return 0;
