@@ -35,7 +35,6 @@ function Shell() {
       return false;
     }
   });
-  const [recovery, setRecovery] = useState(true);
 
   async function loadStatus() {
     try {
@@ -49,7 +48,6 @@ function Shell() {
     try {
       const s = await api.getSettings();
       setAutoMode(Boolean(s.autoMode));
-      setRecovery(Boolean(s.autoRecovery));
     } catch (_) {
       /* ignore */
     }
@@ -81,15 +79,6 @@ function Shell() {
     setSounds(next);
     localStorage.setItem("sounds", String(next));
   }
-  async function handleToggleRecovery() {
-    const next = !recovery;
-    setRecovery(next);
-    try {
-      await api.putSettings({ autoRecovery: next });
-    } catch (_) {
-      setRecovery(recovery);
-    }
-  }
   async function handleStart(id) {
     try {
       await api.startComponent(id);
@@ -117,10 +106,8 @@ function Shell() {
         components={components}
         autoMode={autoMode}
         sounds={sounds}
-        recovery={recovery}
         onToggleAuto={handleToggleAuto}
         onToggleSounds={handleToggleSounds}
-        onToggleRecovery={handleToggleRecovery}
         onStart={handleStart}
         onStop={handleStop}
       />

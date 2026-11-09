@@ -55,9 +55,7 @@ vi.mock("../services/api.mjs", () => ({
   }),
   startComponent: vi.fn(),
   stopComponent: vi.fn(),
-  getSettings: vi
-    .fn()
-    .mockResolvedValue({ autoMode: true, autoRecovery: true, logWidth: "0" }),
+  getSettings: vi.fn().mockResolvedValue({ autoMode: true, logWidth: "0" }),
   putSettings: vi.fn(),
   getUsage: vi.fn().mockResolvedValue({ accounts: [] }),
   getStats: vi.fn((component) => Promise.resolve(stats[component])),
@@ -96,6 +94,5 @@ describe("shell", () => {
     expect(screen.getAllByText("Settings").length).toBeGreaterThan(0);
     expect(screen.getAllByText("AUTO").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Sounds").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Recovery").length).toBeGreaterThan(0);
   });
 });

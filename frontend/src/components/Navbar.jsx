@@ -1,15 +1,15 @@
 import { useTranslation } from "react-i18next";
 
 /**
- * Top navbar with five controls.
+ * Top navbar with four controls: AUTO, sounds, and Start/Stop for each of the
+ * two components. There is no recovery pill: a stalled agent is not a dead
+ * listener, so restarting a server cannot fix it.
  * @param {object} props
  * @param {Array} props.components - status components.
  * @param {boolean} props.autoMode - AUTO toggle state.
  * @param {boolean} props.sounds - sounds toggle.
- * @param {boolean} props.recovery - auto-recovery toggle.
  * @param {Function} props.onToggleAuto - toggle auto.
  * @param {Function} props.onToggleSounds - toggle sounds.
- * @param {Function} props.onToggleRecovery - toggle recovery.
  * @param {Function} props.onStart - start component.
  * @param {Function} props.onStop - stop component.
  * @returns {JSX.Element}
@@ -18,10 +18,8 @@ export default function Navbar({
   components = [],
   autoMode,
   sounds,
-  recovery,
   onToggleAuto,
   onToggleSounds,
-  onToggleRecovery,
   onStart,
   onStop,
 }) {
@@ -72,12 +70,6 @@ export default function Navbar({
           sounds ? t("navbar.on") : t("navbar.off"),
           sounds,
           onToggleSounds
-        )}
-        {pill(
-          t("navbar.recovery"),
-          recovery ? t("navbar.on") : t("navbar.off"),
-          recovery,
-          onToggleRecovery
         )}
         {pill(
           t("navbar.surf"),

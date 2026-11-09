@@ -404,7 +404,6 @@ function createGatewayApp(config, options = {}) {
   app.get("/api/settings", (req, res) => {
     res.json({
       autoMode: supervisor.getAutoMode(),
-      autoRecovery: supervisor.getAutoRecovery(),
       logWidth: supervisor.getLogWidth(),
     });
   });
@@ -413,12 +412,9 @@ function createGatewayApp(config, options = {}) {
     const body = req.body || {};
     if (body.autoMode !== undefined)
       supervisor.setAutoMode(Boolean(body.autoMode));
-    if (body.autoRecovery !== undefined)
-      supervisor.setAutoRecovery(Boolean(body.autoRecovery));
     if (body.logWidth !== undefined) supervisor.setLogWidth(body.logWidth);
     res.json({
       autoMode: supervisor.getAutoMode(),
-      autoRecovery: supervisor.getAutoRecovery(),
       logWidth: supervisor.getLogWidth(),
     });
   });

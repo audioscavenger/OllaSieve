@@ -15,7 +15,6 @@
   "navbar": {
     "auto": "AUTO",
     "sounds": "Sounds",
-    "recovery": "Recovery",
     "surf": "OllaSurf",
     "class": "OllaClass",
     "running": "running",
@@ -123,7 +122,6 @@
     "title": "Manager",
     "token": "Gateway token",
     "origin": "Origin check on mutations",
-    "recovery": "Auto-recovery",
     "logWidth": "Log width (0 = auto)",
     "on": "on",
     "off": "off"

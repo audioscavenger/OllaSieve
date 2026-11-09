@@ -17,7 +17,6 @@ export default function GatewaySettings() {
     label: "",
     auth_type: "",
   });
-  const [settings, setSettings] = useState(null);
   const [token, setToken] = useState("");
   const [logWidth, setLogWidth] = useState("0");
 
@@ -32,7 +31,6 @@ export default function GatewaySettings() {
         ]);
       setAccounts(accountData.accounts || []);
       setSnapshots(snapshotData.snapshots || []);
-      setSettings(settingsData);
       setLogWidth(String(settingsData.logWidth || "0"));
       setToken(tokenData.token || "");
     } catch (e) {
@@ -82,22 +80,10 @@ export default function GatewaySettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
-  /** Flips the persisted auto-recovery toggle. */
-  async function toggleRecovery() {
-    const next = !(settings && settings.autoRecovery);
-    try {
-      const saved = await api.putSettings({ autoRecovery: next });
-      setSettings(saved);
-    } catch (e) {
-      setMsg(e && e.error ? e.error : t("errors.generic"));
-    }
-  }
-
   /** Persists the log width (0 means auto-detect from the terminal). */
   async function saveLogWidth() {
     try {
       const saved = await api.putSettings({ logWidth });
-      setSettings(saved);
       setLogWidth(String(saved.logWidth || "0"));
     } catch (e) {
       setMsg(e && e.error ? e.error : t("errors.generic"));
@@ -192,22 +178,6 @@ export default function GatewaySettings() {
           <div className="flex items-center justify-between rounded-lg bg-gray-950/60 px-3 py-2">
             <span>{t("manager.origin")}</span>
             <span className="text-emerald-400">{t("manager.on")}</span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-gray-950/60 px-3 py-2">
-            <span>{t("manager.recovery")}</span>
-            <button
-              aria-pressed={Boolean(settings && settings.autoRecovery)}
-              onClick={toggleRecovery}
-              className={`rounded-full border px-3 py-0.5 ${
-                settings && settings.autoRecovery
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                  : "border-gray-700 text-gray-400"
-              }`}
-            >
-              {settings && settings.autoRecovery
-                ? t("manager.on")
-                : t("manager.off")}
-            </button>
           </div>
           <div className="flex items-center justify-between rounded-lg bg-gray-950/60 px-3 py-2">
             <span>{t("manager.logWidth")}</span>
