@@ -5,7 +5,7 @@
 
 const crypto = require("crypto");
 const path = require("path");
-const { openEntity } = require("./db");
+const { openEntity } = require("../common/db");
 
 /**
  * Creates a new account.

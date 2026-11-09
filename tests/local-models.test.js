@@ -1,7 +1,7 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { loadLocalProfiles, canAccept, displayInfo } = require("../backend/local-models");
+const { loadLocalProfiles, canAccept, displayInfo } = require("../backend/gateway/local-models");
 
 describe("local-models", () => {
   const catalog = {

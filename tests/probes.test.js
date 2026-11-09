@@ -1,7 +1,7 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { reconcile, isStale, barState } = require("../backend/probes");
+const { reconcile, isStale, barState } = require("../backend/gateway/probes");
 
 describe("probes", () => {
   test("probe takes precedence", () => {

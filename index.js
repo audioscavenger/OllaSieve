@@ -5,12 +5,12 @@
  * Start/Stop/Restart act on in-process servers (no child processes).
  */
 
-const { loadConfig } = require("./backend/config");
-const { createClassApp } = require("./backend/class-server");
-const { createGatewayApp } = require("./backend/gateway-server");
-const { createSurfApp } = require("./backend/surf-server");
-const { RealAdapter } = require("./backend/adapter");
-const { startClassWarmup } = require("./backend/warmup");
+const { loadConfig } = require("./backend/common/config");
+const { createClassApp } = require("./backend/class/app");
+const { createGatewayApp } = require("./backend/gateway/app");
+const { createSurfApp } = require("./backend/surf/app");
+const { RealAdapter } = require("./backend/common/adapter");
+const { startClassWarmup } = require("./backend/class/warmup");
 const {
   parseArgs,
   printHelp,
@@ -36,7 +36,7 @@ let usageDb = null;
  * @returns {Promise<void>}
  */
 async function startServers(config, adapter, debug) {
-  const { openEntity } = require("./backend/db");
+  const { openEntity } = require("./backend/common/db");
   settingsDb = openEntity(
     "settings",
     require("path").join(

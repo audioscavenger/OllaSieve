@@ -12,6 +12,7 @@
 
 ## Unreleased
 
+* Phase 2 ticket #72: Split the backend into core component folders (backend/surf/, backend/class/, backend/gateway/, backend/common/, backend/adapters/), no behaviour change; app factories renamed to app.js and require paths updated across index.js, tests and moved modules.
 * Phase 2 decisions settled in docs/project/gateway-page.md (D26-D36): Turn and Request vocabulary, core component vocabulary, OpenAPI 3.1 from JSDoc with Scalar, Gateway shell and routes, navbar controls and on-disk sounds, one-folder-per-component plumbing with `services/api.mjs` and react-i18next, live logger modes with a separate headers switch, INFO log contract, and classifier warm-up.
 * Published the Phase 2 implementation spec to Gitea (#71, ready-for-agent): Gateway shell and routes, control plane, usage and turn stats, SSE live logs with redaction, sounds manifest, frontend services and i18n, plus the three testing seams.
 * Prototyped the Gateway page as three layout variants; variant B (Cards) won. The throwaway code lives on branch `prototype/gateway-page`, reachable with `?prototype=1`, and does not merge into main.

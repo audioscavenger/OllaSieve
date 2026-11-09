@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const { openEntity, closeDatabase, ENTITY_SCHEMAS } = require("../backend/db");
+const { openEntity, closeDatabase, ENTITY_SCHEMAS } = require("../backend/common/db");
 
 describe("db", () => {
   let tmpDir;

@@ -14,7 +14,7 @@
  *   src/class-server.js -> classify() -> adapter.call() (MockAdapter / RealAdapter)
  */
 
-const { createLogger } = require("./logger");
+const { createLogger } = require("../common/logger");
 
 /**
  * Category criteria used to wrap tev1 choice questions.
