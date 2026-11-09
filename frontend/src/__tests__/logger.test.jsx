@@ -77,7 +77,9 @@ describe("logger panel", () => {
     source.emit(event(1));
     source.emit(event(2));
 
-    await waitFor(() => expect(screen.getByText("event 2")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("event 2")).toBeInTheDocument()
+    );
     expect(screen.queryByText(/openai\/gpt-4/)).not.toBeInTheDocument();
     expect(screen.queryByText(/secret prompt/)).not.toBeInTheDocument();
   });
@@ -127,7 +129,9 @@ describe("logger panel", () => {
 
   it("collapses to one line unless an Activity page opens it", () => {
     render(<Logger expanded={false} base="" />);
-    expect(screen.queryByRole("button", { name: "info" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "info" })
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Live log")).toBeInTheDocument();
   });
 

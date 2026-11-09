@@ -9,13 +9,32 @@ import { NavLink } from "react-router-dom";
 export default function LeftMenu() {
   const { t } = useTranslation();
   const groups = [
-    { name: "OllaSurf", items: [{ to: "/surf/details", label: t("nav.details") }, { to: "/surf/activity", label: t("nav.activity") }, { to: "/surf/settings", label: t("nav.settings") }] },
-    { name: "OllaClass", items: [{ to: "/class/details", label: t("nav.details") }, { to: "/class/activity", label: t("nav.activity") }, { to: "/class/settings", label: t("nav.settings") }] },
-    { name: "Gateway", items: [{ to: "/gateway/settings", label: t("nav.settings") }] },
+    {
+      name: "OllaSurf",
+      items: [
+        { to: "/surf/details", label: t("nav.details") },
+        { to: "/surf/activity", label: t("nav.activity") },
+        { to: "/surf/settings", label: t("nav.settings") },
+      ],
+    },
+    {
+      name: "OllaClass",
+      items: [
+        { to: "/class/details", label: t("nav.details") },
+        { to: "/class/activity", label: t("nav.activity") },
+        { to: "/class/settings", label: t("nav.settings") },
+      ],
+    },
+    {
+      name: "Gateway",
+      items: [{ to: "/gateway/settings", label: t("nav.settings") }],
+    },
   ];
   const linkClass = ({ isActive }) =>
     `block w-full rounded-lg px-3 py-1.5 text-left text-[11px] ${
-      isActive ? "bg-gray-800 text-gray-100" : "text-gray-400 hover:bg-gray-800/60 hover:text-gray-200"
+      isActive
+        ? "bg-gray-800 text-gray-100"
+        : "text-gray-400 hover:bg-gray-800/60 hover:text-gray-200"
     }`;
   return (
     <nav className="w-60 shrink-0 overflow-auto border-r border-gray-800 bg-gray-900 px-2 py-3">

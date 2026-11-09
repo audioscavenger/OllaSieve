@@ -22,7 +22,12 @@ describe("db", () => {
   after(() => {
     // Windows can hold a WAL handle briefly after close; retry, then give up.
     try {
-      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      fs.rmSync(tmpDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      });
     } catch (_) {
       /* temp dir cleanup is best effort */
     }

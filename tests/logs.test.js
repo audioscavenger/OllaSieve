@@ -18,7 +18,12 @@ describe("logs", () => {
   before(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ollasieve-logs-"));
     const config = {
-      server: { surfPort: 11400, classPort: 11401, gatewayPort: 0, host: "127.0.0.1" },
+      server: {
+        surfPort: 11400,
+        classPort: 11401,
+        gatewayPort: 0,
+        host: "127.0.0.1",
+      },
       storage: { dbPath: path.join(tmpDir, "ollasieve.db") },
     };
     app = createGatewayApp(config, {
@@ -38,7 +43,12 @@ describe("logs", () => {
       /* best effort */
     }
     try {
-      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      fs.rmSync(tmpDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      });
     } catch (_) {
       /* temp cleanup is best effort */
     }
@@ -63,7 +73,9 @@ describe("logs", () => {
     assert.ok(cursor >= 2);
 
     log.log("prompt_sent", "third", { requestId: "r3" });
-    const second = await (await fetch(`${baseUrl}/api/logs?since=${cursor}`)).json();
+    const second = await (
+      await fetch(`${baseUrl}/api/logs?since=${cursor}`)
+    ).json();
     assert.equal(second.events.length, 1);
     assert.equal(second.events[0].message, "third");
   });
@@ -84,8 +96,16 @@ describe("logs", () => {
 
     const body = await (await fetch(`${baseUrl}/api/logs?since=0`)).json();
     const serialised = JSON.stringify(body);
-    for (const secret of ["sk-super-secret", "sk-live-123", "gw-token-value", "session=abc"]) {
-      assert.ok(!serialised.includes(secret), `response must not contain ${secret}`);
+    for (const secret of [
+      "sk-super-secret",
+      "sk-live-123",
+      "gw-token-value",
+      "session=abc",
+    ]) {
+      assert.ok(
+        !serialised.includes(secret),
+        `response must not contain ${secret}`
+      );
     }
     const event = body.events[0];
     assert.equal(event.headersSent.authorization, "[redacted]");
@@ -111,7 +131,9 @@ describe("logs", () => {
       prompt: "do it",
       body: { model: "gpt-4" },
     });
-    const { events } = await (await fetch(`${baseUrl}/api/logs?since=0`)).json();
+    const { events } = await (
+      await fetch(`${baseUrl}/api/logs?since=0`)
+    ).json();
     const e = events[0];
     for (const key of [
       "id",
@@ -135,7 +157,10 @@ describe("logs", () => {
       "headersSent",
       "headersReceived",
     ]) {
-      assert.ok(Object.prototype.hasOwnProperty.call(e, key), `event has ${key}`);
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(e, key),
+        `event has ${key}`
+      );
     }
     assert.equal(e.turnId, "t1");
     assert.equal(e.tokensIn, 5);

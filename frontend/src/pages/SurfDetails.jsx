@@ -36,13 +36,19 @@ export default function SurfDetails() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{t("nav.surf")} · {t("nav.details")}</h1>
+      <h1 className="text-xl font-semibold">
+        {t("nav.surf")} · {t("nav.details")}
+      </h1>
       {error && (
-        <div className="text-[11px] text-red-400">{t("errors.unreachable")}</div>
+        <div className="text-[11px] text-red-400">
+          {t("errors.unreachable")}
+        </div>
       )}
 
       <section className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-        <h2 className="text-sm font-semibold text-gray-100">{t("surf.today")}</h2>
+        <h2 className="text-sm font-semibold text-gray-100">
+          {t("surf.today")}
+        </h2>
         {stats && stats.turns > 0 ? (
           <>
             <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -53,15 +59,22 @@ export default function SurfDetails() {
             </div>
             <div className="mt-3 space-y-1.5">
               {(stats.categories || []).map((c) => (
-                <div key={c.category} className="flex items-center gap-3 text-[11px]">
+                <div
+                  key={c.category}
+                  className="flex items-center gap-3 text-[11px]"
+                >
                   <span className="w-32 text-gray-300">{c.category}</span>
                   <div className="h-1.5 flex-1 rounded-full bg-gray-800">
                     <div
                       className="h-1.5 rounded-full bg-blue-400"
-                      style={{ width: `${Math.min(100, (c.count / Math.max(stats.turns, 1)) * 100)}%` }}
+                      style={{
+                        width: `${Math.min(100, (c.count / Math.max(stats.turns, 1)) * 100)}%`,
+                      }}
                     />
                   </div>
-                  <span className="w-10 text-right text-gray-400">{c.count}</span>
+                  <span className="w-10 text-right text-gray-400">
+                    {c.count}
+                  </span>
                 </div>
               ))}
             </div>
@@ -113,7 +126,9 @@ function Stat({ label, value }) {
   return (
     <div className="rounded-lg bg-gray-950/70 px-3 py-2">
       <div className="text-xl font-semibold text-gray-100">{value}</div>
-      <div className="text-[10px] uppercase tracking-wider text-gray-500">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider text-gray-500">
+        {label}
+      </div>
     </div>
   );
 }

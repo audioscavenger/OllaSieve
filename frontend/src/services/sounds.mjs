@@ -30,9 +30,11 @@ function loadManifest() {
 export function categoryForEvent(event) {
   const type = String((event && event.type) || "");
   if (type === "tool" || type.startsWith("tool_")) return "tool";
-  if (type === "prompt_sent" || type === "classification_prompt") return "thinking";
+  if (type === "prompt_sent" || type === "classification_prompt")
+    return "thinking";
   if (type === "auto_switch") return "thinking";
-  if (type === "classification_reply" || type === "provider_attempt") return "research";
+  if (type === "classification_reply" || type === "provider_attempt")
+    return "research";
   if (type === "request_summary" || type.includes("complete")) return "result";
   return null;
 }
@@ -47,7 +49,12 @@ export function typeForEvent(event, category) {
   if (category !== "result") return "default";
   const outcome = String((event && event.outcome) || "").toLowerCase();
   const level = String((event && event.level) || "").toLowerCase();
-  if (outcome === "breach" || outcome === "error" || level === "error" || level === "warn") {
+  if (
+    outcome === "breach" ||
+    outcome === "error" ||
+    level === "error" ||
+    level === "warn"
+  ) {
     return "bad";
   }
   return "good";
@@ -61,9 +68,11 @@ export function typeForEvent(event, category) {
  * @returns {string|null} File URL, or null when the pool is empty.
  */
 export function chooseFile(manifest, category, type) {
-  const pools = manifest && manifest.categories ? manifest.categories[category] : null;
+  const pools =
+    manifest && manifest.categories ? manifest.categories[category] : null;
   if (!pools) return null;
-  const pool = pools[type] && pools[type].length > 0 ? pools[type] : pools.default;
+  const pool =
+    pools[type] && pools[type].length > 0 ? pools[type] : pools.default;
   if (!pool || pool.length === 0) return null;
   return pool[Math.floor(Math.random() * pool.length)];
 }

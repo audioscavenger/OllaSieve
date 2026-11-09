@@ -61,20 +61,37 @@ export default function Navbar({
         ))}
       </div>
       <div className="ml-auto flex items-center gap-2">
-        {pill(t("navbar.auto"), autoMode ? t("navbar.on") : t("navbar.off"), autoMode, onToggleAuto)}
-        {pill(t("navbar.sounds"), sounds ? t("navbar.on") : t("navbar.off"), sounds, onToggleSounds)}
-        {pill(t("navbar.recovery"), recovery ? t("navbar.on") : t("navbar.off"), recovery, onToggleRecovery)}
+        {pill(
+          t("navbar.auto"),
+          autoMode ? t("navbar.on") : t("navbar.off"),
+          autoMode,
+          onToggleAuto
+        )}
+        {pill(
+          t("navbar.sounds"),
+          sounds ? t("navbar.on") : t("navbar.off"),
+          sounds,
+          onToggleSounds
+        )}
+        {pill(
+          t("navbar.recovery"),
+          recovery ? t("navbar.on") : t("navbar.off"),
+          recovery,
+          onToggleRecovery
+        )}
         {pill(
           t("navbar.surf"),
           surf ? surf.state : t("navbar.stopped"),
           surf && surf.state === "running",
-          () => (surf && surf.state === "running" ? onStop("surf") : onStart("surf"))
+          () =>
+            surf && surf.state === "running" ? onStop("surf") : onStart("surf")
         )}
         {pill(
           t("navbar.class"),
           cls ? cls.state : t("navbar.stopped"),
           cls && cls.state === "running",
-          () => (cls && cls.state === "running" ? onStop("class") : onStart("class"))
+          () =>
+            cls && cls.state === "running" ? onStop("class") : onStart("class")
         )}
       </div>
     </header>

@@ -38,15 +38,14 @@ function surfStats(usageDb, window) {
     usageDb
       .prepare("SELECT COUNT(*) AS n FROM turn_events WHERE ts >= ?")
       .get(since)?.n || 0;
-  const totals =
-    usageDb
-      .prepare(
-        `SELECT COALESCE(SUM(requests), 0) AS requests,
+  const totals = usageDb
+    .prepare(
+      `SELECT COALESCE(SUM(requests), 0) AS requests,
                 COALESCE(SUM(switches), 0) AS switches,
                 COALESCE(AVG(duration_ms), 0) AS avgTurnMs
            FROM turn_events WHERE ts >= ?`
-      )
-      .get(since) || { requests: 0, switches: 0, avgTurnMs: 0 };
+    )
+    .get(since) || { requests: 0, switches: 0, avgTurnMs: 0 };
   const categories = usageDb
     .prepare(
       `SELECT COALESCE(category, 'unknown') AS category, COUNT(*) AS count
@@ -82,15 +81,14 @@ function surfStats(usageDb, window) {
  */
 function classStats(usageDb, window) {
   const since = windowStart(window);
-  const row =
-    usageDb
-      .prepare(
-        `SELECT COUNT(*) AS classifications,
+  const row = usageDb
+    .prepare(
+      `SELECT COUNT(*) AS classifications,
                 COALESCE(AVG(confidence), 0) AS avgConfidence,
                 COALESCE(AVG(latency_ms), 0) AS avgLatencyMs
            FROM class_events WHERE ts >= ?`
-      )
-      .get(since) || { classifications: 0, avgConfidence: 0, avgLatencyMs: 0 };
+    )
+    .get(since) || { classifications: 0, avgConfidence: 0, avgLatencyMs: 0 };
   const categories = usageDb
     .prepare(
       `SELECT COALESCE(category, 'unknown') AS category, COUNT(*) AS count

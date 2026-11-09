@@ -9,7 +9,10 @@
  * @returns {boolean} True if sub-agent request.
  */
 function isSubAgent(headers, swarmToggle) {
-  if (headers && (headers["x-opencode-parent-session-id"] || headers["x-parent-session-id"])) {
+  if (
+    headers &&
+    (headers["x-opencode-parent-session-id"] || headers["x-parent-session-id"])
+  ) {
     return true;
   }
   if (swarmToggle && headers && headers["x-ollasieve-swarm"] === "1") {
@@ -26,7 +29,9 @@ function isSubAgent(headers, swarmToggle) {
  * @returns {object|null} Selected pool entry.
  */
 function selectSpreadPool(pools, eligiblePools, inFlightAccounts) {
-  const eligible = pools.filter((p) => eligiblePools.includes(p.name) && !p.exhausted);
+  const eligible = pools.filter(
+    (p) => eligiblePools.includes(p.name) && !p.exhausted
+  );
   // Prefer pools whose account has no in-flight request
   for (const pool of eligible) {
     if (!inFlightAccounts.has(pool.account)) {

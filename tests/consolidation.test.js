@@ -1,7 +1,10 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { isDashboardRoute, isSurfRoute } = require("../backend/gateway/consolidation");
+const {
+  isDashboardRoute,
+  isSurfRoute,
+} = require("../backend/gateway/consolidation");
 
 describe("consolidation", () => {
   test("dashboard routes identified", () => {

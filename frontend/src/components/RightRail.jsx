@@ -51,12 +51,19 @@ export default function RightRail() {
     <aside className="w-80 shrink-0 space-y-3 overflow-auto border-l border-gray-800 bg-gray-900 p-3">
       <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-gray-500">
         <span>{t("rail.title")}</span>
-        <span>{accounts.length} {t("rail.accounts")}</span>
+        <span>
+          {accounts.length} {t("rail.accounts")}
+        </span>
       </div>
       {accounts.map((a) => (
-        <div key={a.account} className="rounded-lg border border-gray-800 bg-gray-900 p-3">
+        <div
+          key={a.account}
+          className="rounded-lg border border-gray-800 bg-gray-900 p-3"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-200">{a.account}</span>
+            <span className="text-xs font-medium text-gray-200">
+              {a.account}
+            </span>
             <span className="text-[10px] text-gray-500">{a.provider}</span>
           </div>
           <div className="mt-2 space-y-2">
@@ -100,7 +107,9 @@ export default function RightRail() {
               {(a.models || []).map((m) => (
                 <div key={m.model} className="flex justify-between">
                   <span>{m.model}</span>
-                  <span>{m.requests} req · {m.tokens} tok</span>
+                  <span>
+                    {m.requests} req · {m.tokens} tok
+                  </span>
                 </div>
               ))}
               {(a.models || []).length === 0 && <div>{t("empty.noData")}</div>}

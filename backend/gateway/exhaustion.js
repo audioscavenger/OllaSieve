@@ -70,4 +70,10 @@ function getNextPool(primaryPool, pools, overrides) {
   return null;
 }
 
-module.exports = { exhaustAccount, exhaustEntry, getFallbackChain, getNextPool, FALLBACK_CHAIN };
+module.exports = {
+  exhaustAccount,
+  exhaustEntry,
+  getFallbackChain,
+  getNextPool,
+  FALLBACK_CHAIN,
+};

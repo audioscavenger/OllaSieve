@@ -35,7 +35,9 @@ export default function ClassActivity() {
         {t("nav.class")} · {t("nav.activity")}
       </h1>
       {error && (
-        <div className="text-[11px] text-red-400">{t("errors.unreachable")}</div>
+        <div className="text-[11px] text-red-400">
+          {t("errors.unreachable")}
+        </div>
       )}
       <section className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
         <h2 className="text-sm font-semibold text-gray-100">
@@ -52,9 +54,13 @@ export default function ClassActivity() {
                 <span className="w-16 shrink-0 text-gray-600">
                   {String(row.ts).slice(11, 19)}
                 </span>
-                <span className="w-28 shrink-0 text-gray-400">{row.category}</span>
+                <span className="w-28 shrink-0 text-gray-400">
+                  {row.category}
+                </span>
                 <span className="text-gray-500">{row.confidence}</span>
-                <span className="ml-auto text-gray-500">{row.latency_ms} ms</span>
+                <span className="ml-auto text-gray-500">
+                  {row.latency_ms} ms
+                </span>
               </li>
             ))}
           </ul>

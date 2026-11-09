@@ -46,7 +46,12 @@ describe("turns", () => {
     insertPool(settingsDb, "implement", "gpt-4", "openai", "acct-1", 0);
 
     const config = {
-      server: { surfPort: 0, classPort: 11401, gatewayPort: 0, host: "127.0.0.1" },
+      server: {
+        surfPort: 0,
+        classPort: 11401,
+        gatewayPort: 0,
+        host: "127.0.0.1",
+      },
       storage: { dbPath: path.join(tmpDir, "ollasieve.db") },
       class: {
         tev1Endpoint: "http://127.0.0.1:11433/v1/systemone",
@@ -132,14 +137,20 @@ describe("turns", () => {
     if (surfServer) surfServer.close();
     if (gatewayServer) gatewayServer.close();
     try {
-      if (gatewayApp && typeof gatewayApp.close === "function") gatewayApp.close();
+      if (gatewayApp && typeof gatewayApp.close === "function")
+        gatewayApp.close();
     } catch (_) {
       /* best effort */
     }
     closeDatabase(settingsDb);
     closeDatabase(usageDb);
     try {
-      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      fs.rmSync(tmpDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      });
     } catch (_) {
       /* temp cleanup is best effort */
     }
@@ -189,13 +200,13 @@ describe("turns", () => {
       .prepare("SELECT COUNT(*) AS n FROM turn_events")
       .get().n;
     await ask();
-    const after = usageDb.prepare("SELECT COUNT(*) AS n FROM turn_events").get().n;
+    const after = usageDb
+      .prepare("SELECT COUNT(*) AS n FROM turn_events")
+      .get().n;
     assert.equal(after, before + 1);
 
     const anonymous = usageDb
-      .prepare(
-        "SELECT COUNT(*) AS n FROM turn_events WHERE session_id IS NULL"
-      )
+      .prepare("SELECT COUNT(*) AS n FROM turn_events WHERE session_id IS NULL")
       .get().n;
     assert.equal(anonymous, 2);
   });

@@ -5,7 +5,11 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const { buildManifest, typeOf, SOUND_CATEGORIES } = require("../backend/gateway/sounds");
+const {
+  buildManifest,
+  typeOf,
+  SOUND_CATEGORIES,
+} = require("../backend/gateway/sounds");
 
 describe("sounds", () => {
   test("splits a numbered file name into its type", () => {
@@ -29,9 +33,15 @@ describe("sounds", () => {
       }
 
       const manifest = buildManifest(dir);
-      assert.deepEqual(Object.keys(manifest.categories).sort(), [...SOUND_CATEGORIES].sort());
+      assert.deepEqual(
+        Object.keys(manifest.categories).sort(),
+        [...SOUND_CATEGORIES].sort()
+      );
       assert.equal(manifest.categories.thinking.shovel.length, 2);
-      assert.equal(manifest.categories.tool.write[0], "/assets/sounds/tool/write-1.mp3");
+      assert.equal(
+        manifest.categories.tool.write[0],
+        "/assets/sounds/tool/write-1.mp3"
+      );
       assert.deepEqual(manifest.categories.result.good, [
         "/assets/sounds/result/good-1.mp3",
       ]);
@@ -42,7 +52,9 @@ describe("sounds", () => {
   });
 
   test("a missing folder yields an empty manifest, not a crash", () => {
-    const manifest = buildManifest(path.join(os.tmpdir(), "ollasieve-missing-sounds"));
+    const manifest = buildManifest(
+      path.join(os.tmpdir(), "ollasieve-missing-sounds")
+    );
     assert.deepEqual(manifest.categories.thinking, {});
   });
 });

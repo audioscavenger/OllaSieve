@@ -15,7 +15,9 @@ function collectRoutes(app) {
   const stack = (app._router && app._router.stack) || [];
   for (const layer of stack) {
     if (layer.route) {
-      const methods = Object.keys(layer.route.methods).map((m) => m.toUpperCase());
+      const methods = Object.keys(layer.route.methods).map((m) =>
+        m.toUpperCase()
+      );
       for (const m of methods) {
         routes.push({ method: m, path: layer.route.path });
       }
@@ -25,7 +27,10 @@ function collectRoutes(app) {
 }
 
 function parseCatalog() {
-  const text = fs.readFileSync(path.join(__dirname, "..", "docs", "api", "endpoints.md"), "utf8");
+  const text = fs.readFileSync(
+    path.join(__dirname, "..", "docs", "api", "endpoints.md"),
+    "utf8"
+  );
   const entries = [];
   const re = /- `(GET|POST|PUT|DELETE|PATCH)\s+([^`]+)`/g;
   let m;
@@ -42,14 +47,21 @@ describe("catalog", () => {
   let tmpDir;
 
   before(async () => {
-    tmpDir = fs.mkdtempSync(path.join(require("os").tmpdir(), "ollasieve-catalog-"));
+    tmpDir = fs.mkdtempSync(
+      path.join(require("os").tmpdir(), "ollasieve-catalog-")
+    );
     const settingsPath = path.join(tmpDir, "settings.db");
     const usagePath = path.join(tmpDir, "usage.db");
     const settingsDb = openEntity("settings", settingsPath);
     const usageDb = openEntity("usage", usagePath);
 
     const config = {
-      server: { surfPort: 0, classPort: 11401, gatewayPort: 9091, host: "127.0.0.1" },
+      server: {
+        surfPort: 0,
+        classPort: 11401,
+        gatewayPort: 9091,
+        host: "127.0.0.1",
+      },
       storage: { dbPath: path.join(tmpDir, "ollasieve.db") },
       class: {
         tev1Endpoint: "http://127.0.0.1:11433/v1/systemone",
@@ -61,7 +73,12 @@ describe("catalog", () => {
     };
 
     const adapter = new MockAdapter([]);
-    surfApp = createSurfApp(config, adapter, { settings: settingsDb, usage: usageDb }, { debug: false });
+    surfApp = createSurfApp(
+      config,
+      adapter,
+      { settings: settingsDb, usage: usageDb },
+      { debug: false }
+    );
     classApp = createClassApp(config, adapter, { debug: false });
     gatewayApp = createGatewayApp(config, { debug: false });
 
@@ -78,7 +95,8 @@ describe("catalog", () => {
     if (classServer) classServer.close();
     if (gatewayServer) gatewayServer.close();
     // close dbs best effort
-    if (gatewayApp && typeof gatewayApp.close === "function") gatewayApp.close();
+    if (gatewayApp && typeof gatewayApp.close === "function")
+      gatewayApp.close();
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     } catch (_) {
@@ -96,7 +114,8 @@ describe("catalog", () => {
     ];
     for (const r of allRoutes) {
       // skip static/spa non-api-ish: include all mounted; catalog must contain them
-      if (r.path === "/" || r.path === "/assets" || r.path instanceof RegExp) continue;
+      if (r.path === "/" || r.path === "/assets" || r.path instanceof RegExp)
+        continue;
       assert.ok(
         catalogSet.has(`${r.method} ${r.path}`),
         `Missing from catalog: ${r.method} ${r.path}`

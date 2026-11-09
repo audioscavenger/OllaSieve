@@ -117,28 +117,40 @@ describe("adapter", () => {
     test("returns 429 with status, headers, body without throwing", async () => {
       globalThis.fetch = async () => ({
         status: 429,
-        headers: new Headers({ "content-type": "application/json", "retry-after": "30" }),
+        headers: new Headers({
+          "content-type": "application/json",
+          "retry-after": "30",
+        }),
         json: async () => ({ error: { message: "rate limited" } }),
         text: async () => "",
       });
       const adapter = new RealAdapter();
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 429);
-      assert.deepEqual(res.headers, { "content-type": "application/json", "retry-after": "30" });
+      assert.deepEqual(res.headers, {
+        "content-type": "application/json",
+        "retry-after": "30",
+      });
       assert.deepEqual(res.body, { error: { message: "rate limited" } });
     });
 
     test("returns 403 with status and headers", async () => {
       globalThis.fetch = async () => ({
         status: 403,
-        headers: new Headers({ "content-type": "application/json", content: "application/json" }),
+        headers: new Headers({
+          "content-type": "application/json",
+          content: "application/json",
+        }),
         json: async () => ({ detail: "forbidden" }),
         text: async () => "",
       });
       const adapter = new RealAdapter();
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 403);
-      assert.deepEqual(res.headers, { "content-type": "application/json", content: "application/json" });
+      assert.deepEqual(res.headers, {
+        "content-type": "application/json",
+        content: "application/json",
+      });
     });
 
     test("returns 5xx with usage parsed from body when present", async () => {
@@ -154,7 +166,11 @@ describe("adapter", () => {
       const adapter = new RealAdapter();
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 503);
-      assert.deepEqual(res.usage, { tokensIn: 5, tokensOut: 10, costUsd: null });
+      assert.deepEqual(res.usage, {
+        tokensIn: 5,
+        tokensOut: 10,
+        costUsd: null,
+      });
     });
 
     test("only throws on network failure, not on 4xx/5xx", async () => {
@@ -164,10 +180,9 @@ describe("adapter", () => {
         throw new TypeError("fetch failed");
       };
       const adapter = new RealAdapter();
-      await assert.rejects(
-        () => adapter.call({ url: "http://example.com" }),
-        { message: /fetch failed/ }
-      );
+      await assert.rejects(() => adapter.call({ url: "http://example.com" }), {
+        message: /fetch failed/,
+      });
       assert.equal(callCount, 1);
     });
   });

@@ -1,12 +1,25 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { loadLocalProfiles, canAccept, displayInfo } = require("../backend/gateway/local-models");
+const {
+  loadLocalProfiles,
+  canAccept,
+  displayInfo,
+} = require("../backend/gateway/local-models");
 
 describe("local-models", () => {
   const catalog = {
     models: [
-      { id: "llama-3", local: true, resources: { vramMB: 8000, maxConcurrent: 2, maxContext: 8192, tokensPerSecond: 50 } },
+      {
+        id: "llama-3",
+        local: true,
+        resources: {
+          vramMB: 8000,
+          maxConcurrent: 2,
+          maxContext: 8192,
+          tokensPerSecond: 50,
+        },
+      },
       { id: "gpt-4", local: false },
     ],
   };
@@ -26,7 +39,12 @@ describe("local-models", () => {
   });
 
   test("displayInfo shows no bar", () => {
-    const profile = { vramMB: 8000, maxConcurrent: 2, maxContext: 8192, tokensPerSecond: 50 };
+    const profile = {
+      vramMB: 8000,
+      maxConcurrent: 2,
+      maxContext: 8192,
+      tokensPerSecond: 50,
+    };
     const info = displayInfo(profile);
     assert.equal(info.showBar, false);
     assert.equal(info.showPercentage, false);

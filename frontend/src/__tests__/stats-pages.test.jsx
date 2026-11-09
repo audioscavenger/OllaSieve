@@ -9,7 +9,14 @@ import "../i18n.mjs";
 vi.mock("../services/api.mjs", () => ({
   getPools: vi.fn().mockResolvedValue({
     pools: [
-      { id: 1, name: "implement", model: "gpt-4", provider: "openai", account: "acct-1", rank: 0 },
+      {
+        id: 1,
+        name: "implement",
+        model: "gpt-4",
+        provider: "openai",
+        account: "acct-1",
+        rank: 0,
+      },
     ],
   }),
   getStats: vi.fn((component) =>
@@ -77,7 +84,9 @@ describe("stats pages", () => {
 
   it("Surf Activity lists recent Turns", async () => {
     render(<SurfActivity />);
-    await waitFor(() => expect(screen.getByText("openai/gpt-4")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("openai/gpt-4")).toBeInTheDocument()
+    );
     expect(screen.getByText(/2 Requests/)).toBeInTheDocument();
   });
 

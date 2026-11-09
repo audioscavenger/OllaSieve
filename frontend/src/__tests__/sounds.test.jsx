@@ -10,7 +10,12 @@ import {
 const manifest = {
   categories: {
     thinking: { default: ["/assets/sounds/thinking/shovel-1.mp3"] },
-    tool: { write: ["/assets/sounds/tool/write-1.mp3", "/assets/sounds/tool/write-2.mp3"] },
+    tool: {
+      write: [
+        "/assets/sounds/tool/write-1.mp3",
+        "/assets/sounds/tool/write-2.mp3",
+      ],
+    },
     research: { default: ["/assets/sounds/research/dig-1.mp3"] },
     result: {
       good: ["/assets/sounds/result/good-1.mp3"],
@@ -53,7 +58,9 @@ describe("sounds", () => {
   });
 
   it("returns null when the pool is empty", () => {
-    expect(chooseFile({ categories: { thinking: {} } }, "thinking", "default")).toBe(null);
+    expect(
+      chooseFile({ categories: { thinking: {} } }, "thinking", "default")
+    ).toBe(null);
   });
 
   it("makes no sound request when the toggle is off", async () => {

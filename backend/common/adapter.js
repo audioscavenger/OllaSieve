@@ -59,7 +59,10 @@ class MockAdapter extends ProviderAdapter {
       usage: null,
       latencyMs: 0,
     };
-    const response = this.responses[this.callCount - 1] || this.responses[0] || defaultResponse;
+    const response =
+      this.responses[this.callCount - 1] ||
+      this.responses[0] ||
+      defaultResponse;
     // Ensure headers exists on response
     const merged = { ...defaultResponse, ...response };
     return {

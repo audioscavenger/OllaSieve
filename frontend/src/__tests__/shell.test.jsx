@@ -55,7 +55,9 @@ vi.mock("../services/api.mjs", () => ({
   }),
   startComponent: vi.fn(),
   stopComponent: vi.fn(),
-  getSettings: vi.fn().mockResolvedValue({ autoMode: true, autoRecovery: true, logWidth: "0" }),
+  getSettings: vi
+    .fn()
+    .mockResolvedValue({ autoMode: true, autoRecovery: true, logWidth: "0" }),
   putSettings: vi.fn(),
   getUsage: vi.fn().mockResolvedValue({ accounts: [] }),
   getStats: vi.fn((component) => Promise.resolve(stats[component])),

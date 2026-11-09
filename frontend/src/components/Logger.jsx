@@ -41,7 +41,11 @@ function writeCursor(id) {
  * @param {boolean} [props.sounds] - Play sounds for incoming events.
  * @returns {JSX.Element}
  */
-export default function Logger({ expanded = false, base = "", sounds = false }) {
+export default function Logger({
+  expanded = false,
+  base = "",
+  sounds = false,
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(expanded);
   const [mode, setMode] = useState("info");
@@ -74,7 +78,9 @@ export default function Logger({ expanded = false, base = "", sounds = false }) 
       playEventSound(event, soundsRef.current);
       setRows((prev) => {
         const next = [...prev, event];
-        return next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;
+        return next.length > MAX_ROWS
+          ? next.slice(next.length - MAX_ROWS)
+          : next;
       });
     }
 
@@ -108,7 +114,9 @@ export default function Logger({ expanded = false, base = "", sounds = false }) 
           <span className="shrink-0 text-gray-600">
             {String(event.ts || "").slice(11, 19)}
           </span>
-          <span className="shrink-0 text-gray-500">[{event.category || event.type}]</span>
+          <span className="shrink-0 text-gray-500">
+            [{event.category || event.type}]
+          </span>
           <span className="truncate text-gray-200">{event.message}</span>
         </div>
         {mode !== "info" && (
@@ -125,7 +133,9 @@ export default function Logger({ expanded = false, base = "", sounds = false }) 
         {mode === "debug" && (
           <>
             {event.prompt && (
-              <div className="pl-10 text-amber-300/80 truncate">prompt: {event.prompt}</div>
+              <div className="pl-10 text-amber-300/80 truncate">
+                prompt: {event.prompt}
+              </div>
             )}
             {event.body && (
               <div className="pl-10 text-amber-300/60 truncate">
@@ -137,7 +147,9 @@ export default function Logger({ expanded = false, base = "", sounds = false }) 
         {showHeaders && (event.headersSent || event.headersReceived) && (
           <div className="pl-10 text-amber-300/70">
             {event.headersSent && (
-              <div className="truncate">sent: {JSON.stringify(event.headersSent)}</div>
+              <div className="truncate">
+                sent: {JSON.stringify(event.headersSent)}
+              </div>
             )}
             {event.headersReceived && (
               <div className="truncate">
@@ -160,9 +172,13 @@ export default function Logger({ expanded = false, base = "", sounds = false }) 
           <span className="h-1 w-8 shrink-0 rounded-full bg-gray-600" />
           <span className="shrink-0 text-gray-300">{t("logger.title")}</span>
           <span className="truncate text-gray-500">
-            {last ? `${String(last.ts || "").slice(11, 19)} · ${last.message}` : t("empty.noData")}
+            {last
+              ? `${String(last.ts || "").slice(11, 19)} · ${last.message}`
+              : t("empty.noData")}
           </span>
-          <span className="ml-auto shrink-0 text-gray-500">{open ? "▾" : "▸"}</span>
+          <span className="ml-auto shrink-0 text-gray-500">
+            {open ? "▾" : "▸"}
+          </span>
         </button>
         {open && (
           <div className="border-t border-gray-800 px-3 py-2">

@@ -35,10 +35,14 @@ export default function SurfActivity() {
         {t("nav.surf")} · {t("nav.activity")}
       </h1>
       {error && (
-        <div className="text-[11px] text-red-400">{t("errors.unreachable")}</div>
+        <div className="text-[11px] text-red-400">
+          {t("errors.unreachable")}
+        </div>
       )}
       <section className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-        <h2 className="text-sm font-semibold text-gray-100">{t("activity.turns")}</h2>
+        <h2 className="text-sm font-semibold text-gray-100">
+          {t("activity.turns")}
+        </h2>
         {turns.length === 0 ? (
           <p className="mt-2 text-[11px] text-gray-500">{t("empty.noTurns")}</p>
         ) : (
@@ -49,7 +53,9 @@ export default function SurfActivity() {
                 className="rounded-lg bg-gray-950/60 px-3 py-2 text-[11px]"
               >
                 <div className="flex gap-2">
-                  <span className="text-gray-600">{String(turn.ts).slice(11, 19)}</span>
+                  <span className="text-gray-600">
+                    {String(turn.ts).slice(11, 19)}
+                  </span>
                   <span className="text-gray-400">{turn.category}</span>
                   <span className="text-gray-200">
                     {turn.provider}/{turn.model}

@@ -5,7 +5,11 @@ const { reconcile, isStale, barState } = require("../backend/gateway/probes");
 
 describe("probes", () => {
   test("probe takes precedence", () => {
-    const result = reconcile({ remaining: 100, as_of: "2026-01-01T00:00:00Z" }, { remaining: 50 }, { remaining: 25 });
+    const result = reconcile(
+      { remaining: 100, as_of: "2026-01-01T00:00:00Z" },
+      { remaining: 50 },
+      { remaining: 25 }
+    );
     assert.equal(result.value, 100);
     assert.equal(result.source, "measured");
   });
