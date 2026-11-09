@@ -34,6 +34,36 @@ function createClassApp(config, adapter, options = {}) {
     maxBytes: opts.maxBytes,
   });
 
+  // Optional usage ledger: classification stats are recorded next to Turns.
+  const usageDb = opts.usageDb || null;
+
+  /**
+   * Records one classification for stats. Best effort: a missing table must
+   * never fail a classification.
+   * @param {object} reply - Classifier reply { category, confidence }.
+   * @param {number} startedAt - Epoch ms when the classification started.
+   * @param {object} req - Express request.
+   * @returns {void}
+   */
+  function recordClassification(reply, startedAt, req) {
+    if (!usageDb) return;
+    try {
+      usageDb
+        .prepare(
+          `INSERT INTO class_events (category, confidence, latency_ms, session_id, ts)
+           VALUES (?, ?, ?, ?, datetime('now'))`
+        )
+        .run(
+          (reply && reply.category) || null,
+          (reply && reply.confidence) || 0,
+          Date.now() - startedAt,
+          ((req && req.headers) || {})["x-opencode-session-id"] || null
+        );
+    } catch (_) {
+      /* Ledger is best effort. */
+    }
+  }
+
   app.use(createRequestLogger("OllaClass", { debug }));
   app.use(express.json({ limit: "50mb" }));
 
@@ -104,10 +134,12 @@ function createClassApp(config, adapter, options = {}) {
           .json({ error: "Classifier transport unavailable" });
       }
 
+      const classifyStartedAt = Date.now();
       const reply = await classify(prompt, action, body, config, adapter, {
         debug,
         log,
       });
+      recordClassification(reply, classifyStartedAt, req);
       // INFO essentials: always log the reply category (and confidence).
       log.log(
         "classification_reply",

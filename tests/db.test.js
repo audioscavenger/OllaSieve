@@ -5,7 +5,12 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const { openEntity, closeDatabase, ENTITY_SCHEMAS } = require("../backend/common/db");
+const {
+  openEntity,
+  closeDatabase,
+  ENTITY_SCHEMAS,
+  ENTITY_VERSIONS,
+} = require("../backend/common/db");
 
 describe("db", () => {
   let tmpDir;
@@ -15,7 +20,12 @@ describe("db", () => {
   });
 
   after(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    // Windows can hold a WAL handle briefly after close; retry, then give up.
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    } catch (_) {
+      /* temp dir cleanup is best effort */
+    }
   });
 
   test("exposes one opener schema per entity", () => {
@@ -35,7 +45,7 @@ describe("db", () => {
         .prepare("SELECT version FROM meta WHERE entity = ?")
         .get(entity);
       assert.ok(row, `${entity} has a meta version row`);
-      assert.equal(row.version, 1);
+      assert.equal(row.version, ENTITY_VERSIONS[entity]);
       closeDatabase(db);
     }
   });
