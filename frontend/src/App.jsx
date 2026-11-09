@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import "./i18n.mjs";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import Navbar from "./components/Navbar";
 import LeftMenu from "./components/LeftMenu";
 import RightRail from "./components/RightRail";
@@ -101,7 +107,9 @@ function Shell() {
     }
   }
 
-  const isActivity = window.location.pathname.includes("activity");
+  // Activity pages open the logger; every other page keeps it to one line.
+  const routeLocation = useLocation();
+  const isActivity = routeLocation.pathname.includes("activity");
 
   return (
     <div className="flex h-screen flex-col bg-gray-950 text-gray-100">
