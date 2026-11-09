@@ -1,33 +1,38 @@
 #!/usr/bin/env node
-/*
-  Fix slop: replace en/em dashes with "-" everywhere in code and Markdown
-  files; replace the ellipsis character "..." (U+2026) with three dots "..."
-  only inside comments of code files and everywhere in Markdown files.
+/**
+ * Fix slop: replace en/em dashes with "-" everywhere in code and Markdown
+ * files; replace the ellipsis character "…" (U+2026) with three dots "..."
+ * only inside comments of code files and everywhere in Markdown files.
+ *
+ * Hidden folders (anything starting with "."), node_modules, .git and the
+ * other SKIP_DIRS are never touched.
+ *
+ * Usage: node scripts/fix-slop.mjs [--check] [file-or-dir ...]
+ *   (no paths)  scan src, tests, scripts, tools and frontend dirs for code
+ *               files; scan all .md files in the repo (excluding hidden dirs).
+ *   --check     report only; exit 1 if any file would change
+ */
 
-  Hidden folders (anything starting with "."), node_modules, .git and the
-  other SKIP_DIRS are never touched.
+import fs from "node:fs";
+import path from "node:path";
+import * as espree from "espree";
 
-  Usage: node scripts/fix-slop.js [--check] [file-or-dir ...]
-    (no paths)  scan src, tests, scripts, tools and frontend dirs for code
-                 files; scan all .md files in the repo (excluding hidden dirs).
-    --check     report only; exit 1 if any file would change
-*/
+// Lazily load the TypeScript parser so ordinary `npm run lint` doesn't pay
+// the cost when no .ts/.tsx file exists. Top-level await is avoided so a
+// missing optional dependency never breaks the module evaluation.
+let tsParser = null;
+try {
+  tsParser =
+    (await import("@typescript-eslint/parser"))?.parse ||
+    (await import("@typescript-eslint/parser")).default;
+} catch {
+  /*
+    TS files will be reported as errors if the parser is missing.
+    Optional: install @typescript-eslint/parser to enable TS/TSX.
+  */
+}
 
-const fs = require("node:fs");
-const path = require("node:path");
-
-// Array of [search, replace] pairs applied at the top of processing.
-const REPLACEMENTS = [
-  [/[\u2013\u2014]/g, "-"], // en dash / em dash → hyphen (everywhere)
-  [/\u2026/g, "..."], // ellipsis → three dots (comments / md only)
-];
-
-const DASH_RE = REPLACEMENTS[0][0];
-const DASH_WITH = REPLACEMENTS[0][1];
-const ELLIPSIS_RE = REPLACEMENTS[1][0];
-const ELLIPSIS_WITH = REPLACEMENTS[1][1];
-
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(import.meta.dirname, "..");
 const SCAN_DIRS = [
   "src",
   "tests",
@@ -41,6 +46,7 @@ const SCAN_DIRS = [
 const SKIP_DIRS = new Set([
   "node_modules",
   ".git",
+  ".github",
   ".husky",
   ".agents",
   "data",
@@ -50,23 +56,59 @@ const SKIP_DIRS = new Set([
 ]);
 const FILE_RE = /\.[cm]?[jt]sx?$/;
 
-const { parseComments } = require("./fix-comments");
-
 function isHiddenDir(name) {
   return name.startsWith(".");
 }
 
-/*
-  Replace every en/em dash with "-" in the whole text. Length-preserving
-  (one code unit → one code unit), so comment ranges stay valid afterwards.
-*/
+// ---------------------------------------------------------------
+// 1️⃣  Replacement array – applied in order
+// ---------------------------------------------------------------
+const REPLACEMENTS = [
+  [/[\u2013\u2014]/g, "-"], // en dash / em dash → hyphen (everywhere)
+  [/\u2026/g, "..."], // ellipsis → three dots (comments / md only)
+];
+
+const DASH_RE = REPLACEMENTS[0][0];
+const DASH_WITH = REPLACEMENTS[0][1];
+const ELLIPSIS_RE = REPLACEMENTS[1][0];
+const ELLIPSIS_WITH = REPLACEMENTS[1][1];
+
+// ---------------------------------------------------------------
+// 2️⃣  Self-contained comment parser (no dependency on fix-comments)
+// ---------------------------------------------------------------
+function parseComments(file, text) {
+  const opts = { comment: true, range: true, loc: true };
+  if (/\.[cm]?tsx?$/.test(file)) {
+    if (!tsParser) throw new Error("TypeScript parser not available");
+    return tsParser.parse(text, { ...opts, jsx: file.endsWith("x") }).comments;
+  }
+  const base = { ...opts, ecmaVersion: "latest", ecmaFeatures: { jsx: true } };
+  const sourceType = file.endsWith(".cjs")
+    ? "commonjs"
+    : file.endsWith(".mjs")
+      ? "module"
+      : "commonjs";
+  try {
+    return espree.parse(text, { ...base, sourceType }).comments;
+  } catch {
+    if (sourceType === "commonjs") {
+      try {
+        return espree.parse(text, { ...base, sourceType: "module" }).comments;
+      } catch {
+        return espree.parse(text, { ...base, sourceType: "script" }).comments;
+      }
+    }
+    return espree.parse(text, { ...base, sourceType: "script" }).comments;
+  }
+}
+
+// ---------------------------------------------------------------
+// 3️⃣  Core processing helpers
+// ---------------------------------------------------------------
 function replaceDashesEverywhere(text) {
   return text.replace(DASH_RE, DASH_WITH);
 }
 
-/*
-  Replace the ellipsis "..." with "..." only inside the given comment ranges.
-*/
 function replaceEllipsisInComments(text, comments) {
   const ranges = comments
     .filter((c) => c.type === "Line" || c.type === "Block")
@@ -94,7 +136,6 @@ function processCodeFile(file) {
   let out = replaceDashesEverywhere(text);
   out = replaceEllipsisInComments(out, comments);
 
-  // `bom` is returned so the writer can put it back; the parser must not see it.
   return { text: out, changed: out !== text, bom };
 }
 
@@ -105,6 +146,9 @@ function processMarkdownFile(file) {
   return { text: out, changed: out !== raw };
 }
 
+// ---------------------------------------------------------------
+// 4️⃣  File discovery
+// ---------------------------------------------------------------
 function findJsFiles(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -150,9 +194,10 @@ function collectTargets(args) {
     // Remove every file under scripts/ so the fixer never touches its own
     // helpers (fix-comments.js, check-syntax.js, etc.).
     const scriptsDir = path.resolve(root, "scripts");
-    return [...codeFiles, ...mdFiles].filter(
-      (f) => !f.startsWith(scriptsDir + path.sep) && f !== scriptsDir
-    );
+    const filtered = (f) =>
+      !f.startsWith(scriptsDir + path.sep) && f !== scriptsDir;
+    const files = [...codeFiles, ...mdFiles].filter(filtered);
+    return files;
   }
   const files = [];
   for (const arg of args) {
@@ -167,6 +212,9 @@ function collectTargets(args) {
   return files;
 }
 
+// ---------------------------------------------------------------
+// 5️⃣  Main entry point
+// ---------------------------------------------------------------
 function main(argv) {
   const check = argv.includes("--check");
   const args = argv.filter((a) => !a.startsWith("--"));
@@ -216,7 +264,7 @@ function main(argv) {
   return 0;
 }
 
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {
@@ -227,7 +275,7 @@ if (require.main === module) {
   }
 }
 
-module.exports = {
+export {
   REPLACEMENTS,
   processCodeFile,
   processMarkdownFile,
@@ -238,4 +286,7 @@ module.exports = {
   SCAN_DIRS,
   SKIP_DIRS,
   FILE_RE,
+  parseComments,
+  replaceDashesEverywhere,
+  replaceEllipsisInComments,
 };

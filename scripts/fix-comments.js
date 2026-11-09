@@ -49,6 +49,7 @@ const SKIP_DIRS = new Set([
   "build",
   "coverage",
   ".git",
+  ".github",
   ".husky",
   ".agents",
   "data",

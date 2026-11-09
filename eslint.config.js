@@ -84,6 +84,10 @@ module.exports = [
       "frontend/dist/**",
       "frontend/node_modules/**",
       "node_modules/**",
+      ".git/**",
+      ".github/**",
+      "scripts/**",
+      "data/**",
     ],
   },
   // Backend: CommonJS first. Everything below that is not frontend ESM
