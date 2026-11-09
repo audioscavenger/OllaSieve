@@ -60,6 +60,10 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 - `GET /api/logs` - Buffered events after a cursor - `getGatewayLogs`
 - `GET /api/logs/stream` - Server-Sent Events log stream - `getGatewayLogStream`
 
+### Sounds
+
+- `GET /api/sounds` - Sound manifest grouped by category and type - `getGatewaySounds`
+
 ### Documentation
 
 - `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`

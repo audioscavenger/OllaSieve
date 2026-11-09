@@ -215,6 +215,14 @@ export async function getStats(component, window = "day") {
 }
 
 /**
+ * GET /api/sounds
+ * @returns {Promise<object>} Manifest grouped by category and type.
+ */
+export async function getSounds() {
+  return request("/api/sounds");
+}
+
+/**
  * GET /api/token
  * @returns {Promise<{token: string}>}
  */

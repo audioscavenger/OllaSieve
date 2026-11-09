@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { playEventSound } from "../services/sounds.mjs";
 
 /** sessionStorage key holding the newest event id the page has seen. */
 const CURSOR_KEY = "logger.cursor";
@@ -37,15 +38,20 @@ function writeCursor(id) {
  * @param {object} props
  * @param {boolean} [props.expanded] - Start expanded (Activity pages).
  * @param {string} [props.base] - Base URL for the stream (tests pass "").
+ * @param {boolean} [props.sounds] - Play sounds for incoming events.
  * @returns {JSX.Element}
  */
-export default function Logger({ expanded = false, base = "" }) {
+export default function Logger({ expanded = false, base = "", sounds = false }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(expanded);
   const [mode, setMode] = useState("info");
   const [showHeaders, setShowHeaders] = useState(false);
   const [rows, setRows] = useState([]);
   const cursorRef = useRef(readCursor());
+  // The stream effect must not reopen when the toggle flips, so read sounds
+  // through a ref instead of capturing the prop.
+  const soundsRef = useRef(sounds);
+  soundsRef.current = sounds;
 
   useEffect(() => {
     if (!expanded) return undefined;
@@ -63,6 +69,9 @@ export default function Logger({ expanded = false, base = "" }) {
       if (event.id <= cursorRef.current) return;
       cursorRef.current = event.id;
       writeCursor(event.id);
+      // Sounds are keyed by what the agent is doing and by the outcome; with the
+      // toggle off this returns before fetching the manifest.
+      playEventSound(event, soundsRef.current);
       setRows((prev) => {
         const next = [...prev, event];
         return next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;

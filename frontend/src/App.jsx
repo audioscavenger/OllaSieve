@@ -141,7 +141,7 @@ function Shell() {
         </main>
         <RightRail />
       </div>
-      <Logger expanded={isActivity} />
+      <Logger expanded={isActivity} sounds={sounds} />
     </div>
   );
 }
