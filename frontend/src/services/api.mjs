@@ -203,6 +203,18 @@ export async function restoreSnapshot(id) {
 }
 
 /**
+ * GET /api/stats/:component
+ * @param {string} component - "surf" | "class".
+ * @param {string} [window] - minute | day | week | month.
+ * @returns {Promise<object>} Turn or classification stats.
+ */
+export async function getStats(component, window = "day") {
+  return request(
+    `/api/stats/${encodeURIComponent(component)}?window=${encodeURIComponent(window)}`
+  );
+}
+
+/**
  * GET /api/token
  * @returns {Promise<{token: string}>}
  */
