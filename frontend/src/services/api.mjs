@@ -141,6 +141,68 @@ export async function deletePool(id) {
 }
 
 /**
+ * GET /api/accounts
+ * @returns {Promise<{accounts: Array}>}
+ */
+export async function getAccounts() {
+  return request("/api/accounts");
+}
+
+/**
+ * POST /api/accounts
+ * @param {object} body
+ * @returns {Promise<object>}
+ */
+export async function createAccount(body) {
+  return request("/api/accounts", { method: "POST", body: JSON.stringify(body) });
+}
+
+/**
+ * PUT /api/accounts/:id
+ * @param {string} id
+ * @param {object} body
+ * @returns {Promise<object>}
+ */
+export async function updateAccount(id, body) {
+  return request(`/api/accounts/${id}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+/**
+ * DELETE /api/accounts/:id
+ * @param {string} id
+ * @returns {Promise<object>}
+ */
+export async function deleteAccount(id) {
+  return request(`/api/accounts/${id}`, { method: "DELETE" });
+}
+
+/**
+ * GET /api/snapshots
+ * @returns {Promise<{snapshots: Array}>}
+ */
+export async function getSnapshots() {
+  return request("/api/snapshots");
+}
+
+/**
+ * POST /api/snapshots
+ * @param {object} body
+ * @returns {Promise<object>}
+ */
+export async function createSnapshot(body) {
+  return request("/api/snapshots", { method: "POST", body: JSON.stringify(body) });
+}
+
+/**
+ * POST /api/snapshots/:id/restore
+ * @param {number} id
+ * @returns {Promise<object>}
+ */
+export async function restoreSnapshot(id) {
+  return request(`/api/snapshots/${id}/restore`, { method: "POST" });
+}
+
+/**
  * GET /api/token
  * @returns {Promise<{token: string}>}
  */
