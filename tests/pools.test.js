@@ -75,10 +75,19 @@ describe("pools", () => {
     assert.equal(pools[1].rank, 0);
   });
 
-  test("insertPool rejects duplicate pool name (UNIQUE constraint)", () => {
-    assert.throws(() => {
-      insertPool(settingsDb, "trivial", "gpt-4", "openai", "acct-1", 1);
-    }, /UNIQUE constraint failed/);
+  test("a pool holds several ranked entries", () => {
+    settingsDb.prepare("DELETE FROM pools WHERE name = 'trivial'").run();
+    // One row per entry: the pool name repeats, the rank orders the entries.
+    insertPool(settingsDb, "trivial", "gpt-4", "openai", "acct-1", 1);
+    insertPool(settingsDb, "trivial", "gpt-4o", "openai", "acct-2", 2);
+    const entries = getPools(settingsDb).filter(
+      (entry) => entry.name === "trivial"
+    );
+    assert.equal(entries.length, 2);
+    assert.deepEqual(
+      entries.map((entry) => entry.model),
+      ["gpt-4", "gpt-4o"]
+    );
   });
 
   test("getPools returns pools ordered by rank ascending", () => {

@@ -2,103 +2,46 @@
 
 This file is the single canonical list of OllaSieve API endpoints. Every route mounted by the three core components must appear here; a test compares the mounted routes against this list and fails on any mismatch. Operation ids match the OpenAPI 3.1 document served at `/api/openapi.json`.
 
-## OllaSurf (:11400)
+| Method | Path                                          | Core component | Handler module           | Operation id                   |
+| ------ | --------------------------------------------- | -------------- | ------------------------ | ------------------------------ |
+| GET    | `/health`                                     | OllaSurf       | `backend/surf/app.js`    | `getSurfHealth`                |
+| POST   | `/v1/chat/completions`                        | OllaSurf       | `backend/surf/app.js`    | `postSurfChatCompletion`       |
+| GET    | `/health`                                     | OllaClass      | `backend/class/app.js`   | `getClassHealth`               |
+| POST   | `/v1/systemone`                               | OllaClass      | `backend/class/app.js`   | `postClassSystemOne`           |
+| GET    | `/api/health`                                 | Gateway        | `backend/gateway/app.js` | `getGatewayHealth`             |
+| GET    | `/api/token`                                  | Gateway        | `backend/gateway/app.js` | `getGatewayToken`              |
+| GET    | `/api/status`                                 | Gateway        | `backend/gateway/app.js` | `getGatewayStatus`             |
+| POST   | `/api/components/:id/start`                   | Gateway        | `backend/gateway/app.js` | `postGatewayComponentStart`    |
+| POST   | `/api/components/:id/stop`                    | Gateway        | `backend/gateway/app.js` | `postGatewayComponentStop`     |
+| GET    | `/api/settings`                               | Gateway        | `backend/gateway/app.js` | `getGatewaySettings`           |
+| PUT    | `/api/settings`                               | Gateway        | `backend/gateway/app.js` | `putGatewaySettings`           |
+| GET    | `/api/usage`                                  | Gateway        | `backend/gateway/app.js` | `getGatewayUsage`              |
+| GET    | `/api/usage/:account/models`                  | Gateway        | `backend/gateway/app.js` | `getGatewayUsageModels`        |
+| GET    | `/api/stats/:component`                       | Gateway        | `backend/gateway/app.js` | `getGatewayStats`              |
+| GET    | `/api/logs`                                   | Gateway        | `backend/gateway/app.js` | `getGatewayLogs`               |
+| GET    | `/api/logs/stream`                            | Gateway        | `backend/gateway/app.js` | `getGatewayLogStream`          |
+| GET    | `/api/pull/preview`                           | Gateway        | `backend/gateway/app.js` | `getGatewayPullPreview`        |
+| POST   | `/api/pull`                                   | Gateway        | `backend/gateway/app.js` | `postGatewayPull`              |
+| GET    | `/api/sounds`                                 | Gateway        | `backend/gateway/app.js` | `getGatewaySounds`             |
+| GET    | `/api/openapi.json`                           | Gateway        | `backend/gateway/app.js` | `getGatewayOpenApi`            |
+| GET    | `/api/docs`                                   | Gateway        | `backend/gateway/app.js` | `getGatewayDocs`               |
+| GET    | `/api/snapshots`                              | Gateway        | `backend/gateway/app.js` | `getGatewaySnapshots`          |
+| POST   | `/api/snapshots`                              | Gateway        | `backend/gateway/app.js` | `postGatewaySnapshot`          |
+| POST   | `/api/snapshots/:id/restore`                  | Gateway        | `backend/gateway/app.js` | `postGatewaySnapshotRestore`   |
+| DELETE | `/api/snapshots/:id`                          | Gateway        | `backend/gateway/app.js` | `deleteGatewaySnapshot`        |
+| GET    | `/api/accounts`                               | Gateway        | `backend/gateway/app.js` | `getGatewayAccounts`           |
+| POST   | `/api/accounts`                               | Gateway        | `backend/gateway/app.js` | `postGatewayAccount`           |
+| GET    | `/api/accounts/:id`                           | Gateway        | `backend/gateway/app.js` | `getGatewayAccount`            |
+| PUT    | `/api/accounts/:id`                           | Gateway        | `backend/gateway/app.js` | `putGatewayAccount`            |
+| DELETE | `/api/accounts/:id`                           | Gateway        | `backend/gateway/app.js` | `deleteGatewayAccount`         |
+| POST   | `/api/accounts/:providerId/resolveCredential` | Gateway        | `backend/gateway/app.js` | `postGatewayResolveCredential` |
+| GET    | `/api/pools`                                  | Gateway        | `backend/gateway/app.js` | `getGatewayPools`              |
+| POST   | `/api/pools`                                  | Gateway        | `backend/gateway/app.js` | `postGatewayPool`              |
+| PUT    | `/api/pools/:id`                              | Gateway        | `backend/gateway/app.js` | `putGatewayPool`               |
+| DELETE | `/api/pools/:id`                              | Gateway        | `backend/gateway/app.js` | `deleteGatewayPool`            |
 
-### Health
+In the OpenAPI document the two component health routes are namespaced as `/surf/health` and `/class/health`, because both components mount `/health` on their own port; the table lists the real mount.
 
-- `GET /health` - OllaSurf health check - `getSurfHealth`
+Static routes are not part of the JSON API and are not listed: `GET /` serves the built frontend, `GET /assets/*` serves the bundle, `GET /assets/sounds/*` serves sound files, and the SPA fallback serves `index.html` for client routes.
 
-### Chat
-
-- `POST /v1/chat/completions` - Proxy a chat completion (Turn accounting) - `postSurfChatCompletion`
-
-## OllaClass (:11401)
-
-### Health
-
-- `GET /health` - OllaClass health check - `getClassHealth`
-
-### Classification
-
-- `POST /v1/systemone` - Classify a prompt with tev1 - `postClassSystemOne`
-
-## Gateway (:9091)
-
-### Health
-
-- `GET /api/health` - Gateway health check - `getGatewayHealth`
-
-### Token
-
-- `GET /api/token` - Current gateway token - `getGatewayToken`
-
-### Status
-
-- `GET /api/status` - Component status - `getGatewayStatus`
-
-### Components
-
-- `POST /api/components/:id/start` - Start a component - `postGatewayComponentStart`
-- `POST /api/components/:id/stop` - Stop a component - `postGatewayComponentStop`
-
-### Settings
-
-- `GET /api/settings` - Read gateway settings - `getGatewaySettings`
-- `PUT /api/settings` - Update gateway settings - `putGatewaySettings`
-
-### Usage
-
-- `GET /api/usage` - Usage bars - `getGatewayUsage`
-- `GET /api/usage/:account/models` - Per-model breakdown - `getGatewayUsageModels`
-
-### Stats
-
-- `GET /api/stats/:component` - Turn and classification stats - `getGatewayStats`
-
-### Logs
-
-- `GET /api/logs` - Buffered events after a cursor - `getGatewayLogs`
-- `GET /api/logs/stream` - Server-Sent Events log stream - `getGatewayLogStream`
-
-### Pull
-
-- `GET /api/pull/preview` - Preview a Pull against the accounts table - `getGatewayPullPreview`
-- `POST /api/pull` - Apply a Pull in one transaction, after capturing a snapshot - `postGatewayPull`
-
-### Sounds
-
-- `GET /api/sounds` - Sound manifest grouped by category and type - `getGatewaySounds`
-
-### Documentation
-
-- `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`
-- `GET /api/docs` - Scalar API reference - `getGatewayDocs`
-
-### Snapshots
-
-- `GET /api/snapshots` - List snapshots - `getGatewaySnapshots`
-- `POST /api/snapshots` - Create a snapshot - `postGatewaySnapshot`
-- `POST /api/snapshots/:id/restore` - Restore a snapshot - `postGatewaySnapshotRestore`
-- `DELETE /api/snapshots/:id` - Delete a snapshot - `deleteGatewaySnapshot`
-
-### Accounts
-
-- `GET /api/accounts` - List accounts - `getGatewayAccounts`
-- `POST /api/accounts` - Create an account - `postGatewayAccount`
-- `GET /api/accounts/:id` - Read an account - `getGatewayAccount`
-- `PUT /api/accounts/:id` - Update an account - `putGatewayAccount`
-- `DELETE /api/accounts/:id` - Delete an account - `deleteGatewayAccount`
-- `POST /api/accounts/:providerId/resolveCredential` - Resolve credential - `postGatewayResolveCredential`
-
-### Pools
-
-- `GET /api/pools` - List pools - `getGatewayPools`
-- `POST /api/pools` - Add a pool entry - `postGatewayPool`
-- `PUT /api/pools/:id` - Reorder a pool entry - `putGatewayPool`
-- `DELETE /api/pools/:id` - Delete a pool entry - `deleteGatewayPool`
-
-### Static
-
-- `GET /` - Serve built frontend
-- `GET /assets/*` - Serve static assets
-- `GET /*` - SPA fallback
+Authentication: every mutation above requires the gateway token (`x-gateway-token` or `Authorization: Bearer`) and a loopback `Origin`. Reads stay open on loopback.

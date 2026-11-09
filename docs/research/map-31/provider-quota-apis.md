@@ -6,16 +6,16 @@ Evidence: console captures in `docs/research/map-20/providers-free/` (free-tier 
 
 ## Summary
 
-| Provider | Verdict | Endpoint | Auth | What it returns | Ceiling source |
-| --- | --- | --- | --- | --- | --- |
-| OpenRouter | probeable | `GET https://openrouter.ai/api/v1/key` | API key | usage daily, weekly, monthly and all time; free-model daily requests used and limit; budgets with reset interval | API (live) plus catalog fallback |
-| Vercel AI Gateway | probeable | `GET https://ai-gateway.vercel.sh/v1/credits` | AI Gateway key | credit balance and total used, USD | API (balance), no rate table |
-| Ollama Cloud | probeable | `GET https://ollama.com/api/balance` and `GET https://ollama.com/api/usage?range=24h` | API key | included allowance and remaining, purchased balance, spend buckets and per-model groups | API (balance) |
-| OpenCode (Go / Zen) | partially probeable | `GET https://opencode.ai/zen/go/v1/usage` | API key | rolling, weekly and monthly percent used | API for Go plans; no balance for Zen |
-| OpenAI | probeable with admin key | `GET https://api.openai.com/v1/organization/costs` and `/organization/usage/completions` | Admin key | cost buckets, token and request counts, groupable by model | paid only, no free tier |
-| Google Gemini | console only | none documented | n/a | AI Studio shows per-model used/limit for RPM, TPM and RPD | catalog from capture |
-| Groq | unsupported in v1 | none for usage | n/a | limits page carries ceilings only | catalog, but models failed through OpenChamber |
-| Ollama (local) | local only | none | none | token counts from responses | no caps |
+| Provider            | Verdict                  | Endpoint                                                                                 | Auth           | What it returns                                                                                                  | Ceiling source                                 |
+| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| OpenRouter          | probeable                | `GET https://openrouter.ai/api/v1/key`                                                   | API key        | usage daily, weekly, monthly and all time; free-model daily requests used and limit; budgets with reset interval | API (live) plus catalog fallback               |
+| Vercel AI Gateway   | probeable                | `GET https://ai-gateway.vercel.sh/v1/credits`                                            | AI Gateway key | credit balance and total used, USD                                                                               | API (balance), no rate table                   |
+| Ollama Cloud        | probeable                | `GET https://ollama.com/api/balance` and `GET https://ollama.com/api/usage?range=24h`    | API key        | included allowance and remaining, purchased balance, spend buckets and per-model groups                          | API (balance)                                  |
+| OpenCode (Go / Zen) | partially probeable      | `GET https://opencode.ai/zen/go/v1/usage`                                                | API key        | rolling, weekly and monthly percent used                                                                         | API for Go plans; no balance for Zen           |
+| OpenAI              | probeable with admin key | `GET https://api.openai.com/v1/organization/costs` and `/organization/usage/completions` | Admin key      | cost buckets, token and request counts, groupable by model                                                       | paid only, no free tier                        |
+| Google Gemini       | console only             | none documented                                                                          | n/a            | AI Studio shows per-model used/limit for RPM, TPM and RPD                                                        | catalog from capture                           |
+| Groq                | unsupported in v1        | none for usage                                                                           | n/a            | limits page carries ceilings only                                                                                | catalog, but models failed through OpenChamber |
+| Ollama (local)      | local only               | none                                                                                     | none           | token counts from responses                                                                                      | no caps                                        |
 
 Three consequences that contradict earlier assumptions:
 
@@ -38,9 +38,9 @@ Three consequences that contradict earlier assumptions:
 Free model rate limits, from the docs:
 
 | Credits purchased, all time | Requests per minute | Requests per day |
-| --- | --- | --- |
-| less than 10 | 20 | 50 |
-| at least 10 | 20 | 1000 |
+| --------------------------- | ------------------- | ---------------- |
+| less than 10                | 20                  | 50               |
+| at least 10                 | 20                  | 1000             |
 
 Successful responses carry no rate-limit headers. A 429 carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and upstream provider 429s carry `error.metadata.provider_code`. This is the one provider where the API, not the catalog, should own the bars.
 
@@ -96,16 +96,16 @@ The console shows used/limit per model for all three dimensions. The free-tier c
 
 Free tier:
 
-| Model | RPM | TPM | RPD |
-| --- | --- | --- | --- |
-| Gemini 3.8 Flash | 0/5 | 0/250K | 0/20 |
-| Gemini 3.1 Flash Lite | 0/15 | 0/250K | 0/500 |
-| Gemini 2.5 Flash | 0/5 | 0/250K | 0/20 |
-| Gemini 3 Flash | 0/5 | 0/250K | 0/20 |
-| Gemini 2.5 Flash Lite | 0/10 | 0/250K | 0/20 |
-| Gemini 3.6 Flash | 0/5 | 0/250K | 0/20 |
-| Gemini 2.5 Pro | 0/0 | 0/0 | 0/0 (not on free tier) |
-| Gemini 3.1 Pro | 0/0 | 0/0 | 0/0 (not on free tier) |
+| Model                 | RPM  | TPM    | RPD                    |
+| --------------------- | ---- | ------ | ---------------------- |
+| Gemini 3.8 Flash      | 0/5  | 0/250K | 0/20                   |
+| Gemini 3.1 Flash Lite | 0/15 | 0/250K | 0/500                  |
+| Gemini 2.5 Flash      | 0/5  | 0/250K | 0/20                   |
+| Gemini 3 Flash        | 0/5  | 0/250K | 0/20                   |
+| Gemini 2.5 Flash Lite | 0/10 | 0/250K | 0/20                   |
+| Gemini 3.6 Flash      | 0/5  | 0/250K | 0/20                   |
+| Gemini 2.5 Pro        | 0/0  | 0/0    | 0/0 (not on free tier) |
+| Gemini 3.1 Pro        | 0/0  | 0/0    | 0/0 (not on free tier) |
 
 There is no documented API for those console numbers. Scraping would need a Google session, which is out of scope for a loopback tool with an API-key precedence chain.
 

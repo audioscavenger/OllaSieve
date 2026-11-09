@@ -28,6 +28,7 @@ OpenChamber defines a turn as "one opaque agent CLI turn that may contain hidden
 ### OpenAI API
 
 OpenAI's API does not explicitly define "turns" in public documentation, but in practice:
+
 - One API request = one request
 - A "conversation turn" = one user message + one assistant response
 - Multiple requests can be made within a single conversational turn for multi-step reasoning
@@ -40,13 +41,13 @@ OpenAI's API does not explicitly define "turns" in public documentation, but in 
 
 ## Key Differences
 
-| Aspect | Request | Turn |
-|-------|---------|------|
-| **Scope** | Single model/provider HTTP call | One agent CLI turn boundary |
-| **Visibility** | Directly observable in HTTP traces | Opaque to HTTP traces; may contain hidden requests |
-| **Counting** | Per HTTP request (RPM/RPD limits) | Per agent turn (CLI boundary) |
-| **Content** | Single request payload and response | May include multiple hidden requests, tool calls, retries |
-| **Use Case** | API rate limits, billing, provider quotas | Agent workflow management, tool execution, multi-step reasoning |
+| Aspect         | Request                                   | Turn                                                            |
+| -------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| **Scope**      | Single model/provider HTTP call           | One agent CLI turn boundary                                     |
+| **Visibility** | Directly observable in HTTP traces        | Opaque to HTTP traces; may contain hidden requests              |
+| **Counting**   | Per HTTP request (RPM/RPD limits)         | Per agent turn (CLI boundary)                                   |
+| **Content**    | Single request payload and response       | May include multiple hidden requests, tool calls, retries       |
+| **Use Case**   | API rate limits, billing, provider quotas | Agent workflow management, tool execution, multi-step reasoning |
 
 ## Sources
 
@@ -60,6 +61,7 @@ OpenAI's API does not explicitly define "turns" in public documentation, but in 
 ## Conclusion
 
 The canonical definition across the platforms is:
+
 - **Turn** = User message + all subsequent assistant responses (including tool calls, reasoning, etc.)
 - **Request** = One observable model/provider HTTP call
 

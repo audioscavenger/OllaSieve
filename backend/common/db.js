@@ -29,7 +29,7 @@ const path = require("path");
  * @constant {object<string, number>}
  */
 const ENTITY_VERSIONS = {
-  settings: 1,
+  settings: 2,
   accounts: 1,
   usage: 2,
   catalog: 1,
@@ -77,7 +77,7 @@ const ENTITY_SCHEMAS = {
     );
     CREATE TABLE IF NOT EXISTS pools (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
       model TEXT NOT NULL,
       provider TEXT NOT NULL,
       account TEXT NOT NULL,
@@ -224,6 +224,43 @@ function ensureAddedColumns(db, entity) {
 }
 
 /**
+ * Rebuilds `pools` when an older file still carries the UNIQUE(name) constraint
+ * that allowed only one entry per pool. Rows are copied across, so no entry is
+ * lost; the four pools can then hold as many ranked entries as needed.
+ *
+ * @param {Database} db - Open settings database.
+ * @returns {void}
+ */
+function dropPoolsNameUnique(db) {
+  const indexes = db.prepare("PRAGMA index_list('pools')").all();
+  const uniqueOnName = indexes.some((index) => {
+    if (!index.unique) return false;
+    const columns = db.prepare(`PRAGMA index_info('${index.name}')`).all();
+    return columns.length === 1 && columns[0].name === "name";
+  });
+  if (!uniqueOnName) return;
+
+  db.exec(`
+    BEGIN;
+    CREATE TABLE pools_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      model TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      account TEXT NOT NULL,
+      rank INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
+    INSERT INTO pools_new (id, name, model, provider, account, rank, created_at, updated_at)
+      SELECT id, name, model, provider, account, rank, created_at, updated_at FROM pools;
+    DROP TABLE pools;
+    ALTER TABLE pools_new RENAME TO pools;
+    COMMIT;
+  `);
+}
+
+/**
  * Runs migrations between two schema versions for an entity. Column additions
  * are handled by ensureAddedColumns on every open; this seam stays for changes
  * that need data movement.
@@ -236,6 +273,7 @@ function ensureAddedColumns(db, entity) {
  */
 function runMigrations(db, entity, _from, _to) {
   ensureAddedColumns(db, entity);
+  if (entity === "settings") dropPoolsNameUnique(db);
 }
 
 /**

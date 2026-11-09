@@ -1,22 +1,27 @@
 # Free-surface cascading: automatic model-to-model, provider-to-provider, account-to-account routing
 
 ## Status
+
 Accepted, implemented in 0.3.0 (2026-11-08): spec #43 (free-surface cascading), tickets #44-#57, all closed with Reason: completed. All decisions D01-D25 below were settled by the Reboot wayfinder effort (map #31, now archived); no open decisions remain.
 
 ## Context
+
 Different providers impose caps in incompatible ways:
+
 - Google: model-level TPM/day limits with free tier
 - OpenCode: daily request limits per account (Ollama-style)
 - OpenRouter: token/s throttling with free tier
 - Local RTX 3090: VRAM-constrained model loading with no external cap
 
 Users must manually switch between providers/models to avoid hitting limits, breaking development flow. The Ollasurf project needs automatic cascading logic that:
+
 - Cascades from model → provider → account → local models
 - Uses user-defined provider ranking (Google → OpenRouter → OpenCode → Ollama Cloud → RTX)
 - Applies default ceilings from provider-caps.json
 - Uses local models as last-resort fallback
 
 ## Decision
+
 1. **Normalize all caps** to (unit, window, limit) triples in the database:
    - Units: requests, tokens, tokens_output, dollars, local_compute
    - Windows: minute, day, week, month
@@ -42,7 +47,7 @@ Users must manually switch between providers/models to avoid hitting limits, bre
    - Loading penalty (10-20s) is acceptable as failover penalty
    - Only used when all provider accounts/models are exhausted
 
-7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the *account* level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too - a free account like OpenCode exhausts all of its free models at once, not one at a time. A *model*-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag. Free exhaustion does **not** block paid models on the same account. (Plan: D03)
+7. **Account-level exhaustion cascade.** A pool is an ordered list of (model, provider, account) entries. When an entry exhausts at the _account_ level (the provider answers 429/403, or the account quota is exhausted), every other entry sharing that (provider, account) is flagged exhausted too - a free account like OpenCode exhausts all of its free models at once, not one at a time. A _model_-level breach (a per-model TPM cap) exhausts only that entry. The rail and the switcher both honour the account flag. Free exhaustion does **not** block paid models on the same account. (Plan: D03)
 
 8. **Sliding paid limit.** A user-adjustable daily dollar ceiling per paid provider that overrides free-surface cascading: when the free tier is exhausted, the user may spend up to this limit before the cascade moves on, so a preferred model can be kept for heavy reasoning tasks. Free accounts (Google free tier, OpenCode Zen) do not use it; the limit is unset for them and the cascade moves on immediately. (Plan: D06)
 
@@ -84,7 +89,7 @@ Early morning, all providers daily caps reset, no paid credits allowed (user set
 
 1. **Pool selection**: `hard_reasoning` pool uses provider order `[google, openrouter, opencode, ollama-cloud, rtx3090]` and specific model for the task: calls for the best models from google among their available "Text-out models" category.
 
-2. **Provider google**: 
+2. **Provider google**:
    a. Route to `google` via protocol conversion (OpenAI-compatible endpoint)
    b. Only models with RPM TPM RPD > 0 can be used, and then only those with 250K TPM should be used for reasoning/research.
    c. Chosen: Gemini 3.8 Flash: 5 RPM, 250K TPM, 20 RPD.
@@ -93,32 +98,33 @@ Early morning, all providers daily caps reset, no paid credits allowed (user set
    f. Conclusion or handoff must be reached before any of the 3 ceilings are maxed out.
    g. **Any** ceiling reached disables the model for the rest of the day and session must be switched to another.
 
-3. **Work breack-down**: 
+3. **Work breack-down**:
 
 As the user work through the model, it's humanly impossible to keep an eye at all 3 usage progress bars for the model without thoughts interruption. There is also no observability API available that we know of. And even if there was one, that would not help unless it's visible inside OpenChamber in the session stats = like a plugin.
 
 Therefore, OllaSurf parse the prompts sent, monitors usage, count requests in a rolling time window specific to provider/model, and dynamically delay the prompts or just don't send them. Here is the breakdown for Google, specifically:
-   * 5 RPM will be hard to reach since the model takes time to reply. 
-      - Guardrail: as soon as 4 requests is counted in a rolling 1mn window (-10% for security), a timeout of ~30s starts. Whenever the user press enter to send a prompt during this timeout, sending is still delayed until the end of the timeout. 
-      - Observability: From the user perspective, Gemini just takes time to reply. 
-      - Benefit: No friction, no interruption.
-   * 250K TPM is the hard one to calculate. 
-      - Guardrail: estimation of tokens sent by the user before forwarding to provider. 
-      - Observability: if estimate of what is sent (that is: prompt + history + rules + etc) is close to 250K - 10% = 225K, prompt is not sent and an error OpenChamber can parse (a blue toast) is immediately returned.
-      - Benefit: the user does not lose the session, click "revert from here", adjust the prompt, or wrap up.
-   * 20 RPD will be the final ceiling. 
-      - Guardrail: As soon as the user sends the 18th prompt in the session, bars for that model in the rail flash red with a bubble that says "2 left!". 
-      - Observability: The user also receives a warning after the 15th prompt reply with injection of "--- WARNING: 5 left! ---" in the reply from Gemini. 
-      - Benefit: the user knows when to start wrapping up.
+
+- 5 RPM will be hard to reach since the model takes time to reply.
+  - Guardrail: as soon as 4 requests is counted in a rolling 1mn window (-10% for security), a timeout of ~30s starts. Whenever the user press enter to send a prompt during this timeout, sending is still delayed until the end of the timeout.
+  - Observability: From the user perspective, Gemini just takes time to reply.
+  - Benefit: No friction, no interruption.
+- 250K TPM is the hard one to calculate.
+  - Guardrail: estimation of tokens sent by the user before forwarding to provider.
+  - Observability: if estimate of what is sent (that is: prompt + history + rules + etc) is close to 250K - 10% = 225K, prompt is not sent and an error OpenChamber can parse (a blue toast) is immediately returned.
+  - Benefit: the user does not lose the session, click "revert from here", adjust the prompt, or wrap up.
+- 20 RPD will be the final ceiling.
+  - Guardrail: As soon as the user sends the 18th prompt in the session, bars for that model in the rail flash red with a bubble that says "2 left!".
+  - Observability: The user also receives a warning after the 15th prompt reply with injection of "--- WARNING: 5 left! ---" in the reply from Gemini.
+  - Benefit: the user knows when to start wrapping up.
 
 This story surfaces major design clauses:
-  - OllaSurf needs to estimate tokens count from data recieved just like OpenChamber reports it, in the session stats.
-  - OllaSurf needs rolling time windows in parallel for each counter, differents for each provider.
-  - OllaSurf needs a way to reply to the user like the thinking mechanism does when a time delay is at play: a message such as "DELAY! Cooldown for 30s..."
-  - Conversly, those messages injected to the session through the live thinking mechanism ("Thinking", "Read File", etc) will be in the session history, and maybe visible to the model: research needed if it's the case or not.
-    - If not, we are golden.
-    - If yes, that's considered prompt poisoning.
 
+- OllaSurf needs to estimate tokens count from data recieved just like OpenChamber reports it, in the session stats.
+- OllaSurf needs rolling time windows in parallel for each counter, differents for each provider.
+- OllaSurf needs a way to reply to the user like the thinking mechanism does when a time delay is at play: a message such as "DELAY! Cooldown for 30s..."
+- Conversly, those messages injected to the session through the live thinking mechanism ("Thinking", "Read File", etc) will be in the session history, and maybe visible to the model: research needed if it's the case or not.
+  - If not, we are golden.
+  - If yes, that's considered prompt poisoning.
 
 ## Mock example: cascading through a coding task
 
@@ -167,23 +173,25 @@ Note: the earlier version of this table carried invented ceilings (tokens/day = 
 
 ### Unit normalization rules
 
-| Provider unit | Normalized to | Transformation formula |
-|--------------|---------------|----------------------|
-| Google TPM (per minute) | tokens/minute | Direct pass-through (no conversion) |
-| Google RPD | requests/day | Direct pass-through |
-| OpenRouter requests/day | requests/day | Direct pass-through |
-| RTX VRAM | local_compute | GPU model class → approximate compute units |
+| Provider unit           | Normalized to | Transformation formula                      |
+| ----------------------- | ------------- | ------------------------------------------- |
+| Google TPM (per minute) | tokens/minute | Direct pass-through (no conversion)         |
+| Google RPD              | requests/day  | Direct pass-through                         |
+| OpenRouter requests/day | requests/day  | Direct pass-through                         |
+| RTX VRAM                | local_compute | GPU model class → approximate compute units |
 
 Groq's RPM-to-day conversion was dropped: it invented a ceiling the provider never stated. Groq is out of v1 (incompatibility) and its ceilings are kept in catalog/provider-caps.json marked `unsupported` for a later revisit. Each provider's own window is used as-is.
 
 ---
 
 ## Consequences
+
 - Unified cap tracking in database enables seamless cascading
 - Users avoid manual switching and dashboard monitoring
 - Local models get fair usage without manual intervention
 - Provider ranking becomes a first-class configuration instead of hardcoded logic
 
 ## References
+
 - ADR-0006 (rebuild the backend against the Gateway plan) - supersedes ADR-0001 through ADR-0005
 - catalog/provider-caps.json (catalog of provider caps)

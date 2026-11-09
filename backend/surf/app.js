@@ -62,9 +62,10 @@ function createSurfApp(config, adapter, dbs, options = {}) {
 
   /**
    * @openapi
-   * /health:
+   * /surf/health:
    *   get:
    *     operationId: getSurfHealth
+   *     summary: OllaSurf health on port 11400
    *     responses:
    *       '200':
    *         description: OK

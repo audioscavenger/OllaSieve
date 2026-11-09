@@ -169,6 +169,7 @@ All settled by the Reboot wayfinder effort (map #31, archived). Kept here as the
 - **D23** The `auto`/fallback pool once the four pools exist.
 - **D24** Sub-agent request identification: OpenCode sends `x-opencode-parent-session-id` (and redundant `x-parent-session-id`) on sub-agent provider requests; main-thread requests omit both. OllaSurf classifies by presence of either header. Fallback: per-agent `request.headers` injection (`X-OllaSieve-Swarm: 1`) or a dedicated virtual model (`ollasurf/swarm`). See `docs/research/opencode-subagent-identification.md`. (Settled.)
 - **D25** VRAM vs provider quotas for local models (how local_compute caps are defined and enforced).
+
 ## Phase 2 decisions (D26-D36)
 
 Settled by the Phase 2 wayfinder map (Gitea map #58). Each line names the ticket that holds the full answer.

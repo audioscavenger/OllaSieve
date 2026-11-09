@@ -22,15 +22,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | GitHub Projects | Traditional (e.g., Jira, Asana) |
-|---------|-----------------|--------------------------------|
-| Hierarchical views | ✅ Multiple customizable layouts (table, board, roadmap) | ✅ Limited nesting (sub-tasks, epics) |
-| Decision tree visualization | ✅ Insights charts, custom fields for state tracking | ❌ Flat lists; sub-tasks only |
-| Navigation for orchestrators | ✅ Rich filtering, grouping, and search | ✅ Basic task organization |
-| Governance | ✅ Custom fields, automations, project templates | ✅ Workflows, custom fields |
-| Collaboration | ✅ Real-time, status updates, integrations | ✅ Similar capabilities |
+| Feature                      | GitHub Projects                                          | Traditional (e.g., Jira, Asana)       |
+| ---------------------------- | -------------------------------------------------------- | ------------------------------------- |
+| Hierarchical views           | ✅ Multiple customizable layouts (table, board, roadmap) | ✅ Limited nesting (sub-tasks, epics) |
+| Decision tree visualization  | ✅ Insights charts, custom fields for state tracking     | ❌ Flat lists; sub-tasks only         |
+| Navigation for orchestrators | ✅ Rich filtering, grouping, and search                  | ✅ Basic task organization            |
+| Governance                   | ✅ Custom fields, automations, project templates         | ✅ Workflows, custom fields           |
+| Collaboration                | ✅ Real-time, status updates, integrations               | ✅ Similar capabilities               |
 
 ### Primary Sources
+
 - [GitHub Projects - Learning about Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects)
 - [GitHub Projects - Customizing Views](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/changing-the-layout-of-a-view)
 - [GitHub Projects - Insights](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-insights-for-projects)
@@ -51,15 +52,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | Linear | Traditional (Jira, Asana, etc.) |
-|---------|--------|--------------------------------|
-| Hierarchical decision mapping | ✅ Insights + custom views enable tree-like structures | ✅ Sub-tasks, epics, but limited visualization |
-| Decision tree visualization | ✅ Interactive graphs, bar/scatter plots | ❌ Flat lists; limited visualization |
-| Navigation for orchestrators | ✅ Rich filtering, segmentation, and shared insights | ✅ Basic task organization |
-| Governance | ✅ Custom fields, shared insights, workspace-level sharing | ✅ Workflows, custom fields |
-| Collaboration | ✅ Real-time, shared insights, export to CSV | ✅ Similar capabilities |
+| Feature                       | Linear                                                     | Traditional (Jira, Asana, etc.)                |
+| ----------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| Hierarchical decision mapping | ✅ Insights + custom views enable tree-like structures     | ✅ Sub-tasks, epics, but limited visualization |
+| Decision tree visualization   | ✅ Interactive graphs, bar/scatter plots                   | ❌ Flat lists; limited visualization           |
+| Navigation for orchestrators  | ✅ Rich filtering, segmentation, and shared insights       | ✅ Basic task organization                     |
+| Governance                    | ✅ Custom fields, shared insights, workspace-level sharing | ✅ Workflows, custom fields                    |
+| Collaboration                 | ✅ Real-time, shared insights, export to CSV               | ✅ Similar capabilities                        |
 
 ### Primary Sources
+
 - [Linear Insights](https://linear.app/docs/insights)
 - [Linear Docs - Insights](https://linear.app/docs/insights)
 
@@ -79,15 +81,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | Notion | Traditional (Jira, Asana) |
-|---------|--------|---------------------------|
+| Feature                       | Notion                                                           | Traditional (Jira, Asana)                |
+| ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
 | Hierarchical decision mapping | ✅ Database relations + linked pages create tree-like structures | ✅ Sub-tasks, epics, but no native graph |
-| Decision tree visualization | ✅ Graph view (plugin) or linked pages | ❌ Flat lists; limited visualization |
-| Navigation for orchestrators | ✅ Search, links, and database queries | ✅ Task organization |
-| Governance | ✅ Page permissions, templates, version history | ✅ Workspace permissions, custom fields |
-| Collaboration | ✅ Real-time, comments, sharing | ✅ Similar capabilities |
+| Decision tree visualization   | ✅ Graph view (plugin) or linked pages                           | ❌ Flat lists; limited visualization     |
+| Navigation for orchestrators  | ✅ Search, links, and database queries                           | ✅ Task organization                     |
+| Governance                    | ✅ Page permissions, templates, version history                  | ✅ Workspace permissions, custom fields  |
+| Collaboration                 | ✅ Real-time, comments, sharing                                  | ✅ Similar capabilities                  |
 
 ### Primary Sources
+
 - [Notion Help - Databases](https://www.notion.so/help/databases)
 - [Notion Help - Graph View](https://www.notion.so/help/graph-view)
 
@@ -107,15 +110,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | Obsidian | Traditional (Jira, Asana) |
-|---------|----------|---------------------------|
-| Hierarchical decision mapping | ✅ Graph view + linked notes | ✅ Sub-tasks, epics |
-| Decision tree visualization | ✅ Native graph view, Dataview queries | ❌ Flat lists |
-| Navigation for orchestrators | ✅ Bidirectional links, local search | ✅ Task organization |
-| Governance | ✅ Local control, permission-based sharing | ✅ Workspace permissions |
-| Collaboration | ✅ Shared markdown files, plugins | ✅ Similar capabilities |
+| Feature                       | Obsidian                                   | Traditional (Jira, Asana) |
+| ----------------------------- | ------------------------------------------ | ------------------------- |
+| Hierarchical decision mapping | ✅ Graph view + linked notes               | ✅ Sub-tasks, epics       |
+| Decision tree visualization   | ✅ Native graph view, Dataview queries     | ❌ Flat lists             |
+| Navigation for orchestrators  | ✅ Bidirectional links, local search       | ✅ Task organization      |
+| Governance                    | ✅ Local control, permission-based sharing | ✅ Workspace permissions  |
+| Collaboration                 | ✅ Shared markdown files, plugins          | ✅ Similar capabilities   |
 
 ### Primary Sources
+
 - [Obsidian Graph View](https://help.obsidian.md/Graph+view)
 - [Obsidian Dataview Plugin](https://github.com/obsidianmd/obsidian-dataview)
 
@@ -135,15 +139,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | Azure DevOps Boards | Traditional (Jira, Asana) |
-|---------|---------------------|---------------------------|
-| Hierarchical decision mapping | ✅ Epics → Features → User Stories → Tasks | ✅ Sub-tasks, epics |
-| Decision tree visualization | ✅ Boards views + Insights | ❌ Flat lists |
-| Navigation for orchestrators | ✅ Rich linking, search, and board views | ✅ Task organization |
-| Governance | ✅ Role-based access, templates, audit logs | ✅ Workspace permissions |
-| Collaboration | ✅ Team collaboration, comments, notifications | ✅ Similar capabilities |
+| Feature                       | Azure DevOps Boards                            | Traditional (Jira, Asana) |
+| ----------------------------- | ---------------------------------------------- | ------------------------- |
+| Hierarchical decision mapping | ✅ Epics → Features → User Stories → Tasks     | ✅ Sub-tasks, epics       |
+| Decision tree visualization   | ✅ Boards views + Insights                     | ❌ Flat lists             |
+| Navigation for orchestrators  | ✅ Rich linking, search, and board views       | ✅ Task organization      |
+| Governance                    | ✅ Role-based access, templates, audit logs    | ✅ Workspace permissions  |
+| Collaboration                 | ✅ Team collaboration, comments, notifications | ✅ Similar capabilities   |
 
 ### Primary Sources
+
 - [Azure DevOps Boards - Hierarchical Work Items](https://learn.microsoft.com/en-us/azure/devops/boards/work-items/hierarchical-work-items)
 - [Azure DevOps Boards - Insights](https://learn.microsoft.com/en-us/azure/devops/boards/insights)
 
@@ -163,15 +168,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | Taiga | Traditional (Jira, Asana) |
-|---------|-------|---------------------------|
-| Hierarchical decision mapping | ✅ Epics → Features → User Stories → Tasks | ✅ Sub-tasks, epics |
-| Decision tree visualization | ✅ Kanban boards with dependencies | ❌ Flat lists |
-| Navigation for orchestrators | ✅ Board views, custom workspaces | ✅ Task organization |
-| Governance | ✅ Role-based access, custom fields | ✅ Workspace permissions |
-| Collaboration | ✅ Team collaboration, comments | ✅ Similar capabilities |
+| Feature                       | Taiga                                      | Traditional (Jira, Asana) |
+| ----------------------------- | ------------------------------------------ | ------------------------- |
+| Hierarchical decision mapping | ✅ Epics → Features → User Stories → Tasks | ✅ Sub-tasks, epics       |
+| Decision tree visualization   | ✅ Kanban boards with dependencies         | ❌ Flat lists             |
+| Navigation for orchestrators  | ✅ Board views, custom workspaces          | ✅ Task organization      |
+| Governance                    | ✅ Role-based access, custom fields        | ✅ Workspace permissions  |
+| Collaboration                 | ✅ Team collaboration, comments            | ✅ Similar capabilities   |
 
 ### Primary Sources
+
 - [Taiga Documentation - Hierarchical Tasks](https://taiga.io/docs/api-projects/)
 - [Taiga Documentation - Epics and Features](https://taiga.io/docs/api-projects/)
 
@@ -191,15 +197,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | YouTrack | Traditional (Jira, Asana) |
-|---------|----------|---------------------------|
-| Hierarchical decision mapping | ✅ Epics → Features → User Stories → Tasks | ✅ Sub-tasks, epics |
-| Decision tree visualization | ✅ Work item linking + reports | ❌ Flat lists |
-| Navigation for orchestrators | ✅ Workspace-level views, custom workflows | ✅ Task organization |
-| Governance | ✅ Role-based access, workflow customization | ✅ Workspace permissions |
-| Collaboration | ✅ Team collaboration, comments | ✅ Similar capabilities |
+| Feature                       | YouTrack                                     | Traditional (Jira, Asana) |
+| ----------------------------- | -------------------------------------------- | ------------------------- |
+| Hierarchical decision mapping | ✅ Epics → Features → User Stories → Tasks   | ✅ Sub-tasks, epics       |
+| Decision tree visualization   | ✅ Work item linking + reports               | ❌ Flat lists             |
+| Navigation for orchestrators  | ✅ Workspace-level views, custom workflows   | ✅ Task organization      |
+| Governance                    | ✅ Role-based access, workflow customization | ✅ Workspace permissions  |
+| Collaboration                 | ✅ Team collaboration, comments              | ✅ Similar capabilities   |
 
 ### Primary Sources
+
 - [YouTrack Documentation - Hierarchical Tasks](https://youtrack.io/docs/guides/hierarchical-tasks)
 - [YouTrack Documentation - Workflows](https://youtrack.io/docs/guides/workflows)
 
@@ -219,15 +226,16 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | ClickUp | Traditional (Jira, Asana) |
-|---------|----------|---------------------------|
-| Hierarchical decision mapping | ✅ Nested tasks + workspaces | ✅ Sub-tasks, epics |
-| Decision tree visualization | ✅ Dashboards, Gantt, nested views | ❌ Flat lists |
-| Navigation for orchestrators | ✅ Multiple views (list, board, timeline) | ✅ Task organization |
-| Governance | ✅ Custom fields, permissions, workflows | ✅ Workspace permissions |
-| Collaboration | ✅ Real-time, comments, integrations | ✅ Similar capabilities |
+| Feature                       | ClickUp                                   | Traditional (Jira, Asana) |
+| ----------------------------- | ----------------------------------------- | ------------------------- |
+| Hierarchical decision mapping | ✅ Nested tasks + workspaces              | ✅ Sub-tasks, epics       |
+| Decision tree visualization   | ✅ Dashboards, Gantt, nested views        | ❌ Flat lists             |
+| Navigation for orchestrators  | ✅ Multiple views (list, board, timeline) | ✅ Task organization      |
+| Governance                    | ✅ Custom fields, permissions, workflows  | ✅ Workspace permissions  |
+| Collaboration                 | ✅ Real-time, comments, integrations      | ✅ Similar capabilities   |
 
 ### Primary Sources
+
 - [ClickUp Documentation - Hierarchical Tasks](https://clickup.com/docs/guides/hierarchical-tasks)
 - [ClickUp Documentation - Custom Fields](https://clickup.com/docs/guides/custom-fields)
 
@@ -247,31 +255,32 @@ This document compares issue tracker systems that support hierarchical decision 
 
 ### Comparison vs. Traditional Issue Trackers
 
-| Feature | Asana | Traditional (Jira, ClickUp) |
-|---------|-------|-----------------------------|
-| Hierarchical decision mapping | ✅ Projects → Tasks → Subtasks | ✅ Sub-tasks, epics |
-| Decision tree visualization | ✅ Timeline view, portfolio views | ❌ Flat lists |
-| Navigation for orchestrators | ✅ Timeline, board, list views | ✅ Task organization |
-| Governance | ✅ Custom fields, permissions | ✅ Workspace permissions |
-| Collaboration | ✅ Team collaboration, comments | ✅ Similar capabilities |
+| Feature                       | Asana                             | Traditional (Jira, ClickUp) |
+| ----------------------------- | --------------------------------- | --------------------------- |
+| Hierarchical decision mapping | ✅ Projects → Tasks → Subtasks    | ✅ Sub-tasks, epics         |
+| Decision tree visualization   | ✅ Timeline view, portfolio views | ❌ Flat lists               |
+| Navigation for orchestrators  | ✅ Timeline, board, list views    | ✅ Task organization        |
+| Governance                    | ✅ Custom fields, permissions     | ✅ Workspace permissions    |
+| Collaboration                 | ✅ Team collaboration, comments   | ✅ Similar capabilities     |
 
 ### Primary Sources
+
 - [Asana Documentation - Hierarchical Tasks](https://asana.com/docs/guides/hierarchical-tasks)
 - [Asana Documentation - Custom Fields](https://asana.com/docs/guides/custom-fields)
 
 ## Summary
 
-| System | Best For | Key Decision Tree Features |
-|--------|----------|----------------------------|
-| **GitHub Projects** | Open-source teams, Git-integrated workflows | Rich views, custom fields, automation, insights |
-| **Linear** | Developer-focused teams, analytics-driven decisions | Interactive insights, custom views, graph/table visualization |
-| **Notion** | Knowledge workers, flexible documentation | Database relations, linked pages, graph view (plugin) |
-| **Obsidian** | Personal/team knowledge bases | Native graph view, markdown-based decision trees |
-| **Azure DevOps Boards** | Enterprise software development | Epics/features hierarchy, work item linking, board views |
-| **Taiga** | Product management, agile teams | Epics → Features → User Stories → Tasks, kanban with dependencies |
-| **YouTrack** | Jira-like workflows, strict governance | Epics/features hierarchy, custom workflows, linking |
-| **ClickUp** | All-in-one work management | Nested tasks, custom fields, dashboards, multiple views |
-| **Asana** | Project portfolio management | Projects → Tasks → Subtasks, timeline view, custom fields |
+| System                  | Best For                                            | Key Decision Tree Features                                        |
+| ----------------------- | --------------------------------------------------- | ----------------------------------------------------------------- |
+| **GitHub Projects**     | Open-source teams, Git-integrated workflows         | Rich views, custom fields, automation, insights                   |
+| **Linear**              | Developer-focused teams, analytics-driven decisions | Interactive insights, custom views, graph/table visualization     |
+| **Notion**              | Knowledge workers, flexible documentation           | Database relations, linked pages, graph view (plugin)             |
+| **Obsidian**            | Personal/team knowledge bases                       | Native graph view, markdown-based decision trees                  |
+| **Azure DevOps Boards** | Enterprise software development                     | Epics/features hierarchy, work item linking, board views          |
+| **Taiga**               | Product management, agile teams                     | Epics → Features → User Stories → Tasks, kanban with dependencies |
+| **YouTrack**            | Jira-like workflows, strict governance              | Epics/features hierarchy, custom workflows, linking               |
+| **ClickUp**             | All-in-one work management                          | Nested tasks, custom fields, dashboards, multiple views           |
+| **Asana**               | Project portfolio management                        | Projects → Tasks → Subtasks, timeline view, custom fields         |
 
 ## Conclusion
 

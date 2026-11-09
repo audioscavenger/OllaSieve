@@ -73,9 +73,10 @@ function createClassApp(config, adapter, options = {}) {
 
   /**
    * @openapi
-   * /health:
+   * /class/health:
    *   get:
    *     operationId: getClassHealth
+   *     summary: OllaClass health on port 11401
    *     responses:
    *       '200':
    *         description: OK

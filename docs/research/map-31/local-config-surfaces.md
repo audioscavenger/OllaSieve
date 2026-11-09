@@ -10,14 +10,14 @@ these sources (issue #20 constraint: "Pull is read-only").
 
 ## Sources at a glance
 
-| Source | Path | Format | Size observed | Owner |
-|---|---|---|---|---|
-| OpenCode config | `~/.config/opencode/opencode.jsonc` | JSONC | 21 KB | OpenCode |
-| OpenCode state DB | `~/.local/share/opencode/opencode.db` | SQLite (WAL) | 82 MB + 15 MB WAL | OpenCode |
-| OpenChamber preferences | `~/.config/openchamber/preferences.json` | JSON (wrapped fields) | 6.4 KB | OpenChamber |
-| OpenChamber settings | `~/.config/openchamber/settings.json` | JSON (flat) | 7.9 KB | OpenChamber |
-| OpenChamber routing | `~/.config/openchamber/routing.json` | JSON | 0.96 KB | OpenChamber |
-| Stale model cache | `~/.cache/opencode/models.json` | JSON | 5.9 MB | OpenCode |
+| Source                  | Path                                     | Format                | Size observed     | Owner       |
+| ----------------------- | ---------------------------------------- | --------------------- | ----------------- | ----------- |
+| OpenCode config         | `~/.config/opencode/opencode.jsonc`      | JSONC                 | 21 KB             | OpenCode    |
+| OpenCode state DB       | `~/.local/share/opencode/opencode.db`    | SQLite (WAL)          | 82 MB + 15 MB WAL | OpenCode    |
+| OpenChamber preferences | `~/.config/openchamber/preferences.json` | JSON (wrapped fields) | 6.4 KB            | OpenChamber |
+| OpenChamber settings    | `~/.config/openchamber/settings.json`    | JSON (flat)           | 7.9 KB            | OpenChamber |
+| OpenChamber routing     | `~/.config/openchamber/routing.json`     | JSON                  | 0.96 KB           | OpenChamber |
+| Stale model cache       | `~/.cache/opencode/models.json`          | JSON                  | 5.9 MB            | OpenCode    |
 
 Paths above use the user home; on this machine the absolute roots are
 `E:/Users/eric/.config/...` and `E:/Users/eric/.local/share/...`.
@@ -56,20 +56,30 @@ Top-level keys observed: `$schema`, `shell`, `providers`, `websearch`, `agent`,
   "providers": {
     "ollama": {
       "settings": { "baseURL": "http://127.0.0.1:11434/v1" },
-      "options": { "timeout": 900000, "headerTimeout": 900000, "chunkTimeout": 900000 }
+      "options": {
+        "timeout": 900000,
+        "headerTimeout": 900000,
+        "chunkTimeout": 900000
+      }
     },
     "opencode": {
       "name": "OpenCode",
       "package": "aisdk:@ai-sdk/openai-compatible",
       "settings": {
-        "timeout": 900000, "headerTimeout": 900000, "chunkTimeout": 900000,
+        "timeout": 900000,
+        "headerTimeout": 900000,
+        "chunkTimeout": 900000,
         "baseURL": "https://opencode.ai/inference/openai/v1"
       },
       "models": {
         "beam-free": {
           "modelID": "beam-free",
           "name": "Beam Free",
-          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          },
           "limit": { "context": 1048576, "output": 131072 }
         }
       }
@@ -89,25 +99,25 @@ Top-level keys observed: `$schema`, `shell`, `providers`, `websearch`, `agent`,
 
 Field map (Pull-relevant):
 
-| Path | Type | Meaning |
-|---|---|---|
-| `providers` | object map | Provider definitions keyed by id |
-| `providers.<id>` | object | One provider |
-| `providers.<id>.name` | string | Display name (often absent for ollama) |
-| `providers.<id>.package` | string | SDK package spec |
-| `providers.<id>.settings` | object | Runtime settings; always has `baseURL` for usable providers |
-| `providers.<id>.settings.baseURL` | string | Upstream base URL |
-| `providers.<id>.settings.timeout` / `headerTimeout` / `chunkTimeout` | number | ms |
-| `providers.<id>.options` | object | HTTP client options (timeouts) |
-| `providers.<id>.models` | object map | Model overrides keyed by model id |
-| `providers.<id>.models.<mid>.modelID` | string | Upstream model id |
-| `providers.<id>.models.<mid>.name` | string | Display name |
-| `providers.<id>.models.<mid>.capabilities` | object | `tools`, `input[]`, `output[]` |
-| `providers.<id>.models.<mid>.limit` | object | `context`, `output` |
-| `agent.<name>.model` | string | `provider/model` reference |
-| `agent.<name>.fallback_models` | string[] | `provider/model` fallback chain |
-| `disabled_providers` | string[] | Provider ids turned off |
-| `websearch.provider` | string | Search provider id |
+| Path                                                                 | Type       | Meaning                                                     |
+| -------------------------------------------------------------------- | ---------- | ----------------------------------------------------------- |
+| `providers`                                                          | object map | Provider definitions keyed by id                            |
+| `providers.<id>`                                                     | object     | One provider                                                |
+| `providers.<id>.name`                                                | string     | Display name (often absent for ollama)                      |
+| `providers.<id>.package`                                             | string     | SDK package spec                                            |
+| `providers.<id>.settings`                                            | object     | Runtime settings; always has `baseURL` for usable providers |
+| `providers.<id>.settings.baseURL`                                    | string     | Upstream base URL                                           |
+| `providers.<id>.settings.timeout` / `headerTimeout` / `chunkTimeout` | number     | ms                                                          |
+| `providers.<id>.options`                                             | object     | HTTP client options (timeouts)                              |
+| `providers.<id>.models`                                              | object map | Model overrides keyed by model id                           |
+| `providers.<id>.models.<mid>.modelID`                                | string     | Upstream model id                                           |
+| `providers.<id>.models.<mid>.name`                                   | string     | Display name                                                |
+| `providers.<id>.models.<mid>.capabilities`                           | object     | `tools`, `input[]`, `output[]`                              |
+| `providers.<id>.models.<mid>.limit`                                  | object     | `context`, `output`                                         |
+| `agent.<name>.model`                                                 | string     | `provider/model` reference                                  |
+| `agent.<name>.fallback_models`                                       | string[]   | `provider/model` fallback chain                             |
+| `disabled_providers`                                                 | string[]   | Provider ids turned off                                     |
+| `websearch.provider`                                                 | string     | Search provider id                                          |
 
 Fragility:
 
@@ -155,16 +165,16 @@ populated inside the oauth `value`.
 
 Field map:
 
-| Column | Type | Meaning |
-|---|---|---|
-| `id` | text | Surrogate row id (`cred_...`), not provider identity |
-| `integration_id` | text | Provider identity (matches config provider id) |
-| `label` | text | Human label shown in UI |
-| `value` | text | JSON credential payload (shape below) |
-| `connector_id` | text | Unused/empty in observed data |
-| `method_id` | text | Unused/empty in observed data |
-| `active` | integer | 1 = live credential for that integration |
-| `time_created`, `time_updated` | integer | Unix ms |
+| Column                         | Type    | Meaning                                              |
+| ------------------------------ | ------- | ---------------------------------------------------- |
+| `id`                           | text    | Surrogate row id (`cred_...`), not provider identity |
+| `integration_id`               | text    | Provider identity (matches config provider id)       |
+| `label`                        | text    | Human label shown in UI                              |
+| `value`                        | text    | JSON credential payload (shape below)                |
+| `connector_id`                 | text    | Unused/empty in observed data                        |
+| `method_id`                    | text    | Unused/empty in observed data                        |
+| `active`                       | integer | 1 = live credential for that integration             |
+| `time_created`, `time_updated` | integer | Unix ms                                              |
 
 Value JSON shape per auth type (keys only, values redacted):
 
@@ -206,6 +216,7 @@ Notes:
   `integration_id`, credential row id, `active`, and `type` for status.
 
 ### 2.2 `account`, `account_state`, `control_
+
 account`, `account_state`, `control_account`
 
 Schemas:
@@ -232,13 +243,13 @@ tokens).
 
 Simple `key text PRIMARY KEY, value text`. Observed keys:
 
-| Key | Value length | Meaning |
-|---|---|---|
-| `models-dev:v2:catalog` | 11,258,226 chars | Provider/model catalog (231 providers, 8779 models) |
-| `models-dev:v2:catalog:meta` | 176 chars | `{ updatedAt, digest, etag }` |
-| `websearch:provider` | 8 chars | Search provider id, e.g. `"exa"` |
-| `plugin:...:chatgpt-agent-host-id` | 47 chars | Plugin state |
-| `job.background/...` | 305 chars | Background job record |
+| Key                                | Value length     | Meaning                                             |
+| ---------------------------------- | ---------------- | --------------------------------------------------- |
+| `models-dev:v2:catalog`            | 11,258,226 chars | Provider/model catalog (231 providers, 8779 models) |
+| `models-dev:v2:catalog:meta`       | 176 chars        | `{ updatedAt, digest, etag }`                       |
+| `websearch:provider`               | 8 chars          | Search provider id, e.g. `"exa"`                    |
+| `plugin:...:chatgpt-agent-host-id` | 47 chars         | Plugin state                                        |
+| `job.background/...`               | 305 chars        | Background job record                               |
 
 Catalog wrapper shape:
 
@@ -316,20 +327,20 @@ Wrapper format: `{ "version": 1, "fields": { "<name>": { "updatedAt": <ms>, "val
 
 Pull-relevant fields:
 
-| Field | Value type | Meaning |
-|---|---|---|
-| `favoriteModels` | `{providerID, modelID}[]` | Pinned models |
-| `recentModels` | `{providerID, modelID}[]` | Recently used models |
-| `hiddenModels` | array | Hidden model ids |
-| `collapsedModelProviders` | string[] | Collapsed provider groups in UI |
-| `customProviderIcons` | object | Provider icon overrides |
-| `defaultModel` | string | `provider/model` |
-| `lastSelectedModel` | string | `provider/model` |
-| `fallbackModel` | string | `provider/model` |
-| `providerOrder` | string[] | Display order of provider ids |
-| `defaultAgent` | string | Default agent name |
-| `recentEfforts` | object | `provider/model` -> effort list |
-| `recentAgents` | string[] | Recently used agents |
+| Field                     | Value type                | Meaning                         |
+| ------------------------- | ------------------------- | ------------------------------- |
+| `favoriteModels`          | `{providerID, modelID}[]` | Pinned models                   |
+| `recentModels`            | `{providerID, modelID}[]` | Recently used models            |
+| `hiddenModels`            | array                     | Hidden model ids                |
+| `collapsedModelProviders` | string[]                  | Collapsed provider groups in UI |
+| `customProviderIcons`     | object                    | Provider icon overrides         |
+| `defaultModel`            | string                    | `provider/model`                |
+| `lastSelectedModel`       | string                    | `provider/model`                |
+| `fallbackModel`           | string                    | `provider/model`                |
+| `providerOrder`           | string[]                  | Display order of provider ids   |
+| `defaultAgent`            | string                    | Default agent name              |
+| `recentEfforts`           | object                    | `provider/model` -> effort list |
+| `recentAgents`            | string[]                  | Recently used agents            |
 
 Example (shortened):
 
@@ -337,7 +348,10 @@ Example (shortened):
 {
   "version": 1,
   "fields": {
-    "defaultModel": { "updatedAt": 1793298848602, "value": "openrouter/openrouter/free" },
+    "defaultModel": {
+      "updatedAt": 1793298848602,
+      "value": "openrouter/openrouter/free"
+    },
     "favoriteModels": {
       "updatedAt": 1792968982270,
       "value": [
@@ -436,17 +450,17 @@ Read strategy: read JSON with retry. Do not write.
 
 Field map:
 
-| Path | Type | Meaning |
-|---|---|---|
-| `version` | number | Schema version |
-| `enabled` | boolean | Routing on/off |
-| `minConfidence` | number | Confidence threshold |
-| `preserveCache` | boolean | Cache preservation flag |
-| `safetyNet.enabled` / `threshold` | boolean / number | Safety net config |
-| `fallback.model` | `{providerID, modelID}` | Fallback model |
-| `categories.<name>.builtin` | boolean | Built-in category flag |
-| `categories.<name>.model` | `{providerID, modelID}` | Category model |
-| `categories.<name>.agent` | string | Agent to use |
+| Path                              | Type                    | Meaning                 |
+| --------------------------------- | ----------------------- | ----------------------- |
+| `version`                         | number                  | Schema version          |
+| `enabled`                         | boolean                 | Routing on/off          |
+| `minConfidence`                   | number                  | Confidence threshold    |
+| `preserveCache`                   | boolean                 | Cache preservation flag |
+| `safetyNet.enabled` / `threshold` | boolean / number        | Safety net config       |
+| `fallback.model`                  | `{providerID, modelID}` | Fallback model          |
+| `categories.<name>.builtin`       | boolean                 | Built-in category flag  |
+| `categories.<name>.model`         | `{providerID, modelID}` | Category model          |
+| `categories.<name>.agent`         | string                  | Agent to use            |
 
 Identity rule: `providerID`/`modelID` pair in each `model` object. Category
 names (`trivial`, `research`, `implement`, `hard`) are OpenChamber's; Pull
@@ -484,13 +498,13 @@ OpenCode is running because they handle WAL, locks, and config merging.
 
 ### CLI (works without the HTTP server for most reads)
 
-| Command | What it gives Pull |
-|---|---|
-| `opencode models` | Effective model list as `provider/model` lines (merged config + catalog) |
-| `opencode auth list` | Integrations and credentials with `stored`/`environment` status, labels |
-| `opencode debug config` | Merged config documents (array); secrets redacted as `***` |
-| `opencode debug paths` | Resolved `data`, `config`, `cache`, `state`, `db` paths |
-| `opencode debug agents` | Agent list |
+| Command                 | What it gives Pull                                                       |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `opencode models`       | Effective model list as `provider/model` lines (merged config + catalog) |
+| `opencode auth list`    | Integrations and credentials with `stored`/`environment` status, labels  |
+| `opencode debug config` | Merged config documents (array); secrets redacted as `***`               |
+| `opencode debug paths`  | Resolved `data`, `config`, `cache`, `state`, `db` paths                  |
+| `opencode debug agents` | Agent list                                                               |
 
 `opencode auth export` prints stored credentials **including secrets** as JSON.
 Pull must never call it (secret exfiltration risk) and must never store its
@@ -535,14 +549,14 @@ be started by Pull only if the user opts in; it is not the default.
 
 ## 8. Recommended read strategy (per source)
 
-| Source | When OpenCode/OpenChamber running | When stopped | Notes |
-|---|---|---|---|
-| `opencode.jsonc` | `opencode debug config` or file | File (JSONC parser) | Static; never changes at runtime except by user |
-| `opencode.db` | HTTP API / CLI | SQLite `mode=ro`, `query_only=ON` | Never write; cache catalog by digest |
-| `preferences.json` | File (retry on parse) | File (retry on parse) | Prefer over settings.json |
-| `settings.json` | File (retry on parse) | File (retry on parse) | Desktop/runtime values only |
-| `routing.json` | File (retry on parse) | File (retry on parse) | Check `enabled` |
-| `models.json` cache | Avoid | Avoid (offline fallback only) | Stale schema |
+| Source              | When OpenCode/OpenChamber running | When stopped                      | Notes                                           |
+| ------------------- | --------------------------------- | --------------------------------- | ----------------------------------------------- |
+| `opencode.jsonc`    | `opencode debug config` or file   | File (JSONC parser)               | Static; never changes at runtime except by user |
+| `opencode.db`       | HTTP API / CLI                    | SQLite `mode=ro`, `query_only=ON` | Never write; cache catalog by digest            |
+| `preferences.json`  | File (retry on parse)             | File (retry on parse)             | Prefer over settings.json                       |
+| `settings.json`     | File (retry on parse)             | File (retry on parse)             | Desktop/runtime values only                     |
+| `routing.json`      | File (retry on parse)             | File (retry on parse)             | Check `enabled`                                 |
+| `models.json` cache | Avoid                             | Avoid (offline fallback only)     | Stale schema                                    |
 
 ## 9. Worked example: building a provider list for Pull
 
@@ -562,7 +576,10 @@ Pull output (conceptual, no secrets):
 {
   "providerID": "openrouter",
   "source": "credential.integration_id",
-  "config": { "baseURL": "https://openrouter.ai/api/v1", "package": "aisdk:@ai-sdk/openrouter" },
+  "config": {
+    "baseURL": "https://openrouter.ai/api/v1",
+    "package": "aisdk:@ai-sdk/openrouter"
+  },
   "credential": { "rowID": "cred_...", "type": "key", "active": true },
   "catalog": { "env": ["OPENROUTER_API_KEY"], "modelCount": 300 },
   "openChamber": { "inProviderOrder": true, "usedByCategories": ["research"] },
