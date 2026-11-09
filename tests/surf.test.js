@@ -8,7 +8,7 @@ const os = require("os");
 
 const { openEntity, closeDatabase } = require("../backend/common/db");
 const { createSurfApp } = require("../backend/surf/app");
-const { MockAdapter } = require("../backend/adapters/adapter");
+const { MockAdapter } = require("../backend/common/adapter");
 const { insertPool } = require("../backend/gateway/pools");
 
 describe("surf", () => {

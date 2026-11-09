@@ -6,7 +6,7 @@ const {
   ProviderAdapter,
   MockAdapter,
   RealAdapter,
-} = require("../backend/adapters/adapter");
+} = require("../backend/common/adapter");
 
 describe("adapter", () => {
   describe("ProviderAdapter (base interface)", () => {

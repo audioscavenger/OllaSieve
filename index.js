@@ -9,7 +9,7 @@ const { loadConfig } = require("./backend/common/config");
 const { createClassApp } = require("./backend/class/app");
 const { createGatewayApp } = require("./backend/gateway/app");
 const { createSurfApp } = require("./backend/surf/app");
-const { RealAdapter } = require("./backend/adapters/adapter");
+const { RealAdapter } = require("./backend/common/adapter");
 const { startClassWarmup } = require("./backend/class/warmup");
 const {
   parseArgs,

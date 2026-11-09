@@ -3,7 +3,7 @@ const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
 const { classify } = require("../backend/class/classifier");
-const { MockAdapter } = require("../backend/adapters/adapter");
+const { MockAdapter } = require("../backend/common/adapter");
 
 const CONFIG = {
   server: { classPort: 11401 },
