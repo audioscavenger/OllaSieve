@@ -60,6 +60,11 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 - `GET /api/logs` - Buffered events after a cursor - `getGatewayLogs`
 - `GET /api/logs/stream` - Server-Sent Events log stream - `getGatewayLogStream`
 
+### Pull
+
+- `GET /api/pull/preview` - Preview a Pull against the accounts table - `getGatewayPullPreview`
+- `POST /api/pull` - Apply a Pull in one transaction, after capturing a snapshot - `postGatewayPull`
+
 ### Sounds
 
 - `GET /api/sounds` - Sound manifest grouped by category and type - `getGatewaySounds`

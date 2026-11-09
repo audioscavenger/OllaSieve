@@ -22,6 +22,7 @@ const { openEntity, closeDatabase } = require("../common/db");
 const {
   createAccount,
   getAccount,
+  listAccounts,
   updateAccount,
   deleteAccount,
   resolveCredential,
@@ -36,6 +37,7 @@ const { collectUsage } = require("./usage");
 const { collectStats } = require("./stats");
 const { getEvents, getCursor, subscribe } = require("../common/log-buffer");
 const { buildManifest } = require("./sounds");
+const pull = require("./pull");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -84,22 +86,28 @@ function captureTable(db, entity, table) {
  * @returns {number} Number of rows restored.
  */
 function restoreSnapshotRows(db, table, rows) {
-  if (!rows || rows.length === 0) return 0;
-  const cols = Object.keys(rows[0]);
+  const rowsToRestore = rows || [];
+  // An empty snapshot is a real state: the table was empty before the capture,
+  // so restoring it must clear whatever the last action wrote.
+  const del = db.prepare(`DELETE FROM ${quoteIdent(table)}`);
+  if (rowsToRestore.length === 0) {
+    db.transaction(() => del.run())();
+    return 0;
+  }
+  const cols = Object.keys(rowsToRestore[0]);
   const colList = cols.map((c) => quoteIdent(c)).join(", ");
   const placeholders = cols.map(() => "?").join(", ");
   const insert = db.prepare(
     `INSERT INTO ${quoteIdent(table)} (${colList}) VALUES (${placeholders})`
   );
-  const del = db.prepare(`DELETE FROM ${quoteIdent(table)}`);
-  const run = db.transaction((rowsToRestore) => {
+  const run = db.transaction((toInsert) => {
     del.run();
-    for (const row of rowsToRestore) {
+    for (const row of toInsert) {
       insert.run(...cols.map((c) => row[c]));
     }
   });
-  run(rows);
-  return rows.length;
+  run(rowsToRestore);
+  return rowsToRestore.length;
 }
 
 /**
@@ -274,29 +282,38 @@ function createGatewayApp(config, options = {}) {
 
   const settingsPath = settingsDbPath(config);
   const settingsDb = openEntity("settings", settingsPath);
-  const usageDb = openEntity("usage", path.join(path.dirname(settingsPath), "usage.db"));
+  const usageDb = openEntity(
+    "usage",
+    path.join(path.dirname(settingsPath), "usage.db")
+  );
+  const accountsDb = openEntity("accounts", entityDbPath(config, "accounts"));
   const token = ensureGatewayToken(settingsDb);
   app.locals.gatewayToken = token;
   app.locals.settingsDb = settingsDb;
   app.locals.usageDb = usageDb;
+  app.locals.accountsDb = accountsDb;
   supervisor.setSettingsDb(settingsDb);
 
   /**
-   * Middleware chain applied to /api/snapshots mutations: requires a valid
-   * gateway token and a loopback Origin before any handler runs.
+   * Guards every mutation surface with token + loopback Origin. Reads stay open
+   * on loopback, so the page can poll without a token in the URL.
    */
-  app.use("/api/snapshots", requireToken(token), requireLoopbackOrigin());
-
-  /**
-   * Middleware chain applied to /api/pools mutations: requires a valid
-   * gateway token and a loopback Origin before any handler runs.
-   */
-  app.use("/api/pools", requireToken(token), requireLoopbackOrigin());
-  app.use("/api/components", requireToken(token), requireLoopbackOrigin());
-  app.use("/api/settings", (req, res, next) => {
-    if (req.method === "GET") return next();
-    return requireToken(token)(req, res, () => requireLoopbackOrigin()(req, res, next));
-  });
+  const requireMutationAuth = (req, res, next) => {
+    if (req.method === "GET" || req.method === "HEAD") return next();
+    return requireToken(token)(req, res, () =>
+      requireLoopbackOrigin()(req, res, next)
+    );
+  };
+  for (const surface of [
+    "/api/snapshots",
+    "/api/pools",
+    "/api/components",
+    "/api/settings",
+    "/api/accounts",
+    "/api/pull",
+  ]) {
+    app.use(surface, requireMutationAuth);
+  }
 
   /**
    * @openapi
@@ -351,8 +368,8 @@ function createGatewayApp(config, options = {}) {
    *       '200':
    *         description: OK
    */
-  app.post("/api/components/:id/start", (req, res) => {
-    const result = supervisor.startComponent(config, req.params.id);
+  app.post("/api/components/:id/start", async (req, res) => {
+    const result = await supervisor.startComponent(config, req.params.id);
     res.json({ component: result });
   });
 
@@ -365,8 +382,8 @@ function createGatewayApp(config, options = {}) {
    *       '200':
    *         description: OK
    */
-  app.post("/api/components/:id/stop", (req, res) => {
-    const result = supervisor.stopComponent(config, req.params.id);
+  app.post("/api/components/:id/stop", async (req, res) => {
+    const result = await supervisor.stopComponent(config, req.params.id);
     res.json({ component: result });
   });
 
@@ -394,8 +411,10 @@ function createGatewayApp(config, options = {}) {
 
   app.put("/api/settings", (req, res) => {
     const body = req.body || {};
-    if (body.autoMode !== undefined) supervisor.setAutoMode(Boolean(body.autoMode));
-    if (body.autoRecovery !== undefined) supervisor.setAutoRecovery(Boolean(body.autoRecovery));
+    if (body.autoMode !== undefined)
+      supervisor.setAutoMode(Boolean(body.autoMode));
+    if (body.autoRecovery !== undefined)
+      supervisor.setAutoRecovery(Boolean(body.autoRecovery));
     if (body.logWidth !== undefined) supervisor.setLogWidth(body.logWidth);
     res.json({
       autoMode: supervisor.getAutoMode(),
@@ -415,7 +434,7 @@ function createGatewayApp(config, options = {}) {
    */
   app.get("/api/usage", (req, res) => {
     const window = req.query.window || "day";
-    const accounts = collectUsage(settingsDb, usageDb, window);
+    const accounts = collectUsage(settingsDb, usageDb, accountsDb, window);
     res.json({ accounts });
   });
 
@@ -430,8 +449,10 @@ function createGatewayApp(config, options = {}) {
    */
   app.get("/api/usage/:account/models", (req, res) => {
     const window = req.query.window || "day";
-    const accounts = collectUsage(settingsDb, usageDb, window);
-    const found = accounts.find((a) => a.account === decodeURIComponent(req.params.account));
+    const accounts = collectUsage(settingsDb, usageDb, accountsDb, window);
+    const found = accounts.find(
+      (a) => a.account === decodeURIComponent(req.params.account)
+    );
     res.json({ models: found ? found.models : [] });
   });
 
@@ -665,18 +686,7 @@ function createGatewayApp(config, options = {}) {
    *         description: OK
    */
   app.get("/api/accounts", (req, res) => {
-    const entityDb = openEntity("accounts", entityDbPath(config, "accounts"));
-    let rows;
-    try {
-      rows = entityDb
-        .prepare(
-          "SELECT id, provider_id, label, auth_type, status, created_at, updated_at FROM accounts"
-        )
-        .all();
-    } finally {
-      closeDatabase(entityDb);
-    }
-    res.json({ accounts: rows });
+    res.json({ accounts: listAccounts(accountsDb) });
   });
 
   /**
@@ -688,10 +698,9 @@ function createGatewayApp(config, options = {}) {
    *       '201':
    *         description: Created
    */
-  app.post("/api/accounts", async (req, res) => {
+  app.post("/api/accounts", (req, res) => {
     try {
-      const account = await createAccount(req);
-      res.status(201).json(account);
+      res.status(201).json(createAccount(accountsDb, req.body || {}));
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -706,19 +715,15 @@ function createGatewayApp(config, options = {}) {
    *       '200':
    *         description: OK
    */
-  app.get("/api/accounts/:id", async (req, res) => {
-    try {
-      const account = await getAccount(req.params.id);
-      if (!account) {
-        return res.status(404).json({ error: "Account not found" });
-      }
-      res.json(account);
-    } catch (err) {
-      res.status(400).json({ error: err.message });
+  app.get("/api/accounts/:id", (req, res) => {
+    const account = getAccount(accountsDb, req.params.id);
+    if (!account) {
+      return res.status(404).json({ error: "Account not found" });
     }
+    res.json(account);
   });
 
-/**
+  /**
    * @openapi
    * /api/accounts/{id}:
    *   put:
@@ -727,9 +732,12 @@ function createGatewayApp(config, options = {}) {
    *       '200':
    *         description: OK
    */
-  app.put("/api/accounts/:id", async (req, res) => {
+  app.put("/api/accounts/:id", (req, res) => {
     try {
-      const account = await updateAccount(req.params.id, req.body);
+      const account = updateAccount(accountsDb, req.params.id, req.body || {});
+      if (!account) {
+        return res.status(404).json({ error: "Account not found" });
+      }
       res.json(account);
     } catch (err) {
       res.status(400).json({ error: err.message });
@@ -745,16 +753,11 @@ function createGatewayApp(config, options = {}) {
    *       '200':
    *         description: OK
    */
-  app.delete("/api/accounts/:id", async (req, res) => {
-    try {
-      const changes = await deleteAccount(req.params.id);
-      if (changes === 0) {
-        return res.status(404).json({ error: "Account not found" });
-      }
-      res.json({ deleted: true, id: req.params.id });
-    } catch (err) {
-      res.status(400).json({ error: err.message });
+  app.delete("/api/accounts/:id", (req, res) => {
+    if (!deleteAccount(accountsDb, req.params.id)) {
+      return res.status(404).json({ error: "Account not found" });
     }
+    res.json({ deleted: true, id: req.params.id });
   });
 
   /**
@@ -766,13 +769,60 @@ function createGatewayApp(config, options = {}) {
    *       '200':
    *         description: OK
    */
-  app.post("/api/accounts/:providerId/resolveCredential", async (req, res) => {
-    try {
-      const credential = await resolveCredential(req.params.providerId);
-      res.json({ credential });
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
+  app.post("/api/accounts/:providerId/resolveCredential", (req, res) => {
+    res.json({
+      credential: resolveCredential(accountsDb, req.params.providerId),
+    });
+  });
+
+  /** Pull source path: config override, else the repo's OpenChamber export. */
+  const pullSourcePath =
+    (config.pull && config.pull.sourcePath) ||
+    path.join(__dirname, "..", "..", "openchamber-providers.json");
+
+  /**
+   * @openapi
+   * /api/pull/preview:
+   *   get:
+   *     operationId: getGatewayPullPreview
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/pull/preview", (req, res) => {
+    const source = pull.readSource(pullSourcePath);
+    res.json(pull.preview(accountsDb, source));
+  });
+
+  /**
+   * @openapi
+   * /api/pull:
+   *   post:
+   *     operationId: postGatewayPull
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.post("/api/pull", (req, res) => {
+    const source = pull.readSource(pullSourcePath);
+    const plan = pull.preview(accountsDb, source);
+    // Capture the pre-pull rows so Undo can restore them.
+    const captured = captureTable(accountsDb, "accounts", "accounts");
+    const payload = JSON.stringify({
+      entity: "accounts",
+      table: "accounts",
+      rows: captured,
+      capturedAt: new Date().toISOString(),
+    });
+    const info = settingsDb
+      .prepare("INSERT INTO snapshots (action, payload) VALUES (?, ?)")
+      .run("pull", payload);
+    const applied = pull.apply(accountsDb, plan);
+    res.json({
+      applied,
+      counts: plan.counts,
+      snapshotId: Number(info.lastInsertRowid),
+    });
   });
 
   /**
@@ -926,7 +976,9 @@ function createGatewayApp(config, options = {}) {
   // Must be registered before the SPA fallback so real files win.
   app.use(
     "/assets",
-    express.static(path.join(__dirname, "..", "..", "frontend", "dist", "assets"))
+    express.static(
+      path.join(__dirname, "..", "..", "frontend", "dist", "assets")
+    )
   );
 
   /**
@@ -964,6 +1016,11 @@ function createGatewayApp(config, options = {}) {
     }
     try {
       closeDatabase(usageDb);
+    } catch (_) {
+      /* best effort */
+    }
+    try {
+      closeDatabase(accountsDb);
     } catch (_) {
       /* best effort */
     }

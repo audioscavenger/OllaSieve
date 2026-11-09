@@ -1,147 +1,141 @@
 /**
  * Accounts module - CRUD operations for user accounts.
- * Implements resolveCredential with precedence: env -> store -> OpenCode (never persisted).
+ *
+ * Every function takes an open accounts database handle, so no module opens a
+ * database from a hard-coded relative path. Credentials resolve with precedence
+ * env -> store -> OpenCode, and are never returned to a client.
  */
 
 const crypto = require("crypto");
-const path = require("path");
-const { openEntity } = require("../common/db");
+
+/** Columns safe to return to a client; credential_ref never leaves the process. */
+const PUBLIC_COLUMNS =
+  "id, provider_id, label, auth_type, status, created_at, updated_at";
 
 /**
  * Creates a new account.
- * @param {Object} req - Express request object
- * @param {string} req.body.provider_id - Provider ID for the account
- * @param {string} req.body.label - Account label
- * @param {string} req.body.auth_type - Authentication type (e.g., "openai", "ollama")
- * @returns {Promise<Object>} Created account object
+ * @param {import("better-sqlite3").Database} db - Accounts entity database.
+ * @param {object} input - { provider_id, label, auth_type }.
+ * @returns {object} Created account (no secret).
  */
-async function createAccount(req) {
-  const { provider_id, label, auth_type } = req.body;
+function createAccount(db, input) {
+  const { provider_id, label, auth_type } = input || {};
   if (!provider_id || !label) {
     throw new Error("provider_id and label are required");
   }
 
-  const entityDb = openEntity(
-    "accounts",
-    path.join(process.cwd(), "accounts.db")
-  );
   const account = {
     id: crypto.randomUUID(),
     provider_id,
     label,
-    auth_type,
+    auth_type: auth_type || null,
     status: "unknown",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
 
-  await entityDb
-    .prepare(
-      "INSERT INTO accounts (id, provider_id, label, auth_type, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    )
-    .run(account);
+  db.prepare(
+    `INSERT INTO accounts (id, provider_id, label, auth_type, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    account.id,
+    account.provider_id,
+    account.label,
+    account.auth_type,
+    account.status,
+    account.created_at,
+    account.updated_at
+  );
 
   return account;
 }
 
 /**
- * Reads an account by ID.
- * @param {string} id - Account ID
- * @returns {Promise<Object>} Account object
+ * Reads an account by id.
+ * @param {import("better-sqlite3").Database} db - Accounts entity database.
+ * @param {string} id - Account id.
+ * @returns {object|null} Account (no secret), or null.
  */
-async function getAccount(id) {
-  const entityDb = openEntity(
-    "accounts",
-    path.join(process.cwd(), "accounts.db")
+function getAccount(db, id) {
+  return (
+    db.prepare(`SELECT ${PUBLIC_COLUMNS} FROM accounts WHERE id = ?`).get(id) ||
+    null
   );
-  const row = await entityDb
-    .prepare("SELECT * FROM accounts WHERE id = ?")
-    .run(id);
-  return row;
 }
 
 /**
- * Updates an account.
- * @param {string} id - Account ID
- * @param {Object} updates - Fields to update
- * @returns {Promise<Object>} Updated account object
+ * Lists every account, newest first.
+ * @param {import("better-sqlite3").Database} db - Accounts entity database.
+ * @returns {Array<object>} Accounts (no secrets).
  */
-async function updateAccount(id, updates) {
-  const entityDb = openEntity(
-    "accounts",
-    path.join(process.cwd(), "accounts.db")
+function listAccounts(db) {
+  return db
+    .prepare(`SELECT ${PUBLIC_COLUMNS} FROM accounts ORDER BY created_at DESC`)
+    .all();
+}
+
+/**
+ * Updates an account's mutable fields.
+ * @param {import("better-sqlite3").Database} db - Accounts entity database.
+ * @param {string} id - Account id.
+ * @param {object} updates - { label?, auth_type?, status?, credential_ref? }.
+ * @returns {object|null} Updated account (no secret), or null when absent.
+ */
+function updateAccount(db, id, updates) {
+  const allowed = ["label", "auth_type", "status", "credential_ref"];
+  const fields = Object.keys(updates || {}).filter(
+    (key) => allowed.includes(key) && updates[key] !== undefined
   );
-  const setClauses = [];
-  const values = [];
-  for (const [key, value] of Object.entries(updates)) {
-    if (key !== "id") {
-      setClauses.push(`UPDATE accounts SET ${key} = ? WHERE id = ?`);
-      values.push(value);
-    }
-  }
-  if (setClauses.length === 0) {
+  if (fields.length === 0) {
     throw new Error("No fields to update");
   }
-  const query = {
-    ...setClauses,
-    values: [...values, id],
-  };
-  const result = await entityDb
-    .prepare("SELECT * FROM accounts WHERE id = ?")
-    .run(...query);
-  return result[0];
+  const setClause = fields.map((key) => `${key} = ?`).join(", ");
+  const values = fields.map((key) => updates[key]);
+  const info = db
+    .prepare(`UPDATE accounts SET ${setClause}, updated_at = ? WHERE id = ?`)
+    .run(...values, new Date().toISOString(), id);
+  if (info.changes === 0) return null;
+  return getAccount(db, id);
 }
 
 /**
  * Deletes an account.
- * @param {string} id - Account ID
- * @returns {Promise<number>} Number of rows deleted
+ * @param {import("better-sqlite3").Database} db - Accounts entity database.
+ * @param {string} id - Account id.
+ * @returns {boolean} True when a row was deleted.
  */
-async function deleteAccount(id) {
-  const entityDb = openEntity(
-    "accounts",
-    path.join(process.cwd(), "accounts.db")
-  );
-  const result = await entityDb
-    .prepare("DELETE FROM accounts WHERE id = ?")
-    .run(id);
-  return result.changes;
+function deleteAccount(db, id) {
+  return db.prepare("DELETE FROM accounts WHERE id = ?").run(id).changes > 0;
 }
 
 /**
- * Resolves credential for a provider with precedence: env -> store -> OpenCode (never persisted).
- * @param {string} providerId - Provider ID
- * @returns {string} Resolved credential reference
+ * Resolves a credential with precedence: env -> store -> OpenCode.
+ * The value is never persisted or returned to a client.
+ * @param {import("better-sqlite3").Database} db - Accounts entity database.
+ * @param {string} providerId - Provider id.
+ * @returns {string|null} Credential reference, or null when unavailable.
  */
-async function resolveCredential(providerId) {
-  // 1. Check environment variable first (highest precedence)
-  const envValue = process.env[providerId] || null;
-  if (envValue) {
-    return envValue;
-  }
+function resolveCredential(db, providerId) {
+  const envValue = process.env[providerId];
+  if (envValue) return envValue;
 
-  // 2. Check stored value in the accounts table (second precedence)
-  const entityDb = openEntity(
-    "accounts",
-    path.join(process.cwd(), "accounts.db")
-  );
-  const storedRow = await entityDb
-    .prepare("SELECT credential_ref FROM accounts WHERE provider_id = ?")
-    .run(providerId);
-  if (storedRow.length > 0) {
-    return storedRow[0].credential_ref;
-  }
+  const stored = db
+    .prepare(
+      "SELECT credential_ref FROM accounts WHERE provider_id = ? AND credential_ref IS NOT NULL LIMIT 1"
+    )
+    .get(providerId);
+  if (stored && stored.credential_ref) return stored.credential_ref;
 
-  // 3. Fallback to OpenCode (third precedence) - never persisted
-  // This is where we would look up credentials from OpenCode's system
-  // For now, return a placeholder indicating OpenCode lookup
-  return "opencode_credential_lookup";
+  // OpenCode lookup is not wired yet; report absence rather than a fake value.
+  return null;
 }
 
 module.exports = {
   createAccount,
   getAccount,
+  listAccounts,
   updateAccount,
   deleteAccount,
   resolveCredential,
+  PUBLIC_COLUMNS,
 };

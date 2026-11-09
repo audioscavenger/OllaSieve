@@ -18,7 +18,9 @@ function setSettingsDb(db) {
 function getSetting(key, fallback) {
   if (!settingsDb) return fallback;
   try {
-    const row = settingsDb.prepare("SELECT value FROM settings WHERE key = ?").get(key);
+    const row = settingsDb
+      .prepare("SELECT value FROM settings WHERE key = ?")
+      .get(key);
     return row ? row.value : fallback;
   } catch (_) {
     return fallback;
@@ -29,11 +31,15 @@ function setSetting(key, value) {
   if (!settingsDb) return;
   try {
     settingsDb
-      .prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .prepare(
+        "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+      )
       .run(key, String(value));
   } catch (_) {
     try {
-      settingsDb.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)").run(key, String(value));
+      settingsDb
+        .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")
+        .run(key, String(value));
     } catch (__) {
       /* best effort */
     }
@@ -45,15 +51,23 @@ function portFor(id, config) {
   const fallback = lower === "class" ? 11401 : 11400;
   const cfg = config && config.server ? config.server : {};
   const key = lower + "Port";
-  return Number(cfg[key]) || fallback;
+  // Keep an explicit 0 (ephemeral port); only fall back when unset.
+  return cfg[key] === undefined || cfg[key] === null
+    ? fallback
+    : Number(cfg[key]);
 }
 
 function findHandle(id) {
   const lower = String(id || "").toLowerCase();
   for (const h of servers) {
-    if (!h || !h.app) continue;
-    const name = String(h.app.name || "").toLowerCase();
-    if (name.includes(lower)) return h;
+    if (!h) continue;
+    // index.js tags each handle with its component id; fall back to the app
+    // locals so a caller that registered bare handles still resolves.
+    if (h.id && String(h.id).toLowerCase() === lower) return h;
+    const label = String(
+      (h.app && h.app.locals && h.app.locals.componentId) || ""
+    ).toLowerCase();
+    if (label === lower) return h;
   }
   return null;
 }
@@ -61,7 +75,8 @@ function findHandle(id) {
 function describeState(handle) {
   if (!handle || !handle.server) return "stopped";
   const srv = handle.server;
-  if (typeof srv.listening === "boolean") return srv.listening ? "running" : "stopped";
+  if (typeof srv.listening === "boolean")
+    return srv.listening ? "running" : "stopped";
   return "stopped";
 }
 
@@ -88,40 +103,62 @@ function getStatus(config) {
   return rows;
 }
 
+/**
+ * Starts a component, resolving once the socket is listening.
+ * Idempotent: starting a running component resolves with its current state.
+ * @param {object} config - Loaded config for the port and host.
+ * @param {string} id - Component id.
+ * @returns {Promise<{id: string, state: string}>} Component state.
+ */
 function startComponent(config, id) {
   const handle = findHandle(id);
   if (!handle || !handle.server) {
-    return { id, state: "stopped" };
+    return Promise.resolve({ id, state: "stopped" });
   }
   const srv = handle.server;
   if (srv.listening) {
-    return { id, state: "running" };
+    return Promise.resolve({ id, state: "running" });
   }
   const port = portFor(id, config);
   const host = (config && config.server && config.server.host) || "127.0.0.1";
-  try {
-    srv.listen(port, host);
-  } catch (_) {
-    /* best effort */
-  }
-  return { id, state: srv.listening ? "running" : "stopped" };
+  return new Promise((resolve) => {
+    const done = () =>
+      resolve({ id, state: srv.listening ? "running" : "stopped" });
+    srv.once("listening", done);
+    srv.once("error", done);
+    try {
+      srv.listen(port, host);
+    } catch (_) {
+      done();
+    }
+  });
 }
 
+/**
+ * Stops a component, resolving once the socket is closed. Idempotent.
+ * @param {object} config - Loaded config (unused; kept for a symmetric API).
+ * @param {string} id - Component id.
+ * @returns {Promise<{id: string, state: string}>} Component state.
+ */
 function stopComponent(config, id) {
   const handle = findHandle(id);
   if (!handle || !handle.server) {
-    return { id, state: "stopped" };
+    return Promise.resolve({ id, state: "stopped" });
   }
   const srv = handle.server;
   if (!srv.listening) {
-    return { id, state: "stopped" };
+    return Promise.resolve({ id, state: "stopped" });
   }
-  try {
-    srv.close();
-  } catch (_) {
-    /* best effort */
-  }
-  return { id, state: srv.listening ? "running" : "stopped" };
+  return new Promise((resolve) => {
+    const done = () =>
+      resolve({ id, state: srv.listening ? "running" : "stopped" });
+    srv.once("close", done);
+    try {
+      srv.close(done);
+    } catch (_) {
+      done();
+    }
+  });
 }
 
 function getAutoMode() {

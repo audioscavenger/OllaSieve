@@ -11,7 +11,11 @@
  */
 
 const express = require("express");
-const { createLogger, resolveLogWidth, truncateToWidth } = require("../common/logger");
+const {
+  createLogger,
+  resolveLogWidth,
+  truncateToWidth,
+} = require("../common/logger");
 const { createRequestLogger } = require("../common/request-log");
 const { classify } = require("../class/classifier");
 const { getPools } = require("../gateway/pools");
@@ -126,7 +130,9 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         ? (() => {
             try {
               const r = settingsDb
-                .prepare("SELECT value FROM settings WHERE key = 'surf.autoMode'")
+                .prepare(
+                  "SELECT value FROM settings WHERE key = 'surf.autoMode'"
+                )
                 .get();
               return !r || r.value !== "false";
             } catch (_) {
@@ -137,7 +143,9 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       // Whether the request asked OllaSurf to route automatically.
       const autoMode =
         persistedAuto &&
-        (!body.model || body.model === "auto" || body.model === "ollasurf/auto");
+        (!body.model ||
+          body.model === "auto" ||
+          body.model === "ollasurf/auto");
 
       // Get all pools from settings
       const allPools = settingsDb ? getPools(settingsDb) : [];
@@ -237,6 +245,19 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               body: { model: entry.model, messages: body.messages },
             };
 
+            // Debug mode shows the full prompt, body and sent headers.
+            log.debug("provider_request", "provider request body", {
+              requestId: turn.requestId,
+              turnId: turn.turnId,
+              sessionId: turn.sessionId,
+              category,
+              provider: entry.provider,
+              model: entry.model,
+              prompt,
+              body: request.body,
+              headersSent: request.headers,
+            });
+
             const response = await adapter.call(request);
 
             // Record usage: one row per Request, carrying its Turn identity.
@@ -278,6 +299,20 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               durationMs: Date.now() - turnStartedAt,
               switches,
               outcome: "ok",
+            });
+
+            // Debug mode shows the reply body and received headers.
+            log.debug("provider_response", "provider response body", {
+              requestId: turn.requestId,
+              turnId: turn.turnId,
+              provider: entry.provider,
+              model: entry.model,
+              status: response.status,
+              latencyMs: response.latencyMs,
+              tokensIn: response.usage ? response.usage.tokensIn || 0 : 0,
+              tokensOut: response.usage ? response.usage.tokensOut || 0 : 0,
+              body: response.body,
+              headersReceived: response.headers || null,
             });
 
             // Check for breach (429/403 or cap exceeded)

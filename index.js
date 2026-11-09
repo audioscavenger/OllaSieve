@@ -91,7 +91,7 @@ async function startServers(config, adapter, debug) {
     }
     process.exit(1);
   });
-  servers.push({ app: surfApp, server: surfServer });
+  servers.push({ id: "surf", app: surfApp, server: surfServer });
 
   if (classApp) {
     const classServer = classApp.listen(
@@ -125,7 +125,12 @@ async function startServers(config, adapter, debug) {
     // than OpenChamber's 4s Jev timeout, so the first real classification
     // would time out on the caller's side even though the answer arrives.
     const classWarmup = startClassWarmup(config, adapter, { debug });
-    servers.push({ app: classApp, server: classServer, warmup: classWarmup });
+    servers.push({
+      id: "class",
+      app: classApp,
+      server: classServer,
+      warmup: classWarmup,
+    });
   } else {
     console.log("OllaClass disabled (class.enabled = false)");
   }
@@ -161,7 +166,7 @@ async function startServers(config, adapter, debug) {
     }
     process.exit(1);
   });
-  servers.push({ app: gatewayApp, server: gatewayServer });
+  servers.push({ id: "gateway", app: gatewayApp, server: gatewayServer });
   try {
     const supervisor = require("./backend/gateway/supervisor");
     supervisor.setServers(servers);

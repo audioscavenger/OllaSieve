@@ -42,7 +42,8 @@
     "noData": "Nothing to show yet.",
     "noTurns": "No Turns yet. They appear once an agent sends a prompt.",
     "noPools": "No pools yet. Add entries in Surf Settings.",
-    "noClassifications": "No classifications yet. They appear once a prompt is classified."
+    "noClassifications": "No classifications yet. They appear once a prompt is classified.",
+    "noAccounts": "No accounts yet. Add one or Pull provider config."
   },
   "surf": {
     "today": "Today",
@@ -61,6 +62,42 @@
   "activity": {
     "turns": "Recent Turns",
     "classifications": "Last classifications"
+  },
+  "common": {
+    "add": "Add",
+    "remove": "Remove",
+    "cancel": "Cancel"
+  },
+  "settings": {
+    "gatewayTitle": "Gateway Settings"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "providerId": "provider id",
+    "label": "label",
+    "authType": "auth type"
+  },
+  "pull": {
+    "title": "Pull and undo",
+    "preview": "Pull config",
+    "undo": "Undo last sync",
+    "confirm": "Confirm Pull",
+    "added": "{{n}} added",
+    "changed": "{{n}} changed",
+    "conflicting": "{{n}} conflicting",
+    "ignored": "{{n}} ignored",
+    "applied": "Pull applied: {{added}} added, {{changed}} changed.",
+    "restored": "Restored the last snapshot.",
+    "noSnapshot": "No snapshot to restore."
+  },
+  "pools": {
+    "addEntry": "Add entry",
+    "name": "pool",
+    "model": "model",
+    "provider": "provider",
+    "account": "account",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "rail": {
     "title": "Usage",

@@ -31,7 +31,10 @@ async function getToken() {
  */
 async function request(path, init = {}) {
   const token = await getToken().catch(() => null);
-  const headers = { "Content-Type": "application/json", ...(init.headers || {}) };
+  const headers = {
+    "Content-Type": "application/json",
+    ...(init.headers || {}),
+  };
   if (token) headers["X-Gateway-Token"] = token;
   // Gateway uses the token via query? The backend reads req.headers['x-gateway-token'] or body. Use header.
   let res;
@@ -66,7 +69,9 @@ export async function getStatus() {
  * @returns {Promise<object>}
  */
 export async function startComponent(id) {
-  return request(`/api/components/${encodeURIComponent(id)}/start`, { method: "POST" });
+  return request(`/api/components/${encodeURIComponent(id)}/start`, {
+    method: "POST",
+  });
 }
 
 /**
@@ -75,7 +80,9 @@ export async function startComponent(id) {
  * @returns {Promise<object>}
  */
 export async function stopComponent(id) {
-  return request(`/api/components/${encodeURIComponent(id)}/stop`, { method: "POST" });
+  return request(`/api/components/${encodeURIComponent(id)}/stop`, {
+    method: "POST",
+  });
 }
 
 /**
@@ -92,7 +99,10 @@ export async function getSettings() {
  * @returns {Promise<object>}
  */
 export async function putSettings(body) {
-  return request("/api/settings", { method: "PUT", body: JSON.stringify(body) });
+  return request("/api/settings", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 }
 
 /**
@@ -128,7 +138,10 @@ export async function createPool(body) {
  * @returns {Promise<object>}
  */
 export async function updatePool(id, body) {
-  return request(`/api/pools/${id}`, { method: "PUT", body: JSON.stringify(body) });
+  return request(`/api/pools/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 }
 
 /**
@@ -154,7 +167,10 @@ export async function getAccounts() {
  * @returns {Promise<object>}
  */
 export async function createAccount(body) {
-  return request("/api/accounts", { method: "POST", body: JSON.stringify(body) });
+  return request("/api/accounts", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 /**
@@ -164,7 +180,10 @@ export async function createAccount(body) {
  * @returns {Promise<object>}
  */
 export async function updateAccount(id, body) {
-  return request(`/api/accounts/${id}`, { method: "PUT", body: JSON.stringify(body) });
+  return request(`/api/accounts/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 }
 
 /**
@@ -190,7 +209,10 @@ export async function getSnapshots() {
  * @returns {Promise<object>}
  */
 export async function createSnapshot(body) {
-  return request("/api/snapshots", { method: "POST", body: JSON.stringify(body) });
+  return request("/api/snapshots", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 /**
@@ -220,6 +242,22 @@ export async function getStats(component, window = "day") {
  */
 export async function getSounds() {
   return request("/api/sounds");
+}
+
+/**
+ * GET /api/pull/preview
+ * @returns {Promise<{added: Array, changed: Array, conflicting: Array, ignored: Array, counts: object}>}
+ */
+export async function getPullPreview() {
+  return request("/api/pull/preview");
+}
+
+/**
+ * POST /api/pull
+ * @returns {Promise<object>} Applied counts and the snapshot id.
+ */
+export async function applyPull() {
+  return request("/api/pull", { method: "POST" });
 }
 
 /**
