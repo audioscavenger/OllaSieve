@@ -56,7 +56,13 @@ function createSurfApp(config, adapter, dbs, options = {}) {
   const usageDb = dbs && dbs.usage ? dbs.usage : null;
 
   /**
-   * GET /health - health endpoint.
+   * @openapi
+   * /health:
+   *   get:
+   *     operationId: getSurfHealth
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.get("/health", (req, res) => {
     res.json({
@@ -67,7 +73,13 @@ function createSurfApp(config, adapter, dbs, options = {}) {
   });
 
   /**
-   * POST /v1/chat/completions - OpenAI-compatible chat endpoint.
+   * @openapi
+   * /v1/chat/completions:
+   *   post:
+   *     operationId: postSurfChatCompletion
+   *     responses:
+   *       '200':
+   *         description: OK
    */
   app.post("/v1/chat/completions", async (req, res) => {
     try {

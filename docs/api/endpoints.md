@@ -1,50 +1,67 @@
 # API Endpoints
 
-This file is the single canonical list of OllaSieve API endpoints.
+This file is the single canonical list of OllaSieve API endpoints. Every route mounted by the three core components must appear here; a test compares the mounted routes against this list and fails on any mismatch. Operation ids match the OpenAPI 3.1 document served at `/api/openapi.json`.
 
-> **Note:** This is currently a stub. The full endpoint catalog, including
-> OpenAPI 3.1 generation from JSDoc blocks (see decision D27), will be filled
-> in during Phase 2 ticket T2.
+## OllaSurf (:11400)
+
+### Health
+
+- `GET /health` - OllaSurf health check - `getSurfHealth`
+
+### Chat
+
+- `POST /v1/chat/completions` - Proxy a chat completion (Turn accounting) - `postSurfChatCompletion`
+
+## OllaClass (:11401)
+
+### Health
+
+- `GET /health` - OllaClass health check - `getClassHealth`
+
+### Classification
+
+- `POST /v1/systemone` - Classify a prompt with tev1 - `postClassSystemOne`
 
 ## Gateway (:9091)
 
 ### Health
 
-- `GET /api/health` - Gateway health check
+- `GET /api/health` - Gateway health check - `getGatewayHealth`
 
 ### Token
 
-- `GET /api/token` - Get current gateway token
+- `GET /api/token` - Current gateway token - `getGatewayToken`
 
-### Pools
+### Documentation
 
-- `GET /api/pools` - List all pools
-- `POST /api/pools` - Add a new pool entry
-- `PUT /api/pools/:id` - Reorder a pool entry
-- `DELETE /api/pools/:id` - Delete a pool entry
-
-### Accounts
-
-- `GET /api/accounts` - List all accounts
-- `POST /api/accounts` - Create a new account
-- `GET /api/accounts/:id` - Read a single account
-- `PUT /api/accounts/:id` - Update an account
-- `DELETE /api/accounts/:id` - Delete an account
-- `POST /api/accounts/:providerId/resolveCredential` - Resolve credential
+- `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`
+- `GET /api/docs` - Scalar API reference - `getGatewayDocs`
 
 ### Snapshots
 
-- `GET /api/snapshots` - List all snapshots
-- `POST /api/snapshots` - Create a new snapshot
-- `POST /api/snapshots/:id/restore` - Restore a snapshot
-- `DELETE /api/snapshots/:id` - Delete a snapshot
+- `GET /api/snapshots` - List snapshots - `getGatewaySnapshots`
+- `POST /api/snapshots` - Create a snapshot - `postGatewaySnapshot`
+- `POST /api/snapshots/:id/restore` - Restore a snapshot - `postGatewaySnapshotRestore`
+- `DELETE /api/snapshots/:id` - Delete a snapshot - `deleteGatewaySnapshot`
 
-## OllaSurf (:11400)
+### Accounts
 
-- `GET /health` - Health check
-- `POST /v1/chat/completions` - OpenAI-compatible chat completions proxy
+- `GET /api/accounts` - List accounts - `getGatewayAccounts`
+- `POST /api/accounts` - Create an account - `postGatewayAccount`
+- `GET /api/accounts/:id` - Read an account - `getGatewayAccount`
+- `PUT /api/accounts/:id` - Update an account - `putGatewayAccount`
+- `DELETE /api/accounts/:id` - Delete an account - `deleteGatewayAccount`
+- `POST /api/accounts/:providerId/resolveCredential` - Resolve credential - `postGatewayResolveCredential`
 
-## OllaClass (:11401)
+### Pools
 
-- `GET /health` - Health check
-- `POST /v1/systemone` - Jev-style classifier proxy to tev1
+- `GET /api/pools` - List pools - `getGatewayPools`
+- `POST /api/pools` - Add a pool entry - `postGatewayPool`
+- `PUT /api/pools/:id` - Reorder a pool entry - `putGatewayPool`
+- `DELETE /api/pools/:id` - Delete a pool entry - `deleteGatewayPool`
+
+### Static
+
+- `GET /` - Serve built frontend
+- `GET /assets/*` - Serve static assets
+- `GET /*` - SPA fallback
