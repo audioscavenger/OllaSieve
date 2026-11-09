@@ -18,7 +18,7 @@ const express = require("express");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
-const { openEntity, closeDatabase } = require("./db");
+const { openEntity, closeDatabase } = require("../common/db");
 const {
   createAccount,
   getAccount,
@@ -26,8 +26,8 @@ const {
   deleteAccount,
   resolveCredential,
 } = require("./accounts");
-const { createLogger } = require("./logger");
-const { createRequestLogger } = require("./request-log");
+const { createLogger } = require("../common/logger");
+const { createRequestLogger } = require("../common/request-log");
 const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
 
 /** Setting key under which the generated gateway token lives. */
@@ -550,7 +550,7 @@ function createGatewayApp(config, options = {}) {
    * (Frontend must be built via `npm run build` in frontend/ first.)
    */
   app.get("/", (req, res) => {
-    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    const distDir = path.join(__dirname, "..", "..", "frontend", "dist");
     const indexPath = path.join(distDir, "index.html");
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath, (err) => {
@@ -567,7 +567,7 @@ function createGatewayApp(config, options = {}) {
   // Must be registered before the SPA fallback so real files win.
   app.use(
     "/assets",
-    express.static(path.join(__dirname, "..", "frontend", "dist", "assets"))
+    express.static(path.join(__dirname, "..", "..", "frontend", "dist", "assets"))
   );
 
   /**
@@ -575,7 +575,7 @@ function createGatewayApp(config, options = {}) {
    * (Registered last so API 404s and static assets behave correctly.)
    */
   app.get(/^(?!\/api\/).*/, (req, res) => {
-    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    const distDir = path.join(__dirname, "..", "..", "frontend", "dist");
     const indexPath = path.join(distDir, "index.html");
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath, (err) => {

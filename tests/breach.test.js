@@ -1,7 +1,7 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { createBreachResponse, hasLeakedBreach, railFlashMessage } = require("../backend/breach");
+const { createBreachResponse, hasLeakedBreach, railFlashMessage } = require("../backend/gateway/breach");
 
 describe("breach", () => {
   test("createBreachResponse returns structured non-2xx", () => {

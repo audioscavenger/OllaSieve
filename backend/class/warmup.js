@@ -15,7 +15,7 @@
  *   index.js -> startClassWarmup(config, adapter) -> adapter.call()
  */
 
-const { createLogger } = require("./logger");
+const { createLogger } = require("../common/logger");
 
 /**
  * Default interval between warm-up pings: 4 minutes, under Ollama's 5-minute

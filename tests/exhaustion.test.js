@@ -1,7 +1,7 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { exhaustAccount, exhaustEntry, getFallbackChain, getNextPool } = require("../backend/exhaustion");
+const { exhaustAccount, exhaustEntry, getFallbackChain, getNextPool } = require("../backend/gateway/exhaustion");
 
 describe("exhaustion", () => {
   const pools = [

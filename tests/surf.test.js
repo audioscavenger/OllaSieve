@@ -6,10 +6,10 @@ const path = require("path");
 const os = require("os");
 // http not needed
 
-const { openEntity, closeDatabase } = require("../backend/db");
-const { createSurfApp } = require("../backend/surf-server");
-const { MockAdapter } = require("../backend/adapter");
-const { insertPool } = require("../backend/pools");
+const { openEntity, closeDatabase } = require("../backend/common/db");
+const { createSurfApp } = require("../backend/surf/app");
+const { MockAdapter } = require("../backend/adapters/adapter");
+const { insertPool } = require("../backend/gateway/pools");
 
 describe("surf", () => {
   let tmpDir;

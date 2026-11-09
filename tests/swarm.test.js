@@ -1,7 +1,7 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { isSubAgent, selectSpreadPool } = require("../backend/swarm");
+const { isSubAgent, selectSpreadPool } = require("../backend/gateway/swarm");
 
 describe("swarm", () => {
   test("isSubAgent detects parent session header", () => {

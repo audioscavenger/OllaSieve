@@ -284,7 +284,7 @@ function resolvePorts(config) {
  */
 function loadConfigSafe() {
   try {
-    const { loadConfig } = require("./config");
+    const { loadConfig } = require("./common/config");
     return loadConfig();
   } catch (_) {
     return null;

@@ -11,11 +11,11 @@
  */
 
 const express = require("express");
-const { createLogger, resolveLogWidth, truncateToWidth } = require("./logger");
-const { createRequestLogger } = require("./request-log");
-const { classify } = require("./classifier");
-const { getPools } = require("./pools");
-const { createBreachResponse } = require("./breach");
+const { createLogger, resolveLogWidth, truncateToWidth } = require("../common/logger");
+const { createRequestLogger } = require("../common/request-log");
+const { classify } = require("../class/classifier");
+const { getPools } = require("../gateway/pools");
+const { createBreachResponse } = require("../gateway/breach");
 
 /**
  * In-memory exhaustion state per pool entry id.

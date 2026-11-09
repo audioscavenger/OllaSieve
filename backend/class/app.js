@@ -11,8 +11,8 @@
  */
 
 const express = require("express");
-const { createLogger, resolveLogWidth, truncateToWidth } = require("./logger");
-const { createRequestLogger } = require("./request-log");
+const { createLogger, resolveLogWidth, truncateToWidth } = require("../common/logger");
+const { createRequestLogger } = require("../common/request-log");
 const { classify } = require("./classifier");
 
 /**

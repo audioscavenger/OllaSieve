@@ -3,7 +3,7 @@ const { test, describe, before } = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("events");
 
-const { createRequestLogger } = require("../backend/request-log");
+const { createRequestLogger } = require("../backend/common/request-log");
 
 describe("request-log", () => {
   let events;

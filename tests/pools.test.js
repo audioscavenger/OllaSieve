@@ -5,13 +5,13 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const { openEntity, closeDatabase } = require("../backend/db");
+const { openEntity, closeDatabase } = require("../backend/common/db");
 const {
   getPools,
   insertPool,
   updatePoolRank,
   deletePool,
-} = require("../backend/pools");
+} = require("../backend/gateway/pools");
 
 describe("pools", () => {
   let tmpDir;
