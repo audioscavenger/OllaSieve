@@ -51,6 +51,10 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 - `GET /api/usage` - Usage bars - `getGatewayUsage`
 - `GET /api/usage/:account/models` - Per-model breakdown - `getGatewayUsageModels`
 
+### Stats
+
+- `GET /api/stats/:component` - Turn and classification stats - `getGatewayStats`
+
 ### Documentation
 
 - `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`

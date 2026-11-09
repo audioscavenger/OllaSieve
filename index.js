@@ -54,7 +54,7 @@ async function startServers(config, adapter, debug) {
 
   const classApp =
     config.class && config.class.enabled
-      ? createClassApp(config, adapter, { debug })
+      ? createClassApp(config, adapter, { debug, usageDb })
       : null;
 
   // OllaSurf proxy on :11400

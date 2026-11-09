@@ -16,6 +16,7 @@ const { createRequestLogger } = require("../common/request-log");
 const { classify } = require("../class/classifier");
 const { getPools } = require("../gateway/pools");
 const { createBreachResponse } = require("../gateway/breach");
+const { resolveTurn, recordTurn } = require("./turns");
 
 /**
  * In-memory exhaustion state per pool entry id.
@@ -96,6 +97,11 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           .json({ error: "Missing prompt in request body" });
       }
 
+      // Turn identity: one agent loop, grouped by the agent session header.
+      const turn = resolveTurn(req);
+      const turnStartedAt = Date.now();
+      let switches = 0;
+
       // Classify the prompt
       let category = "implement";
       try {
@@ -161,7 +167,9 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         "prompt_sent",
         `prompt: ${truncateToWidth(prompt, resolveLogWidth(config))} turns=${messages.length} messages=${messages.length} category=${category} provider=${firstEntry.provider} model=${firstEntry.model}`,
         {
-          requestId: req.id,
+          requestId: turn.requestId,
+          turnId: turn.turnId,
+          sessionId: turn.sessionId,
           category,
           provider: firstEntry.provider,
           model: firstEntry.model,
@@ -202,6 +210,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             lastProvider !== null &&
             (lastProvider !== entry.provider || lastModel !== entry.model)
           ) {
+            switches += 1;
             log.log(
               "auto_switch",
               `auto switch: ${lastProvider}/${lastModel} -> ${entry.provider}/${entry.model}`,
@@ -230,24 +239,46 @@ function createSurfApp(config, adapter, dbs, options = {}) {
 
             const response = await adapter.call(request);
 
-            // Record usage
+            // Record usage: one row per Request, carrying its Turn identity.
             if (usageDb) {
               try {
                 usageDb
                   .prepare(
-                    "INSERT INTO usage_events (provider_id, model, tokens_in, tokens_out, status, ts) VALUES (?, ?, ?, ?, ?, datetime('now'))"
+                    `INSERT INTO usage_events
+                       (provider_id, model, tokens_in, tokens_out, status, turn_id, request_id, session_id, is_sub_agent, ts)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
                   )
                   .run(
                     entry.provider,
                     entry.model,
                     response.usage ? response.usage.tokensIn || 0 : 0,
                     response.usage ? response.usage.tokensOut || 0 : 0,
-                    response.status || 200
+                    response.status || 200,
+                    turn.turnId,
+                    turn.requestId,
+                    turn.sessionId,
+                    turn.isSubAgent ? 1 : 0
                   );
               } catch (e) {
                 // Table might not exist; ignore
               }
             }
+
+            // Record the Turn: one row per agent loop, accumulated per Request.
+            recordTurn(usageDb, turn, {
+              category,
+              provider: entry.provider,
+              model: entry.model,
+              tokensIn: response.usage ? response.usage.tokensIn || 0 : 0,
+              tokensOut: response.usage ? response.usage.tokensOut || 0 : 0,
+              costUsd:
+                response.usage && response.usage.costUsd
+                  ? response.usage.costUsd
+                  : 0,
+              durationMs: Date.now() - turnStartedAt,
+              switches,
+              outcome: "ok",
+            });
 
             // Check for breach (429/403 or cap exceeded)
             if (response.status === 429 || response.status === 403) {
@@ -255,6 +286,16 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               exhaustedAccounts.add(entry.account);
               // Mark this entry as exhausted
               exhaustedEntries.add(entry.id);
+
+              // Record the breach against the Turn so stats see the outcome.
+              recordTurn(usageDb, turn, {
+                category,
+                provider: entry.provider,
+                model: entry.model,
+                durationMs: Date.now() - turnStartedAt,
+                switches,
+                outcome: "breach",
+              });
 
               // Return out-of-band breach status
               const remaining = 0;

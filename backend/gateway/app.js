@@ -33,6 +33,7 @@ const { buildOpenApiSpec } = require("./openapi");
 const { apiReference } = require("@scalar/express-api-reference");
 const supervisor = require("./supervisor");
 const { collectUsage } = require("./usage");
+const { collectStats } = require("./stats");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -430,6 +431,24 @@ function createGatewayApp(config, options = {}) {
     const accounts = collectUsage(settingsDb, usageDb, window);
     const found = accounts.find((a) => a.account === decodeURIComponent(req.params.account));
     res.json({ models: found ? found.models : [] });
+  });
+
+  /**
+   * @openapi
+   * /api/stats/{component}:
+   *   get:
+   *     operationId: getGatewayStats
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/stats/:component", (req, res) => {
+    const window = req.query.window || "day";
+    const component = String(req.params.component || "").toLowerCase();
+    if (component !== "surf" && component !== "class") {
+      return res.status(404).json({ error: "Unknown component" });
+    }
+    res.json(collectStats(component, usageDb, window));
   });
 
   /**

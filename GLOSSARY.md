@@ -112,6 +112,10 @@ _Avoid_: Request (a different unit: one HTTP call)
 One HTTP call to a model provider. Thinking-phase calls count as requests for RPM and cap accounting, whether the agent surfaces them or not.
 _Avoid_: Turn (a different unit: one agent loop iteration)
 
+**Turn ID**:
+The identifier that groups every Request of one Turn. The OllaSurf edge takes it from the agent session header (`x-opencode-session-id`), so a ten-Request Turn counts once; without that header the Turn ID equals the Request ID, so one Request is one Turn. A sub-agent Request carries `x-parent-session-id` and is still stored with its own session ID.
+_Avoid_: Session ID (a different thing on the same record), trace ID
+
 ## Handles (D and T)
 
 **Decision handle (D)**:

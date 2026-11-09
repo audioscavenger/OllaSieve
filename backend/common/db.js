@@ -31,8 +31,28 @@ const path = require("path");
 const ENTITY_VERSIONS = {
   settings: 1,
   accounts: 1,
-  usage: 1,
+  usage: 2,
   catalog: 1,
+};
+
+/**
+ * Columns added to an existing entity schema after its first release. The
+ * opener adds any that a database is missing, so an old file migrates without
+ * losing rows.
+ *
+ * @constant {object<string, Array<{table: string, column: string, definition: string}>>}
+ */
+const ENTITY_ADDED_COLUMNS = {
+  usage: [
+    { table: "usage_events", column: "turn_id", definition: "TEXT" },
+    { table: "usage_events", column: "request_id", definition: "TEXT" },
+    { table: "usage_events", column: "session_id", definition: "TEXT" },
+    {
+      table: "usage_events",
+      column: "is_sub_agent",
+      definition: "INTEGER DEFAULT 0",
+    },
+  ],
 };
 
 /**
@@ -90,6 +110,33 @@ const ENTITY_SCHEMAS = {
       cost_usd REAL DEFAULT 0,
       status INTEGER,
       latency_ms INTEGER,
+      turn_id TEXT,
+      request_id TEXT,
+      session_id TEXT,
+      is_sub_agent INTEGER DEFAULT 0,
+      ts TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS turn_events (
+      id TEXT PRIMARY KEY,
+      session_id TEXT,
+      category TEXT,
+      provider TEXT,
+      model TEXT,
+      requests INTEGER DEFAULT 0,
+      tokens_in INTEGER DEFAULT 0,
+      tokens_out INTEGER DEFAULT 0,
+      cost_usd REAL DEFAULT 0,
+      duration_ms INTEGER DEFAULT 0,
+      switches INTEGER DEFAULT 0,
+      outcome TEXT,
+      ts TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS class_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT,
+      confidence REAL,
+      latency_ms INTEGER,
+      session_id TEXT,
       ts TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
     );
   `,
@@ -135,6 +182,7 @@ function openEntity(entity, dbPath) {
   db.pragma("journal_mode = WAL");
   db.pragma("busy_timeout = 5000");
   db.exec(ENTITY_SCHEMAS[entity]);
+  ensureAddedColumns(db, entity);
 
   const version = ENTITY_VERSIONS[entity];
   const meta = db
@@ -157,9 +205,28 @@ function openEntity(entity, dbPath) {
 }
 
 /**
- * Runs migrations between two schema versions for an entity. Placeholder until
- * a real migration exists; the plan defers schema evolution to the cap-model
- * work. Exists so the version gate above has a defined seam.
+ * Adds any column an older database file is missing. Safe to run on every
+ * open: existing columns are left untouched, so rows survive.
+ *
+ * @param {Database} db - Open entity database.
+ * @param {string} entity - Entity name.
+ * @returns {void}
+ */
+function ensureAddedColumns(db, entity) {
+  const added = ENTITY_ADDED_COLUMNS[entity];
+  if (!added) return;
+  for (const { table, column, definition } of added) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+    if (columns.length === 0) continue;
+    if (columns.some((c) => c.name === column)) continue;
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+/**
+ * Runs migrations between two schema versions for an entity. Column additions
+ * are handled by ensureAddedColumns on every open; this seam stays for changes
+ * that need data movement.
  *
  * @param {Database} db - Open entity database.
  * @param {string} entity - Entity name.
@@ -168,9 +235,7 @@ function openEntity(entity, dbPath) {
  * @returns {void}
  */
 function runMigrations(db, entity, _from, _to) {
-  // No migrations yet for any entity at version 1. Kept as an explicit seam.
-  void db;
-  void entity;
+  ensureAddedColumns(db, entity);
 }
 
 /**
@@ -189,4 +254,5 @@ module.exports = {
   closeDatabase,
   ENTITY_SCHEMAS,
   ENTITY_VERSIONS,
+  ENTITY_ADDED_COLUMNS,
 };

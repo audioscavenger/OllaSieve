@@ -20,6 +20,7 @@
 * T4: Usage rail reads /api/usage with three bars per account, source labels, per-model breakdown and breach flash; backend collects from usage_events.
 * T5: Surf Details lists pools and Surf Settings adds, removes and reorders entries.
 * T6: Gateway Settings manages accounts and captures/restores snapshots for pull and undo.
+* T7: Turn ledger (turn_events alongside usage_events), Turn IDs grouped by agent session header, class_events for OllaClass, `/api/stats/:component`, and a migration that adds the Turn columns to an existing usage database.
 * Prototyped the Gateway page as three layout variants; variant B (Cards) won. The throwaway code lives on branch `prototype/gateway-page`, reachable with `?prototype=1`, and does not merge into main.
 * Fixed slop guard rails blocking work: fix-slop.js drops its unused espree/typescript parser imports, and both fix-slop and fix-comments now exit 0 in write mode (only an explicit --check fails); the dash ESLint rule is a warning, so lint and commits never break on house style.
 * Updated fix-slop.js: inlined self-contained parseComments (no dependency on fix-comments.js); added `.github/` to SKIP_DIRS in both fix-slop.js and fix-comments.js; added `.git/`, `.github/`, `scripts/`, `data/` to eslint.config.js ignores. Verified clean lint and 113/114 tests passing.
