@@ -105,6 +105,42 @@ export async function getUsage(window = "day") {
 }
 
 /**
+ * GET /api/pools
+ * @returns {Promise<{pools: Array}>}
+ */
+export async function getPools() {
+  return request("/api/pools");
+}
+
+/**
+ * POST /api/pools
+ * @param {object} body
+ * @returns {Promise<object>}
+ */
+export async function createPool(body) {
+  return request("/api/pools", { method: "POST", body: JSON.stringify(body) });
+}
+
+/**
+ * PUT /api/pools/:id
+ * @param {number} id
+ * @param {object} body
+ * @returns {Promise<object>}
+ */
+export async function updatePool(id, body) {
+  return request(`/api/pools/${id}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+/**
+ * DELETE /api/pools/:id
+ * @param {number} id
+ * @returns {Promise<object>}
+ */
+export async function deletePool(id) {
+  return request(`/api/pools/${id}`, { method: "DELETE" });
+}
+
+/**
  * GET /api/token
  * @returns {Promise<{token: string}>}
  */
