@@ -54,6 +54,14 @@ function surfStats(usageDb, window) {
         GROUP BY category ORDER BY count DESC`
     )
     .all(since);
+  const recent = usageDb
+    .prepare(
+      `SELECT id, session_id, category, provider, model, requests,
+              tokens_in, tokens_out, cost_usd, duration_ms, switches, outcome, ts
+         FROM turn_events WHERE ts >= ?
+        ORDER BY ts DESC, id DESC LIMIT 20`
+    )
+    .all(since);
   return {
     component: "surf",
     window,
@@ -62,6 +70,7 @@ function surfStats(usageDb, window) {
     avgTurnMs: Math.round(totals.avgTurnMs || 0),
     switches: totals.switches,
     categories,
+    recent,
   };
 }
 
@@ -89,6 +98,13 @@ function classStats(usageDb, window) {
         GROUP BY category ORDER BY count DESC`
     )
     .all(since);
+  const recent = usageDb
+    .prepare(
+      `SELECT id, category, confidence, latency_ms, session_id, ts
+         FROM class_events WHERE ts >= ?
+        ORDER BY ts DESC, id DESC LIMIT 20`
+    )
+    .all(since);
   return {
     component: "class",
     window,
@@ -96,6 +112,7 @@ function classStats(usageDb, window) {
     avgConfidence: Number((row.avgConfidence || 0).toFixed(3)),
     avgLatencyMs: Math.round(row.avgLatencyMs || 0),
     categories,
+    recent,
   };
 }
 

@@ -39,7 +39,28 @@
     "unreachable": "Backend unreachable."
   },
   "empty": {
-    "noData": "Nothing to show yet."
+    "noData": "Nothing to show yet.",
+    "noTurns": "No Turns yet. They appear once an agent sends a prompt.",
+    "noPools": "No pools yet. Add entries in Surf Settings.",
+    "noClassifications": "No classifications yet. They appear once a prompt is classified."
+  },
+  "surf": {
+    "today": "Today",
+    "turns": "Turns",
+    "requests": "Requests",
+    "avgTurn": "Avg Turn",
+    "switches": "Switches",
+    "pool": "Pool"
+  },
+  "class": {
+    "title": "Classification",
+    "classifications": "Classifications",
+    "avgConfidence": "Avg confidence",
+    "avgLatency": "Avg latency"
+  },
+  "activity": {
+    "turns": "Recent Turns",
+    "classifications": "Last classifications"
   },
   "rail": {
     "title": "Usage",
