@@ -17,6 +17,7 @@
 * Published the Phase 2 implementation spec to Gitea (#71, ready-for-agent): Gateway shell and routes, control plane, usage and turn stats, SSE live logs with redaction, sounds manifest, frontend services and i18n, plus the three testing seams.
 * T2: endpoint catalog at docs/api/endpoints.md, JSDoc OpenAPI 3.1 blocks on every route, /api/openapi.json and /api/docs (Scalar); drift test passes.
 * T3: Gateway shell (variant B) with four regions, five navbar controls wired to /api/status and /api/settings, services/api.mjs, en.json i18n, React Router routes; backend supervisor with start/stop and auto-mode persistence.
+* T4: Usage rail reads /api/usage with three bars per account, source labels, per-model breakdown and breach flash; backend collects from usage_events.
 * Prototyped the Gateway page as three layout variants; variant B (Cards) won. The throwaway code lives on branch `prototype/gateway-page`, reachable with `?prototype=1`, and does not merge into main.
 * Fixed slop guard rails blocking work: fix-slop.js drops its unused espree/typescript parser imports, and both fix-slop and fix-comments now exit 0 in write mode (only an explicit --check fails); the dash ESLint rule is a warning, so lint and commits never break on house style.
 * Updated fix-slop.js: inlined self-contained parseComments (no dependency on fix-comments.js); added `.github/` to SKIP_DIRS in both fix-slop.js and fix-comments.js; added `.git/`, `.github/`, `scripts/`, `data/` to eslint.config.js ignores. Verified clean lint and 113/114 tests passing.
