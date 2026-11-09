@@ -131,6 +131,8 @@ async function startServers(config, adapter, debug) {
   }
 
   // Gateway starts unconditionally (per plan)
+  const supervisor = require("./backend/gateway/supervisor");
+  supervisor.setSettingsDb(settingsDb);
   const gatewayApp = createGatewayApp(config, { debug });
   const gatewayServer = gatewayApp.listen(
     config.server.gatewayPort,
@@ -160,6 +162,12 @@ async function startServers(config, adapter, debug) {
     process.exit(1);
   });
   servers.push({ app: gatewayApp, server: gatewayServer });
+  try {
+    const supervisor = require("./backend/gateway/supervisor");
+    supervisor.setServers(servers);
+  } catch (_) {
+    /* best effort */
+  }
 }
 
 /**

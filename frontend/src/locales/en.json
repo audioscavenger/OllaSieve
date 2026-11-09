@@ -1,0 +1,63 @@
+{
+  "app": {
+    "title": "OllaSieve",
+    "subtitle": "Gateway"
+  },
+  "nav": {
+    "overview": "Overview",
+    "surf": "OllaSurf",
+    "class": "OllaClass",
+    "gateway": "Gateway",
+    "details": "Details",
+    "activity": "Activity",
+    "settings": "Settings"
+  },
+  "navbar": {
+    "auto": "AUTO",
+    "sounds": "Sounds",
+    "recovery": "Recovery",
+    "surf": "OllaSurf",
+    "class": "OllaClass",
+    "running": "running",
+    "stopped": "stopped",
+    "on": "on",
+    "off": "off"
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "Health, control and the summary of all three components.",
+    "components": "Core components",
+    "componentsSub": "Start or stop each one from here or from the navbar.",
+    "pull": "Pull config",
+    "today": "Today",
+    "recentTurns": "Recent turns",
+    "recentTurnsSub": "One line per turn, as the logger shows it.",
+    "empty": "No traffic yet."
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "unreachable": "Backend unreachable."
+  },
+  "empty": {
+    "noData": "Nothing to show yet."
+  },
+  "rail": {
+    "title": "Usage",
+    "accounts": "accounts",
+    "measured": "measured",
+    "estimated": "estimated",
+    "none": "none",
+    "breakdown": "per-model breakdown",
+    "breach": "remaining",
+    "requests": "requests",
+    "tokens": "tokens",
+    "dollars": "dollars"
+  },
+  "logger": {
+    "title": "Live log",
+    "info": "info",
+    "verbose": "verbose",
+    "debug": "debug",
+    "headers": "headers"
+  }
+}
