@@ -46,6 +46,11 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 - `GET /api/settings` - Read gateway settings - `getGatewaySettings`
 - `PUT /api/settings` - Update gateway settings - `putGatewaySettings`
 
+### Usage
+
+- `GET /api/usage` - Usage bars - `getGatewayUsage`
+- `GET /api/usage/:account/models` - Per-model breakdown - `getGatewayUsageModels`
+
 ### Documentation
 
 - `GET /api/openapi.json` - OpenAPI 3.1 document - `getGatewayOpenApi`

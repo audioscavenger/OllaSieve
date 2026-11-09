@@ -32,6 +32,7 @@ const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
 const { buildOpenApiSpec } = require("./openapi");
 const { apiReference } = require("@scalar/express-api-reference");
 const supervisor = require("./supervisor");
+const { collectUsage } = require("./usage");
 
 /** Setting key under which the generated gateway token lives. */
 const TOKEN_KEY = "gateway.token";
@@ -270,9 +271,11 @@ function createGatewayApp(config, options = {}) {
 
   const settingsPath = settingsDbPath(config);
   const settingsDb = openEntity("settings", settingsPath);
+  const usageDb = openEntity("usage", path.join(path.dirname(settingsPath), "usage.db"));
   const token = ensureGatewayToken(settingsDb);
   app.locals.gatewayToken = token;
   app.locals.settingsDb = settingsDb;
+  app.locals.usageDb = usageDb;
   supervisor.setSettingsDb(settingsDb);
 
   /**
@@ -396,6 +399,37 @@ function createGatewayApp(config, options = {}) {
       autoRecovery: supervisor.getAutoRecovery(),
       logWidth: supervisor.getLogWidth(),
     });
+  });
+
+  /**
+   * @openapi
+   * /api/usage:
+   *   get:
+   *     operationId: getGatewayUsage
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/usage", (req, res) => {
+    const window = req.query.window || "day";
+    const accounts = collectUsage(settingsDb, usageDb, window);
+    res.json({ accounts });
+  });
+
+  /**
+   * @openapi
+   * /api/usage/{account}/models:
+   *   get:
+   *     operationId: getGatewayUsageModels
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/usage/:account/models", (req, res) => {
+    const window = req.query.window || "day";
+    const accounts = collectUsage(settingsDb, usageDb, window);
+    const found = accounts.find((a) => a.account === decodeURIComponent(req.params.account));
+    res.json({ models: found ? found.models : [] });
   });
 
   /**
@@ -822,6 +856,11 @@ function createGatewayApp(config, options = {}) {
   app.close = () => {
     try {
       closeDatabase(settingsDb);
+    } catch (_) {
+      /* best effort */
+    }
+    try {
+      closeDatabase(usageDb);
     } catch (_) {
       /* best effort */
     }
