@@ -306,19 +306,41 @@ const LOG_EVENTS = [
   },
 ];
 
+/**
+ * Returns the registry entry for an event type, or null when undeclared.
+ * @param {string} type - Event type name.
+ * @returns {object|null} Registry entry.
+ */
 function getLogEvent(type) {
   return LOG_EVENTS.find((e) => e.type === type) || null;
 }
 
+/**
+ * Returns true when an event type is declared.
+ * @param {string} type - Event type name.
+ * @returns {boolean} True when declared.
+ */
 function isDeclaredType(type) {
   return LOG_EVENTS.some((e) => e.type === type);
 }
 
+/**
+ * Returns true when a level is declared for an event type.
+ * @param {string} type - Event type name.
+ * @param {string} level - Event level.
+ * @returns {boolean} True when declared.
+ */
 function isDeclaredLevel(type, level) {
   const entry = getLogEvent(type);
   return !!entry && entry.levels.includes(level);
 }
 
+/**
+ * Returns true when an event type (and level, if given) is declared.
+ * @param {string} type - Event type name.
+ * @param {string} [level] - Event level.
+ * @returns {boolean} True when declared.
+ */
 function isDeclared(type, level) {
   if (level === undefined) return isDeclaredType(type);
   return isDeclaredLevel(type, level);

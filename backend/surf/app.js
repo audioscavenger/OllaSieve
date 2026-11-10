@@ -63,12 +63,12 @@ function createSurfApp(config, adapter, dbs, options = {}) {
   const opts = options || {};
   const debug = Boolean(opts.debug);
   const attemptTimeoutMs =
-    (opts.attemptTimeoutMs ||
-      (config && config.surf && config.surf.attemptTimeoutMs)) ||
+    opts.attemptTimeoutMs ||
+    (config && config.surf && config.surf.attemptTimeoutMs) ||
     30000;
   const requestBudgetMs =
-    (opts.requestBudgetMs ||
-      (config && config.surf && config.surf.requestBudgetMs)) ||
+    opts.requestBudgetMs ||
+    (config && config.surf && config.surf.requestBudgetMs) ||
     90000;
   const log = createLogger("OllaSurf", {
     debug,
@@ -135,7 +135,8 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       var resultTokensIn = 0;
       var resultTokensOut = 0;
       var resultCostUsd = 0;
-      var lastWasMalformed = false;
+      var malformedCount = 0;
+      var firstPoolEntry = null;
 
       // Classify the prompt
       var category = "implement";
@@ -191,6 +192,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         categoryPools.length > 0
           ? categoryPools
           : allPools.sort((a, b) => (a.rank || 0) - (b.rank || 0));
+      firstPoolEntry = poolsToTry.length > 0 ? poolsToTry[0] : null;
 
       if (poolsToTry.length === 0) {
         return res.status(503).json({
@@ -332,7 +334,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             // Malformed reply: a completed reply the agent cannot consume. Retry
             // once on the next pool entry; a second malformed reply is terminal.
             if (isMalformedReply(response.body)) {
-              if (lastWasMalformed) {
+              if (malformedCount >= 1) {
                 outcome = "malformed";
                 return res.status(502).json({
                   error: {
@@ -342,10 +344,9 @@ function createSurfApp(config, adapter, dbs, options = {}) {
                   },
                 });
               }
-              lastWasMalformed = true;
+              malformedCount += 1;
               continue;
             }
-            lastWasMalformed = false;
 
             // Record usage: one row per Request, carrying its Turn identity.
             if (usageDb) {
@@ -449,7 +450,6 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             if (err && err.message === "attempt timeout") {
               // Attempt exceeded its bound; abandon it and try the next entry.
               outcome = "timeout";
-              lastWasMalformed = false;
               continue;
             }
             // Network error - mark entry as exhausted and continue
@@ -460,7 +460,8 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       }
 
       // All entries exhausted
-      if (outcome !== "timeout" && outcome !== "malformed") outcome = "exhausted";
+      if (outcome !== "timeout" && outcome !== "malformed")
+        outcome = "exhausted";
       return res.status(503).json({
         error: "all_pools_exhausted",
         detail: "All pool entries are exhausted",
@@ -473,17 +474,18 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         .json({ error: "Routing failed", detail: err.message });
     } finally {
       // One request_completed line per Request, on every terminal path.
-      if (turn && lastEntry) {
+      const completionEntry = lastEntry || firstPoolEntry;
+      if (turn && completionEntry) {
         log.log(
           "request_completed",
-          `${lastEntry.provider}/${lastEntry.model} outcome=${outcome}`,
+          `${completionEntry.provider}/${completionEntry.model} outcome=${outcome}`,
           {
             turnId: turn.turnId,
             requestId: turn.requestId,
             sessionId: turn.sessionId,
             category,
-            provider: lastEntry.provider,
-            model: lastEntry.model,
+            provider: completionEntry.provider,
+            model: completionEntry.model,
             tokensIn: resultTokensIn,
             tokensOut: resultTokensOut,
             costUsd: resultCostUsd,
