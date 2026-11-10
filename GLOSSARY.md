@@ -40,6 +40,10 @@ _Avoid_: Parallel mode, fan-out mode
 A usage ceiling for one model, one dimension, one window: `{ unit, limit, window }` where unit is `requests`/`tokens`/`dollars`/`premium_requests`, limit is a number, and window is `minute`/`day`/`week`/`month`. Most restrictive wins.
 _Avoid_: Quota, budget, allowance
 
+**Breach**:
+A provider refusal (HTTP 429 or 403) or a cap hit, surfaced as an out-of-band status rather than a normal reply: the proxy tells the agent it is rate-limited or forbidden instead of letting the Turn look like a failed completion.
+_Avoid_: Rate limit (a breach is any refusal or cap hit, not only a 429), error (the reply did not fail; the provider declined)
+
 **Provider**:
 An upstream AI model service OllaSurf routes to (e.g. OpenCode, OpenRouter, Gemini, Ollama). Has a base URL, an API key, and one or several caps per model.
 _Avoid_: Backend, upstream, endpoint
@@ -51,6 +55,14 @@ _Avoid_: Credential, login (prefer Account for the row)
 **Sequential exhaustion**:
 Routing that uses one model until its cap is hit before switching to the next in the pool's rank. Not load-balancing. Minimizes warm-up and maximizes free-tier use.
 _Avoid_: Round-robin, failover-first
+
+**Attempt**:
+One pool entry tried for a Request. A Request that falls back has more than one attempt: the first is the intent, the last is the winner.
+_Avoid_: Retry (an attempt is a different pool entry, not a repeat of the same one)
+
+**Switch**:
+A change of provider or model made by AUTO routing within one Request. A Request with no switch has one attempt; every switch adds another.
+_Avoid_: Fallback (a switch is the change; a fallback is the reason for it)
 
 **Provider client adapter**:
 The swappable interface through which OllaSurf and OllaClass call upstream. Injected at startup; MockAdapter enables testing without real providers.
@@ -77,8 +89,16 @@ The process of loading an Ollama model into VRAM/RAM on first request. OllaSurf 
 _Avoid_: Cold start, initialization, loading
 
 **Decision trace**:
-The ordered narrative of how a request was handled: pool resolution, provider attempts, switches, final outcome. Reintroduced only after the proxy rebuild lands.
+The ordered narrative of how a request was handled: pool resolution, provider attempts, switches, final outcome. Each line is an event of a declared type, and the registry is the single list of those types.
 _Avoid_: Audit trail, history, log narrative
+
+**Event type**:
+The name of one decision-trace line, such as `prompt_sent` or `request_completed`, declared once with the service that emits it, the level or levels it may carry, and the fields a reader may rely on.
+_Avoid_: Log type, tag, kind, event kind
+
+**Outcome**:
+The terminal state of a Request: `ok` (a reply came back), `breach` (the provider refused or a cap was hit), `exhausted` (every pool entry was spent), `error` (routing itself failed), or `stall` (the reply stopped arriving and was abandoned).
+_Avoid_: Status (reserved for HTTP status codes), result
 
 **Model ranking**:
 The order of models within a category pool, determined by scraped leaderboard data (Chatbot Arena, OpenRouter) and alphabetical fallback on ties. Used to choose which model in a provider to try first.
