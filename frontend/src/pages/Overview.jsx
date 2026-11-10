@@ -1,41 +1,75 @@
-// React hooks not needed for static overview
+import { useTranslation } from "react-i18next";
+import { useState } from "react";
+import * as api from "../services/api.mjs";
+import { usePoll } from "../hooks/usePoll.mjs";
 
 /**
- * Overview page component.
- * Displays a high-level view of the system status, usage metrics,
- * and controls for OllaSieve.
- * @returns {JSX.Element} The overview page UI.
+ * Overview page: core components + control.
+ * @returns {JSX.Element}
  */
-const Overview = () => {
+export default function Overview() {
+  const { t } = useTranslation();
+  const [components, setComponents] = useState([]);
+  const [error, setError] = useState(null);
+
+  usePoll(async () => {
+    try {
+      const data = await api.getStatus();
+      setComponents(data.components || []);
+    } catch (e) {
+      setError(e && e.error ? e.error : "unreachable");
+    }
+  });
+
   return (
-    <div className="p-8">
-      <h2 className="text-2xl font-bold mb-4">Overview</h2>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold mb-2">Overview</h3>
-          <p className="text-gray-600">
-            This is the overview page showing the main dashboard for OllaSieve.
-            It provides a high-level view of the system status, usage metrics,
-            and controls.
-          </p>
+    <div className="space-y-4">
+      <div className="mb-4 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">{t("overview.title")}</h1>
+          <p className="text-[11px] text-gray-500">{t("overview.subtitle")}</p>
         </div>
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold mb-2">Control Panel</h3>
-          <p className="text-gray-600">
-            The control panel allows you to start/stop the OllaSieve service and
-            manage its configuration.
-          </p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold mb-2">Usage Summary</h3>
-          <p className="text-gray-600">
-            Usage metrics are displayed here, including request counts, token
-            usage, and cost.
-          </p>
-        </div>
+        <button className="rounded-lg border border-gray-700 px-3 py-1.5 text-[11px] hover:bg-gray-800">
+          {t("overview.pull")}
+        </button>
       </div>
+      <section className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold text-gray-100">
+            {t("overview.components")}
+          </h2>
+          <p className="mt-0.5 text-[11px] text-gray-500">
+            {t("overview.componentsSub")}
+          </p>
+        </div>
+        {error && (
+          <div className="text-[11px] text-red-400">
+            {t("errors.unreachable")}
+          </div>
+        )}
+        <div className="space-y-2">
+          {components.map((c) => (
+            <div
+              key={c.id}
+              className="flex items-center justify-between rounded-lg bg-gray-950/60 px-3 py-2"
+            >
+              <div>
+                <div className="text-xs text-gray-200">{c.name}</div>
+                <div className="text-[10px] text-gray-500">
+                  :{c.port} · {c.state}
+                </div>
+              </div>
+              <span
+                className={`text-[11px] ${c.state === "running" ? "text-emerald-400" : "text-gray-500"}`}
+              >
+                {c.state}
+              </span>
+            </div>
+          ))}
+          {components.length === 0 && !error && (
+            <div className="text-[11px] text-gray-500">{t("empty.noData")}</div>
+          )}
+        </div>
+      </section>
     </div>
   );
-};
-
-export default Overview;
+}

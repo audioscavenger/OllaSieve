@@ -7,4 +7,10 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: true,
   },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test/setup.mjs"],
+    environmentOptions: { jsdom: { url: "http://localhost" } },
+  },
 });

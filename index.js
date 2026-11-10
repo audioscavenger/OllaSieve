@@ -5,12 +5,12 @@
  * Start/Stop/Restart act on in-process servers (no child processes).
  */
 
-const { loadConfig } = require("./backend/config");
-const { createClassApp } = require("./backend/class-server");
-const { createGatewayApp } = require("./backend/gateway-server");
-const { createSurfApp } = require("./backend/surf-server");
-const { RealAdapter } = require("./backend/adapter");
-const { startClassWarmup } = require("./backend/warmup");
+const { loadConfig } = require("./backend/common/config");
+const { createClassApp } = require("./backend/class/app");
+const { createGatewayApp } = require("./backend/gateway/app");
+const { createSurfApp } = require("./backend/surf/app");
+const { RealAdapter } = require("./backend/common/adapter");
+const { startClassWarmup } = require("./backend/class/warmup");
 const {
   parseArgs,
   printHelp,
@@ -36,7 +36,7 @@ let usageDb = null;
  * @returns {Promise<void>}
  */
 async function startServers(config, adapter, debug) {
-  const { openEntity } = require("./backend/db");
+  const { openEntity } = require("./backend/common/db");
   settingsDb = openEntity(
     "settings",
     require("path").join(
@@ -54,7 +54,7 @@ async function startServers(config, adapter, debug) {
 
   const classApp =
     config.class && config.class.enabled
-      ? createClassApp(config, adapter, { debug })
+      ? createClassApp(config, adapter, { debug, usageDb })
       : null;
 
   // OllaSurf proxy on :11400
@@ -91,7 +91,7 @@ async function startServers(config, adapter, debug) {
     }
     process.exit(1);
   });
-  servers.push({ app: surfApp, server: surfServer });
+  servers.push({ id: "surf", app: surfApp, server: surfServer });
 
   if (classApp) {
     const classServer = classApp.listen(
@@ -125,12 +125,19 @@ async function startServers(config, adapter, debug) {
     // than OpenChamber's 4s Jev timeout, so the first real classification
     // would time out on the caller's side even though the answer arrives.
     const classWarmup = startClassWarmup(config, adapter, { debug });
-    servers.push({ app: classApp, server: classServer, warmup: classWarmup });
+    servers.push({
+      id: "class",
+      app: classApp,
+      server: classServer,
+      warmup: classWarmup,
+    });
   } else {
     console.log("OllaClass disabled (class.enabled = false)");
   }
 
   // Gateway starts unconditionally (per plan)
+  const supervisor = require("./backend/gateway/supervisor");
+  supervisor.setSettingsDb(settingsDb);
   const gatewayApp = createGatewayApp(config, { debug });
   const gatewayServer = gatewayApp.listen(
     config.server.gatewayPort,
@@ -159,7 +166,15 @@ async function startServers(config, adapter, debug) {
     }
     process.exit(1);
   });
-  servers.push({ app: gatewayApp, server: gatewayServer });
+  servers.push({ id: "gateway", app: gatewayApp, server: gatewayServer });
+  try {
+    // The supervisor reports and controls these handles for the Gateway page.
+    // There is no watchdog here: a stalled agent is detected at the proxy seam,
+    // not by polling a listener.
+    require("./backend/gateway/supervisor").setServers(servers);
+  } catch (_) {
+    /* best effort */
+  }
 }
 
 /**

@@ -4,21 +4,21 @@
 
 Testing confirmed: the tev1 model size directly impacts routing accuracy.
 
-| Model | `trivial` | `research` | `implement` | `hard` |
-|---|---|---|---|---|
-| tev1:0.8b | 0.48 / 0.52 split vs implement | 0.07 (misrouted) | 0.75-0.81 | N/A |
-| tev1:4b | Not tested cleanly | 0.92 with proper prompt | 0.75 | 0.97 |
+| Model     | `trivial`                      | `research`              | `implement` | `hard` |
+| --------- | ------------------------------ | ----------------------- | ----------- | ------ |
+| tev1:0.8b | 0.48 / 0.52 split vs implement | 0.07 (misrouted)        | 0.75-0.81   | N/A    |
+| tev1:4b   | Not tested cleanly             | 0.92 with proper prompt | 0.75        | 0.97   |
 
 **Key finding:** The prompt wording matters more than model size for `research` vs `implement` distinction. The model size helps with confidence calibration, but the **criteria text** and **prompt framing** are what drive the choice.
 
 ### Practical Guidance
 
-| Desired Tier | Prompt Pattern That Works |
-|---|---|
-| trivial | "Rename X to Y in file Z" |
-| research | "Explain how X works **without modifying any code**" |
-| implement | "Implement function X", "Add endpoint Y", "Fix bug in Z" |
-| hard | "Debug why X fails under concurrency", "Design cross-module refactor" |
+| Desired Tier | Prompt Pattern That Works                                             |
+| ------------ | --------------------------------------------------------------------- |
+| trivial      | "Rename X to Y in file Z"                                             |
+| research     | "Explain how X works **without modifying any code**"                  |
+| implement    | "Implement function X", "Add endpoint Y", "Fix bug in Z"              |
+| hard         | "Debug why X fails under concurrency", "Design cross-module refactor" |
 
 ---
 
@@ -48,7 +48,7 @@ if (body.state && body.questions) {
   const questionsCopy = { ...body.questions };
   for (const key of Object.keys(questionsCopy)) {
     const q = questionsCopy[key];
-    if (q && q.type === 'choice' && q.criteria) {
+    if (q && q.type === "choice" && q.criteria) {
       // DEVIATION: Replaces OC's criteria with OllaClass's own
       questionsCopy[key].criteria = buildCategoryCriteria(config);
     }
@@ -74,6 +74,7 @@ if (body.state && body.questions) {
 ### When It Was Introduced
 
 This deviation was introduced in **this session** (uncommitted changes to `src/class-server.js`). The original codebase did not have this override - it either:
+
 - Built its own payload from `{ prompt, action }` for internal OllaSurf format, OR
 - Forwarded OC's `questions` verbatim (the intended design)
 
@@ -86,6 +87,7 @@ The override was a well-intentioned but unauthorized fix for tev1:0.8b's poor di
 ### Requirement
 
 **OllaClass must forward OpenChamber's `questions` unchanged.** Only normalize:
+
 - `model`: `"auto"` / `"ollasurf/auto"` → `config.class.tev1Model`
 - `prompt`: extract from `body.prompt` or `body.state.request`
 - `action`: extract from `body.action` or `body.state.action`
@@ -104,7 +106,7 @@ if (body.state && body.questions) {
   const questionsCopy = { ...body.questions };
   for (const key of Object.keys(questionsCopy)) {
     const q = questionsCopy[key];
-    if (q && q.type === 'choice' && q.criteria) {
+    if (q && q.type === "choice" && q.criteria) {
       questionsCopy[key].criteria = buildCategoryCriteria(config); // REMOVE
     }
   }

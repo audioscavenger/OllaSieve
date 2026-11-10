@@ -4,7 +4,7 @@
 
 The agent kept hitting this issue:
 
-* Thinking: We need to commit this fix. Let's commit the change.
+- Thinking: We need to commit this fix. Let's commit the change.
 
 ```
 Invalid arguments for tool "execute": - code: Missing key Arguments provided: { "command": "git add .github/workflows/release.yml && git commit -m \"Fix: use TAG as title for gt release create (remove refs/tags/ prefix)\n\nThe release title should be the tag name without 'refs/tags/' prefix.\n\"", "workdir": "/e/Gitea/skills" } Update the arguments and call the tool again.
@@ -12,7 +12,7 @@ Invalid arguments for tool "execute": - code: Missing key Arguments provided: { 
 
 Agent recovers: I need to use shell tool instead.
 
-* Thinking: The edit looks correct now. The tag v1.5.23 (or whatever GITHUB_REF_NAME is, e.g., v1.5.23) is passed as the positional argument to gt release create. The title is also set to the full tag name with v. Let me commit and push.
+- Thinking: The edit looks correct now. The tag v1.5.23 (or whatever GITHUB_REF_NAME is, e.g., v1.5.23) is passed as the positional argument to gt release create. The title is also set to the full tag name with v. Let me commit and push.
 
 ```
 Invalid arguments for tool "execute": - code: Missing key Arguments provided: { "command": "git commit -am \"Fix: pass tag to gt release create as positional arg\"", "workdir": "/e/Gitea/skills" } Update the arguments and call the tool again.
@@ -31,10 +31,10 @@ Reason: The `execute` tool expects a single parameter named **`code`**, not `com
 ### Potential root causes
 
 Was this hallucination or embedded training quirk?
-  Not hallucination - the tool definition is explicit: code: string.
+Not hallucination - the tool definition is explicit: code: string.
 
 Embedded pattern confusion?
-  Many agents (including previous versions of yourself and that agent) initially type command because that’s the name used by shell.
+Many agents (including previous versions of yourself and that agent) initially type command because that’s the name used by shell.
 
 ### Extra context: user session history and report
 
@@ -55,9 +55,8 @@ oh no: failed again, at this step of the action:
 
 ```
 
-* runs where the agent error happened: openchamber://session/ses_e686b4837ffeS1VaOm1zQgk5e4?message=msg_1988badb900122deiZZ2x1WAsr
-* /correct skill report: openchamber://session/ses_e686b4837ffeS1VaOm1zQgk5e4?message=msg_19890da69001HYIjlBwHXfOLbU
-
+- runs where the agent error happened: openchamber://session/ses_e686b4837ffeS1VaOm1zQgk5e4?message=msg_1988badb900122deiZZ2x1WAsr
+- /correct skill report: openchamber://session/ses_e686b4837ffeS1VaOm1zQgk5e4?message=msg_19890da69001HYIjlBwHXfOLbU
 
 ### Potential solution
 
@@ -69,7 +68,7 @@ Problem with this approach: how does OllaSurf know when to apply it? By grep key
 
 Bottom line, without my prompts being perfect each time (which defeats the purpose of trusting an agent to remember what we are doing), OllaSurf cannot easily guess which tool will be used or if a tool at all will be used, and auto-appending prompt reminders when not needed costs tokens.
 
-Calling tev1 in parallel to guess if a prompt I send will trigger a tool call would be an idea, but running tev1 locally on CPU costs 10 to 20s. If tev1 was on GPU that would make sense with 300ms only. But on GPU the 4b version costs 3.2GB VRAM versu the 0.8b that costs 1.2GB VRAM. 
+Calling tev1 in parallel to guess if a prompt I send will trigger a tool call would be an idea, but running tev1 locally on CPU costs 10 to 20s. If tev1 was on GPU that would make sense with 300ms only. But on GPU the 4b version costs 3.2GB VRAM versu the 0.8b that costs 1.2GB VRAM.
 
 To be grilled with docs.
 
@@ -77,16 +76,18 @@ To be grilled with docs.
 
 Tev1 on GPU will totally prevent me from even loading qwen3-coder:30b, qwen3.8:27b, or deepseek-r1, which are all really useful models. Those models MUST be 100% on GPU.
 
-Another choice would be to only allow smaller trivial coder models on local GPU, in which case I can load 1 trivial coder model + tev1 all 100% on gepu, and have room for OLLAMA_NUM_PARALLEL=2 or 3, which means it's like multiple sub-agents locally. 
+Another choice would be to only allow smaller trivial coder models on local GPU, in which case I can load 1 trivial coder model + tev1 all 100% on gepu, and have room for OLLAMA_NUM_PARALLEL=2 or 3, which means it's like multiple sub-agents locally.
 
 OLLAMA_NUM_PARALLEL sets the maximum number of simultaneous requests each loaded model can process at the same time; default is 1. Required VRAM will scale by OLLAMA_NUM_PARALLEL * OLLAMA_CONTEXT_LENGTH.
 
 I must test what's the real cost of the context for models like these:
 
-NAME                       ID              SIZE      context length
--------------------------- --------------- --------- --------------
-qwen2.5-coder:14b          9ec8897f747e    9.0 GB    32768
-qwen3.5:9b                 56671c2ab938    6.6 GB    262144
+NAME ID SIZE context length
+
+---
+
+qwen2.5-coder:14b 9ec8897f747e 9.0 GB 32768
+qwen3.5:9b 56671c2ab938 6.6 GB 262144
 
 It's possible that 32768 context costs only 1 or 2GB, but 262144 will definitely cost 4 to 6GB.
 But then, running 2 requests on the same GPU will divide the speed by 2, flat and simple. We can simulate sub-agents but is the extra time for each request worth it?

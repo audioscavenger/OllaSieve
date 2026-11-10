@@ -1,7 +1,11 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { shouldActivatePaidPhase, isWithinLimit, remainingBudget } = require("../backend/paid-limit");
+const {
+  shouldActivatePaidPhase,
+  isWithinLimit,
+  remainingBudget,
+} = require("../backend/gateway/paid-limit");
 
 describe("paid-limit", () => {
   test("paid phase activates after free exhaustion for paid accounts", () => {

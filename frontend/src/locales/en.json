@@ -1,0 +1,129 @@
+{
+  "app": {
+    "title": "OllaSieve",
+    "subtitle": "Gateway"
+  },
+  "nav": {
+    "overview": "Overview",
+    "surf": "OllaSurf",
+    "class": "OllaClass",
+    "gateway": "Gateway",
+    "details": "Details",
+    "activity": "Activity",
+    "settings": "Settings"
+  },
+  "navbar": {
+    "auto": "AUTO",
+    "sounds": "Sounds",
+    "surf": "OllaSurf",
+    "class": "OllaClass",
+    "running": "running",
+    "stopped": "stopped",
+    "on": "on",
+    "off": "off"
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "Health, control and the summary of all three components.",
+    "components": "Core components",
+    "componentsSub": "Start or stop each one from here or from the navbar.",
+    "pull": "Pull config",
+    "today": "Today",
+    "recentTurns": "Recent turns",
+    "recentTurnsSub": "One line per turn, as the logger shows it.",
+    "empty": "No traffic yet."
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "unreachable": "Backend unreachable."
+  },
+  "empty": {
+    "noData": "Nothing to show yet.",
+    "noTurns": "No Turns yet. They appear once an agent sends a prompt.",
+    "noPools": "No pools yet. Add entries in Surf Settings.",
+    "noClassifications": "No classifications yet. They appear once a prompt is classified.",
+    "noAccounts": "No accounts yet. Add one or Pull provider config."
+  },
+  "surf": {
+    "today": "Today",
+    "turns": "Turns",
+    "requests": "Requests",
+    "avgTurn": "Avg Turn",
+    "switches": "Switches",
+    "pool": "Pool"
+  },
+  "class": {
+    "title": "Classification",
+    "classifications": "Classifications",
+    "avgConfidence": "Avg confidence",
+    "avgLatency": "Avg latency"
+  },
+  "activity": {
+    "turns": "Recent Turns",
+    "classifications": "Last classifications"
+  },
+  "common": {
+    "add": "Add",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "settings": {
+    "gatewayTitle": "Gateway Settings"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "providerId": "provider id",
+    "label": "label",
+    "authType": "auth type"
+  },
+  "pull": {
+    "title": "Pull and undo",
+    "preview": "Pull config",
+    "undo": "Undo last sync",
+    "confirm": "Confirm Pull",
+    "added": "{{n}} added",
+    "changed": "{{n}} changed",
+    "conflicting": "{{n}} conflicting",
+    "ignored": "{{n}} ignored",
+    "applied": "Pull applied: {{added}} added, {{changed}} changed.",
+    "restored": "Restored the last snapshot.",
+    "noSnapshot": "No snapshot to restore."
+  },
+  "pools": {
+    "addEntry": "Add entry",
+    "name": "pool",
+    "model": "model",
+    "provider": "provider",
+    "account": "account",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
+  },
+  "rail": {
+    "title": "Usage",
+    "accounts": "accounts",
+    "measured": "measured",
+    "estimated": "estimated",
+    "none": "none",
+    "breakdown": "per-model breakdown",
+    "breach": "remaining",
+    "requests": "requests",
+    "tokens": "tokens",
+    "dollars": "dollars"
+  },
+  "logger": {
+    "title": "Live log",
+    "info": "info",
+    "verbose": "verbose",
+    "debug": "debug",
+    "headers": "headers"
+  },
+  "manager": {
+    "title": "Manager",
+    "token": "Gateway token",
+    "origin": "Origin check on mutations",
+    "logWidth": "Log width (0 = auto)",
+    "on": "on",
+    "off": "off"
+  }
+}

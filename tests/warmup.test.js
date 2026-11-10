@@ -6,8 +6,8 @@ const {
   startClassWarmup,
   buildWarmupRequest,
   WARMUP_QUESTION,
-} = require("../backend/warmup");
-const { MockAdapter } = require("../backend/adapter");
+} = require("../backend/class/warmup");
+const { MockAdapter } = require("../backend/common/adapter");
 
 /**
  * Collects logger events from an injected sink.

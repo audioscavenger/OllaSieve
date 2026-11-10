@@ -13,7 +13,7 @@ const {
   rotateLogFile,
   MAX_LOG_BYTES,
   KEEP_LOG_FILES,
-} = require("../backend/logger");
+} = require("../backend/common/logger");
 
 describe("logger", () => {
   let tmpDir;
