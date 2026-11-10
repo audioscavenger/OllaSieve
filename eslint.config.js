@@ -88,6 +88,9 @@ module.exports = [
       ".github/**",
       "scripts/**",
       "data/**",
+      // The vendored Oxlint plugin is TypeScript and is linted by Oxlint,
+      // not by ESLint: parsing it as CommonJS JS would only fail.
+      "tools/oxlint/**",
     ],
   },
   // Backend: CommonJS first. Everything below that is not frontend ESM

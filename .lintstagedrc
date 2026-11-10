@@ -3,6 +3,7 @@
     "node scripts/fix-slop.js",
     "node scripts/fix-comments.js",
     "eslint --fix",
+    "npx oxlint -c oxlint.antislop.json",
     "prettier --write"
   ],
   "*.md": [

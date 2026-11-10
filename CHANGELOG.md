@@ -14,6 +14,7 @@
 
 ## Unreleased
 
+* Added Oxlint anti-slop rules (including React/JSX support) and integrated them into lint-staged pre-commit hooks.
 * Published the log-event spec to Gitea (#84, ready-for-agent): one registry module plus a drift-checked table for every INFO/WARN/ERROR event, and a `request_completed` line per Request naming the model that actually answered. #83 is blocked by it.
 * Grilled the log-event spec to fifteen settled decisions and amended #84: the registry covers all thirteen event types including the seven debug-only ones, declares fields and one literal example per type, models the access line as one service-agnostic entry, adds `outcome`/`attempts`/`switches`, emits `request_completed` from a `finally`, adds `sessionId` to the class lines, and reserves the `stall` outcome for #83. Glossary gained Breach, Attempt, Switch, Outcome and Event type; Decision trace now points at the registry.
 * Grilled #83 and rewrote it: no stream exists to watch, so "stall" splits into Stall (the agent, invisible to the proxy), Timeout (an upstream bound) and Malformed reply (a completed reply the agent cannot consume). #83 now covers the two the proxy can see, with a 30 s attempt bound, a 90 s Request budget, a single malformed retry, OpenAI-shaped 504/502 answers, and outcomes `timeout`/`malformed` replacing the reserved `stall` in #84. Filed #85 for the dropped request body (`tools`, `temperature` and friends), which does not block #83. D37 rewritten; D38 and D39 added.
