@@ -7,12 +7,9 @@
  * keeping the 5 most recent files; it degrades to console-only output if the file
  * write fails, so logging must never fail a request.
  *
- * Event types in circulation:
- *   - access: one line per HTTP request, emitted at debug level (via logger.debug),
- *     carrying requestId/method/url/status/latencyMs
- *   - provider_attempt: single provider attempt outcome (level info)
- *   - request_summary: terminal per-request event with requestId, model, tier,
- *     status, provider, switchedFrom, attempts, latencyMs (level info)
+ * Event types are declared in backend/common/log-events.js (the registry). That
+ * module is the single source of truth for service, levels, fields and examples;
+ * this file no longer keeps its own list, which went stale.
  *
  * Dependency graph:
  *   src/request-log.js -> createLogger() -> sink (default file, injectable)

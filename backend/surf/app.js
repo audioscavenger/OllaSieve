@@ -103,12 +103,18 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       }
 
       // Turn identity: one agent loop, grouped by the agent session header.
-      const turn = resolveTurn(req);
-      const turnStartedAt = Date.now();
-      let switches = 0;
+      var turn = resolveTurn(req);
+      var turnStartedAt = Date.now();
+      var switches = 0;
+      var outcome = "error";
+      var attempts = 0;
+      var lastEntry = null;
+      var resultTokensIn = 0;
+      var resultTokensOut = 0;
+      var resultCostUsd = 0;
 
       // Classify the prompt
-      let category = "implement";
+      var category = "implement";
       try {
         const result = await classify(
           prompt,
@@ -212,6 +218,8 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           if (exhaustedAccounts.has(entry.account)) continue;
 
           tried.add(entry.id);
+          attempts += 1;
+          lastEntry = entry;
 
           // INFO essentials: AUTO switch line when provider/model changes.
           if (
@@ -287,6 +295,13 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             }
 
             // Record the Turn: one row per agent loop, accumulated per Request.
+            resultTokensIn = response.usage ? response.usage.tokensIn || 0 : 0;
+            resultTokensOut = response.usage ? response.usage.tokensOut || 0 : 0;
+            resultCostUsd =
+              response.usage && response.usage.costUsd
+                ? response.usage.costUsd
+                : 0;
+            outcome = "ok";
             recordTurn(usageDb, turn, {
               category,
               provider: entry.provider,
@@ -324,6 +339,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               exhaustedEntries.add(entry.id);
 
               // Record the breach against the Turn so stats see the outcome.
+              outcome = "breach";
               recordTurn(usageDb, turn, {
                 category,
                 provider: entry.provider,
@@ -358,15 +374,40 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       }
 
       // All entries exhausted
+      outcome = "exhausted";
       return res.status(503).json({
         error: "all_pools_exhausted",
         detail: "All pool entries are exhausted",
         category,
       });
     } catch (err) {
+      outcome = "error";
       return res
         .status(500)
         .json({ error: "Routing failed", detail: err.message });
+    } finally {
+      // One request_completed line per Request, on every terminal path.
+      if (turn && lastEntry) {
+        log.log(
+          "request_completed",
+          `${lastEntry.provider}/${lastEntry.model} outcome=${outcome}`,
+          {
+            turnId: turn.turnId,
+            requestId: turn.requestId,
+            sessionId: turn.sessionId,
+            category,
+            provider: lastEntry.provider,
+            model: lastEntry.model,
+            tokensIn: resultTokensIn,
+            tokensOut: resultTokensOut,
+            costUsd: resultCostUsd,
+            latencyMs: Date.now() - turnStartedAt,
+            outcome,
+            attempts,
+            switches,
+          }
+        );
+      }
     }
   });
 

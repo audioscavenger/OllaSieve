@@ -115,6 +115,8 @@ function createClassApp(config, adapter, options = {}) {
           `prompt: ${truncateToWidth(prompt, resolveLogWidth(config))}`,
           {
             requestId: req.id,
+            sessionId:
+              ((req.headers || {})["x-opencode-session-id"]) || null,
           }
         );
       }
@@ -151,6 +153,8 @@ function createClassApp(config, adapter, options = {}) {
         `reply: category=${reply.category} confidence=${reply.confidence}`,
         {
           requestId: req.id,
+          sessionId:
+            ((req.headers || {})["x-opencode-session-id"]) || null,
           category: reply.category,
           confidence: reply.confidence,
         }
