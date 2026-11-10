@@ -97,8 +97,20 @@ The name of one decision-trace line, such as `prompt_sent` or `request_completed
 _Avoid_: Log type, tag, kind, event kind
 
 **Outcome**:
-The terminal state of a Request: `ok` (a reply came back), `breach` (the provider refused or a cap was hit), `exhausted` (every pool entry was spent), `error` (routing itself failed), or `stall` (the reply stopped arriving and was abandoned).
+The terminal state of a Request: `ok` (a reply came back), `breach` (the provider refused or a cap was hit), `exhausted` (every pool entry was spent), `timeout` (an upstream did not answer within its bound), `malformed` (the reply could not be consumed; see Malformed reply), or `error` (routing itself failed). A Stall is not an Outcome: the proxy cannot observe one.
 _Avoid_: Status (reserved for HTTP status codes), result
+
+**Stall**:
+An agent loop that stopped producing work: no tool call, no reply, no request in flight. Not observable by the proxy; the agent host detects it and recovers, for example by injecting a continue prompt.
+_Avoid_: Timeout (an upstream did not answer), freeze, hang
+
+**Timeout**:
+A Request that exceeded its bound, or whose upstream socket died before the reply completed. Observable by OllaSurf, which then tries the next pool entry.
+_Avoid_: Stall (a stall is the agent, not the request), slow reply (a slow reply that still completes is not a timeout)
+
+**Malformed reply**:
+A reply that completes but that the agent cannot consume, such as raw XML tool syntax where a structured tool call was expected. The body is present; its shape is the problem.
+_Avoid_: Error, bad response, corrupt stream
 
 **Model ranking**:
 The order of models within a category pool, determined by scraped leaderboard data (Chatbot Arena, OpenRouter) and alphabetical fallback on ties. Used to choose which model in a provider to try first.
