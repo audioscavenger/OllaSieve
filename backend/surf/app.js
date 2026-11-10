@@ -236,14 +236,24 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           lastModel = entry.model;
 
           try {
+            // Forward the agent's request body unchanged except for the routed
+            // model and an explicit non-streaming upstream call; only the
+            // transport fields (url, headers) are consumed here.
+            const {
+              url: requestUrl,
+              headers: requestHeaders,
+              ...forwardedBody
+            } = body || {};
             const request = {
               method: "POST",
-              url: body.url || "https://api.example.com/v1/chat/completions",
+              url:
+                requestUrl ||
+                "https://api.example.com/v1/chat/completions",
               headers: {
                 "Content-Type": "application/json",
-                ...(body.headers || {}),
+                ...(requestHeaders || {}),
               },
-              body: { model: entry.model, messages: body.messages },
+              body: { ...forwardedBody, model: entry.model, stream: false },
             };
 
             // Debug mode shows the full prompt, body and sent headers.
