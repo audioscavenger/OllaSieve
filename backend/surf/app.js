@@ -43,10 +43,33 @@ const exhaustedAccounts = new Set();
  * @param {object} [options] - Optional flags; { debug, sink } enables deep debug tracing.
  * @returns {express.Application} Configured Express app.
  */
+/**
+ * Returns true when a completed reply carries a tool-call-like fragment that
+ * the agent cannot consume as structured output.
+ * @param {any} body - Provider response body.
+ * @returns {boolean} True when the reply looks malformed.
+ */
+function isMalformedReply(body) {
+  const text = typeof body === "string" ? body : JSON.stringify(body || "");
+  return (
+    /<dots_function_call>/i.test(text) ||
+    /<invoke\s+name=/i.test(text) ||
+    /<function_call/i.test(text)
+  );
+}
+
 function createSurfApp(config, adapter, dbs, options = {}) {
   const app = express();
   const opts = options || {};
   const debug = Boolean(opts.debug);
+  const attemptTimeoutMs =
+    (opts.attemptTimeoutMs ||
+      (config && config.surf && config.surf.attemptTimeoutMs)) ||
+    30000;
+  const requestBudgetMs =
+    (opts.requestBudgetMs ||
+      (config && config.surf && config.surf.requestBudgetMs)) ||
+    90000;
   const log = createLogger("OllaSurf", {
     debug,
     sink: opts.sink,
@@ -112,6 +135,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       var resultTokensIn = 0;
       var resultTokensOut = 0;
       var resultCostUsd = 0;
+      var lastWasMalformed = false;
 
       // Classify the prompt
       var category = "implement";
@@ -213,6 +237,17 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           .sort((a, b) => (a.rank || 0) - (b.rank || 0));
 
         for (const entry of entries) {
+          // Bound the whole Request: stop the pool walk when the budget is spent.
+          if (Date.now() - turnStartedAt >= requestBudgetMs) {
+            outcome = "timeout";
+            return res.status(504).json({
+              error: {
+                code: "request_timeout",
+                type: "request_timeout",
+                message: "Request timed out",
+              },
+            });
+          }
           // Skip exhausted entries
           if (exhaustedEntries.has(entry.id)) continue;
           if (exhaustedAccounts.has(entry.account)) continue;
@@ -275,7 +310,42 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               headersSent: request.headers,
             });
 
-            const response = await adapter.call(request);
+            const response = await (function () {
+              return new Promise((resolve, reject) => {
+                const timer = setTimeout(
+                  () => reject(new Error("attempt timeout")),
+                  attemptTimeoutMs
+                );
+                adapter
+                  .call(request)
+                  .then((r) => {
+                    clearTimeout(timer);
+                    resolve(r);
+                  })
+                  .catch((e) => {
+                    clearTimeout(timer);
+                    reject(e);
+                  });
+              });
+            })();
+
+            // Malformed reply: a completed reply the agent cannot consume. Retry
+            // once on the next pool entry; a second malformed reply is terminal.
+            if (isMalformedReply(response.body)) {
+              if (lastWasMalformed) {
+                outcome = "malformed";
+                return res.status(502).json({
+                  error: {
+                    code: "malformed_reply",
+                    type: "malformed_reply",
+                    message: "Malformed reply from upstream",
+                  },
+                });
+              }
+              lastWasMalformed = true;
+              continue;
+            }
+            lastWasMalformed = false;
 
             // Record usage: one row per Request, carrying its Turn identity.
             if (usageDb) {
@@ -376,6 +446,12 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             // Success - return response
             return res.status(response.status).json(response.body);
           } catch (err) {
+            if (err && err.message === "attempt timeout") {
+              // Attempt exceeded its bound; abandon it and try the next entry.
+              outcome = "timeout";
+              lastWasMalformed = false;
+              continue;
+            }
             // Network error - mark entry as exhausted and continue
             exhaustedEntries.add(entry.id);
             continue;
@@ -384,7 +460,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       }
 
       // All entries exhausted
-      outcome = "exhausted";
+      if (outcome !== "timeout" && outcome !== "malformed") outcome = "exhausted";
       return res.status(503).json({
         error: "all_pools_exhausted",
         detail: "All pool entries are exhausted",
