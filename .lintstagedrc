@@ -3,11 +3,9 @@
     "node scripts/fix-slop.js",
     "node scripts/fix-comments.js",
     "oxlint --fix",
-    "prettier --write",
-    "git add"
+    "prettier --write"
   ],
   "*.md": [
-    "node scripts/fix-slop.js",
-    "git add"
+    "node scripts/fix-slop.js"
   ]
 }
