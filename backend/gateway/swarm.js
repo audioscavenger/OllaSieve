@@ -15,9 +15,11 @@ function isSubAgent(headers, swarmToggle) {
   ) {
     return true;
   }
+
   if (swarmToggle && headers && headers["x-ollasieve-swarm"] === "1") {
     return true;
   }
+
   return false;
 }
 
@@ -32,12 +34,14 @@ function selectSpreadPool(pools, eligiblePools, inFlightAccounts) {
   const eligible = pools.filter(
     (p) => eligiblePools.includes(p.name) && !p.exhausted
   );
+
   // Prefer pools whose account has no in-flight request
   for (const pool of eligible) {
     if (!inFlightAccounts.has(pool.account)) {
       return pool;
     }
   }
+
   // Fall back to first eligible
   return eligible.length > 0 ? eligible[0] : null;
 }

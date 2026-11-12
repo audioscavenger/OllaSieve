@@ -28,6 +28,7 @@ import * as api from "./services/api.mjs";
 function Shell() {
   const [components, setComponents] = useState([]);
   const [autoMode, setAutoMode] = useState(true);
+
   const [sounds, setSounds] = useState(() => {
     try {
       return localStorage.getItem("sounds") === "true";
@@ -44,6 +45,7 @@ function Shell() {
       /* ignore */
     }
   }
+
   async function loadSettings() {
     try {
       const s = await api.getSettings();
@@ -59,6 +61,7 @@ function Shell() {
     const id = setInterval(loadStatus, 15000);
     const onFocus = () => loadStatus();
     window.addEventListener("focus", onFocus);
+
     return () => {
       clearInterval(id);
       window.removeEventListener("focus", onFocus);
@@ -68,17 +71,20 @@ function Shell() {
   async function handleToggleAuto() {
     const next = !autoMode;
     setAutoMode(next);
+
     try {
       await api.putSettings({ autoMode: next });
     } catch (_) {
       setAutoMode(autoMode);
     }
   }
+
   function handleToggleSounds() {
     const next = !sounds;
     setSounds(next);
     localStorage.setItem("sounds", String(next));
   }
+
   async function handleStart(id) {
     try {
       await api.startComponent(id);
@@ -87,6 +93,7 @@ function Shell() {
       /* ignore */
     }
   }
+
   async function handleStop(id) {
     try {
       await api.stopComponent(id);

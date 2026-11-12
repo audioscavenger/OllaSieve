@@ -9,6 +9,7 @@
  */
 function isDashboardRoute(path) {
   const dashboardPatterns = ["/api/", "/dashboard", "/overview", "/settings"];
+
   return dashboardPatterns.some((p) => path.startsWith(p));
 }
 

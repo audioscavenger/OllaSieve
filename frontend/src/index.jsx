@@ -10,6 +10,7 @@ import "./index.css";
  * @returns {JSX.Element} The root app UI.
  */
 const root = ReactDOM.createRoot(document.getElementById("root"));
+
 root.render(
   <React.StrictMode>
     <App />

@@ -20,6 +20,7 @@ describe("tev1 health check", () => {
       });
     } catch (e) {
       t.skip("tev1 not available on port 11433");
+
       return;
     }
 
@@ -27,11 +28,13 @@ describe("tev1 health check", () => {
       path.join(__dirname, "..", "jev_request.json"),
       "utf8"
     );
+
     const res = await fetch("http://127.0.0.1:11433/v1/systemone", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: payload,
     });
+
     assert.equal(
       res.status,
       200,

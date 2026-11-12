@@ -10,6 +10,7 @@ describe("probes", () => {
       { remaining: 50 },
       { remaining: 25 }
     );
+
     assert.equal(result.value, 100);
     assert.equal(result.source, "measured");
   });

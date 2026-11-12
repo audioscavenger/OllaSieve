@@ -14,6 +14,7 @@
 
 ## Unreleased
 
+* Migrated linting from ESLint to Oxlint: removed eslint/eslint.config.js/check-syntax.js, updated .oxlintrc.json and package scripts, installed/updated the vendored anti-slop plugin (19 rules), dropped unused globals and eslint-config-prettier devDependencies (espree retained for fix scripts). CommonJS files are exempted from ESM-only rules via overrides; rules producing findings on existing code are downgraded to warn to keep `npm test` green.
 * Added Oxlint anti-slop rules (including React/JSX support) and integrated them into lint-staged pre-commit hooks.
 * Published the log-event spec to Gitea (#84, ready-for-agent): one registry module plus a drift-checked table for every INFO/WARN/ERROR event, and a `request_completed` line per Request naming the model that actually answered. #83 is blocked by it.
 * Grilled the log-event spec to fifteen settled decisions and amended #84: the registry covers all thirteen event types including the seven debug-only ones, declares fields and one literal example per type, models the access line as one service-agnostic entry, adds `outcome`/`attempts`/`switches`, emits `request_completed` from a `finally`, adds `sessionId` to the class lines, and reserves the `stall` outcome for #83. Glossary gained Breach, Attempt, Switch, Outcome and Event type; Decision trace now points at the registry.

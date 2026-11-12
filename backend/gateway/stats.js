@@ -20,6 +20,7 @@ const WINDOW_MS = {
  */
 function windowStart(window) {
   const span = WINDOW_MS[window] || WINDOW_MS.day;
+
   return new Date(Date.now() - span)
     .toISOString()
     .slice(0, 19)
@@ -34,10 +35,12 @@ function windowStart(window) {
  */
 function surfStats(usageDb, window) {
   const since = windowStart(window);
+
   const turns =
     usageDb
       .prepare("SELECT COUNT(*) AS n FROM turn_events WHERE ts >= ?")
       .get(since)?.n || 0;
+
   const totals = usageDb
     .prepare(
       `SELECT COALESCE(SUM(requests), 0) AS requests,
@@ -46,6 +49,7 @@ function surfStats(usageDb, window) {
            FROM turn_events WHERE ts >= ?`
     )
     .get(since) || { requests: 0, switches: 0, avgTurnMs: 0 };
+
   const categories = usageDb
     .prepare(
       `SELECT COALESCE(category, 'unknown') AS category, COUNT(*) AS count
@@ -53,6 +57,7 @@ function surfStats(usageDb, window) {
         GROUP BY category ORDER BY count DESC`
     )
     .all(since);
+
   const recent = usageDb
     .prepare(
       `SELECT id, session_id, category, provider, model, requests,
@@ -61,6 +66,7 @@ function surfStats(usageDb, window) {
         ORDER BY ts DESC, id DESC LIMIT 20`
     )
     .all(since);
+
   return {
     component: "surf",
     window,
@@ -81,6 +87,7 @@ function surfStats(usageDb, window) {
  */
 function classStats(usageDb, window) {
   const since = windowStart(window);
+
   const row = usageDb
     .prepare(
       `SELECT COUNT(*) AS classifications,
@@ -89,6 +96,7 @@ function classStats(usageDb, window) {
            FROM class_events WHERE ts >= ?`
     )
     .get(since) || { classifications: 0, avgConfidence: 0, avgLatencyMs: 0 };
+
   const categories = usageDb
     .prepare(
       `SELECT COALESCE(category, 'unknown') AS category, COUNT(*) AS count
@@ -96,6 +104,7 @@ function classStats(usageDb, window) {
         GROUP BY category ORDER BY count DESC`
     )
     .all(since);
+
   const recent = usageDb
     .prepare(
       `SELECT id, category, confidence, latency_ms, session_id, ts
@@ -103,6 +112,7 @@ function classStats(usageDb, window) {
         ORDER BY ts DESC, id DESC LIMIT 20`
     )
     .all(since);
+
   return {
     component: "class",
     window,
@@ -123,7 +133,9 @@ function classStats(usageDb, window) {
  */
 function collectStats(component, usageDb, window = "day") {
   const id = String(component || "").toLowerCase();
+
   if (id === "class") return classStats(usageDb, window);
+
   return surfStats(usageDb, window);
 }
 

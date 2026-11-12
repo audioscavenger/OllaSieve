@@ -18,18 +18,22 @@ export default function SurfDetails() {
         api.getPools(),
         api.getStats("surf", "day"),
       ]);
+
       const rows = poolData.pools || [];
       const map = new Map();
+
       for (const r of rows) {
         if (!map.has(r.name)) map.set(r.name, { name: r.name, entries: [] });
         map.get(r.name).entries.push(r);
       }
+
       setGroups(Array.from(map.values()));
       setStats(statsData);
     } catch (e) {
       setError(e && e.error ? e.error : "unreachable");
     }
   }
+
   useEffect(() => {
     load();
   }, []);

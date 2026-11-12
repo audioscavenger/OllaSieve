@@ -48,7 +48,9 @@ function resolveLogPath(dir) {
  */
 function resolveLogWidth(config) {
   const override = config && config.logging && config.logging.width;
+
   if (typeof override === "number" && override > 0) return override;
+
   return process.stdout.columns || 80;
 }
 
@@ -61,10 +63,13 @@ function resolveLogWidth(config) {
  */
 function truncateToWidth(text, width) {
   const w = width > 0 ? width : 80;
+
   const line = String(text || "")
     .replace(/\s+/g, " ")
     .trim();
+
   if (line.length <= w) return line;
+
   return line.slice(0, Math.max(w - 1, 0)) + "…";
 }
 
@@ -78,12 +83,15 @@ function truncateToWidth(text, width) {
 function rotateLogFile(logPath) {
   const dir = path.dirname(logPath);
   const base = path.basename(logPath);
+
   for (let i = KEEP_LOG_FILES; i >= 1; i -= 1) {
     const older = path.join(dir, `${base}.${i}`);
+
     if (fs.existsSync(older)) {
       fs.rmSync(older, { force: true });
     }
   }
+
   fs.renameSync(logPath, path.join(dir, `${base}.1`));
 }
 
@@ -98,28 +106,36 @@ function rotateLogFile(logPath) {
  */
 function createDefaultFileSink(logPath, maxBytes) {
   const threshold = maxBytes || MAX_LOG_BYTES;
+
   return function fileSink(event) {
     let fileOk = true;
+
     try {
       fs.mkdirSync(path.dirname(logPath), { recursive: true });
+
       if (fs.existsSync(logPath) && fs.statSync(logPath).size >= threshold) {
         rotateLogFile(logPath);
       }
+
       fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`);
     } catch (err) {
       fileOk = false;
     }
+
     const method =
       event.level === "error"
         ? console.error
         : event.level === "warn"
           ? console.warn
           : console.log;
+
     const line =
       event.level === "debug"
         ? `${event.service}: DEBUG ${event.type} ${event.message}`
         : `${event.service}: ${event.message}`;
+
     method(line);
+
     return fileOk;
   };
 }
@@ -142,6 +158,7 @@ function createEvent(level, type, message, fields, serviceName) {
     service: serviceName,
     message,
   };
+
   return Object.assign(event, fields || {});
 }
 
@@ -180,17 +197,21 @@ function createLogger(serviceName, options = {}) {
     // The buffer stores the redacted event first, so the file sink, the live
     // stream and the console all see the same secret-free record.
     let stored = event;
+
     try {
       stored = record(event);
     } catch (_) {
       /* The buffer must never fail a log call. */
     }
+
     let handled;
+
     try {
       handled = sink(stored) !== false;
     } catch (err) {
       handled = false;
     }
+
     if (!handled) {
       const method =
         event.level === "error"
@@ -198,21 +219,27 @@ function createLogger(serviceName, options = {}) {
           : event.level === "warn"
             ? console.warn
             : console.log;
+
       const line =
         event.level === "debug"
           ? `${serviceName}: DEBUG ${event.type} ${event.message}`
           : `${serviceName}: ${event.message}`;
+
       method(line);
     }
+
     return handled;
   };
 
   const log = (type, message, fields) =>
     emitEvent(createEvent("info", type, message, fields, serviceName));
+
   const warn = (type, message, fields) =>
     emitEvent(createEvent("warn", type, message, fields, serviceName));
+
   const error = (type, message, fields) =>
     emitEvent(createEvent("error", type, message, fields, serviceName));
+
   const debug = (type, message, fields) => {
     if (debugEnabled) {
       // Deep trace events flow through the same sink (file + injected), keeping

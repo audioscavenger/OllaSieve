@@ -18,16 +18,19 @@ const { MockAdapter } = require("../backend/common/adapter");
 function collectRoutes(app) {
   const routes = [];
   const stack = (app._router && app._router.stack) || [];
+
   for (const layer of stack) {
     if (layer.route) {
       const methods = Object.keys(layer.route.methods).map((m) =>
         m.toUpperCase()
       );
+
       for (const method of methods) {
         routes.push({ method, path: layer.route.path });
       }
     }
   }
+
   return routes;
 }
 
@@ -40,10 +43,14 @@ function parseCatalog() {
     path.join(__dirname, "..", "docs", "api", "endpoints.md"),
     "utf8"
   );
+
   const entries = [];
+
   const row =
     /^\|\s*(GET|POST|PUT|DELETE|PATCH)\s*\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|$/gm;
+
   let match;
+
   while ((match = row.exec(text)) !== null) {
     entries.push({
       method: match[1],
@@ -53,6 +60,7 @@ function parseCatalog() {
       operationId: match[5].trim(),
     });
   }
+
   return entries;
 }
 
@@ -109,10 +117,14 @@ describe("catalog", () => {
 
   after(() => {
     if (surfServer) surfServer.close();
+
     if (classServer) classServer.close();
+
     if (gatewayServer) gatewayServer.close();
+
     if (gatewayApp && typeof gatewayApp.close === "function")
       gatewayApp.close();
+
     try {
       fs.rmSync(tmpDir, {
         recursive: true,
@@ -127,14 +139,17 @@ describe("catalog", () => {
 
   test("every mounted route is in the catalog", () => {
     const catalog = parseCatalog();
+
     const catalogSet = new Set(
       catalog.map((entry) => `${entry.method} ${entry.path}`)
     );
+
     const mounted = [
       ...collectRoutes(surfApp),
       ...collectRoutes(classApp),
       ...collectRoutes(gatewayApp),
     ];
+
     for (const route of mounted) {
       // Static and SPA routes are documented in prose, not the table.
       if (
@@ -144,6 +159,7 @@ describe("catalog", () => {
       ) {
         continue;
       }
+
       assert.ok(
         catalogSet.has(`${route.method} ${route.path}`),
         `Missing from catalog: ${route.method} ${route.path}`
@@ -154,6 +170,7 @@ describe("catalog", () => {
   test("every catalog row names a component, handler and operation id", () => {
     const catalog = parseCatalog();
     assert.ok(catalog.length >= 30, "the catalog lists the full API");
+
     for (const entry of catalog) {
       assert.ok(entry.component, `${entry.path} names its component`);
       assert.ok(
@@ -162,6 +179,7 @@ describe("catalog", () => {
       );
       assert.ok(entry.operationId, `${entry.path} names its operation id`);
     }
+
     const ids = catalog.map((entry) => entry.operationId);
     assert.equal(new Set(ids).size, ids.length, "operation ids are unique");
   });
@@ -174,6 +192,7 @@ describe("catalog", () => {
     assert.equal(spec.openapi, "3.1.0");
 
     const documented = new Map();
+
     for (const [routePath, operations] of Object.entries(spec.paths || {})) {
       for (const [method, operation] of Object.entries(operations)) {
         if (operation && operation.operationId) {
@@ -181,6 +200,7 @@ describe("catalog", () => {
         }
       }
     }
+
     for (const entry of parseCatalog()) {
       const found = documented.get(entry.operationId);
       assert.ok(found, `openapi has ${entry.operationId}`);

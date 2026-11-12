@@ -19,7 +19,9 @@ function readSource(sourcePath) {
   if (!sourcePath || !fs.existsSync(sourcePath)) {
     return { providers: [] };
   }
+
   const raw = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+
   return { providers: Array.isArray(raw.providers) ? raw.providers : [] };
 }
 
@@ -34,7 +36,9 @@ function preview(accountsDb, source) {
   const accounts = accountsDb
     .prepare("SELECT id, provider_id, label, auth_type FROM accounts")
     .all();
+
   const byProvider = new Map();
+
   for (const account of accounts) {
     if (!byProvider.has(account.provider_id))
       byProvider.set(account.provider_id, []);
@@ -49,26 +53,34 @@ function preview(accountsDb, source) {
 
   for (const provider of source.providers || []) {
     const id = provider && provider.id;
+
     if (!id) {
       ignored.push({ provider: null, reason: "missing id" });
       continue;
     }
+
     if (seen.has(id)) {
       conflicting.push({ provider: id, reason: "duplicate in source" });
       continue;
     }
+
     seen.add(id);
+
     if (provider.enabled === false) {
       ignored.push({ provider: id, reason: "disabled" });
       continue;
     }
+
     const existing = byProvider.get(id) || [];
     const label = provider.name || id;
+
     if (existing.length === 0) {
       added.push({ provider_id: id, label, auth_type: provider.auth || null });
       continue;
     }
+
     const match = existing[0];
+
     if (
       match.label !== label ||
       (match.auth_type || null) !== (provider.auth || null)
@@ -81,6 +93,7 @@ function preview(accountsDb, source) {
       });
       continue;
     }
+
     if (existing.length > 1) {
       conflicting.push({
         provider: id,
@@ -111,10 +124,12 @@ function preview(accountsDb, source) {
  */
 function apply(accountsDb, plan) {
   const now = new Date().toISOString();
+
   const insert = accountsDb.prepare(
     `INSERT INTO accounts (id, provider_id, label, auth_type, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, 'unknown', ?, ?)`
   );
+
   const update = accountsDb.prepare(
     "UPDATE accounts SET label = ?, auth_type = ?, updated_at = ? WHERE id = ?"
   );
@@ -130,11 +145,14 @@ function apply(accountsDb, plan) {
         now
       );
     }
+
     for (const row of plan.changed || []) {
       update.run(row.to.label, row.to.auth_type, now, row.id);
     }
   });
+
   run();
+
   return {
     added: (plan.added || []).length,
     changed: (plan.changed || []).length,

@@ -28,10 +28,13 @@ describe("logger", () => {
 
   test("createLogger emits events through the injected sink", () => {
     const events = [];
+
     const sink = (event) => {
       events.push(event);
+
       return true;
     };
+
     const logger = createLogger("OllaSurf", { sink });
 
     const handled = logger.log(
@@ -52,10 +55,13 @@ describe("logger", () => {
 
   test("createLogger warn and error emit typed events through the injected sink", () => {
     const events = [];
+
     const sink = (event) => {
       events.push(event);
+
       return true;
     };
+
     const logger = createLogger("OllaClass", { sink });
 
     logger.warn("provider_attempt", "provider p2 attempt failed", {
@@ -77,6 +83,7 @@ describe("logger", () => {
   test("default file sink writes one JSON line per event and returns handled", () => {
     const logPath = path.join(tmpDir, "ollasieve.log.jsonl");
     const sink = createDefaultFileSink(logPath);
+
     const handled = sink(
       createEvent(
         "info",
@@ -109,9 +116,11 @@ describe("logger", () => {
   test("default file sink degrades to console output and returns not-handled on write failure", () => {
     const blockedDir = path.join(tmpDir, "blocker");
     fs.writeFileSync(blockedDir, "not a directory");
+
     const badSink = createDefaultFileSink(
       path.join(blockedDir, "ollasieve.log.jsonl")
     );
+
     const handled = badSink(
       createEvent(
         "info",

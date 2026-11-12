@@ -52,6 +52,7 @@ class MockAdapter extends ProviderAdapter {
    */
   async call(_request) {
     this.callCount++;
+
     const defaultResponse = {
       status: 200,
       body: { choices: [{ message: { content: "" } }], usage: null },
@@ -59,12 +60,15 @@ class MockAdapter extends ProviderAdapter {
       usage: null,
       latencyMs: 0,
     };
+
     const response =
       this.responses[this.callCount - 1] ||
       this.responses[0] ||
       defaultResponse;
+
     // Ensure headers exists on response
     const merged = { ...defaultResponse, ...response };
+
     return {
       status: merged.status,
       body: merged.body,
@@ -111,12 +115,14 @@ class RealAdapter extends ProviderAdapter {
         body: request.body ? JSON.stringify(request.body) : undefined,
         signal: controller.signal,
       });
+
       clearTimeout(timeout);
       const latencyMs = Date.now() - start;
       this.stats.latencyTotal += latencyMs;
 
       let body;
       const ct = res.headers.get("content-type") || "";
+
       if (ct.includes("application/json")) {
         body = await res.json();
       } else {
@@ -153,6 +159,7 @@ class RealAdapter extends ProviderAdapter {
         costUsd: body.usage.cost_usd ?? null,
       };
     }
+
     if (typeof body.prompt_eval_count === "number") {
       return {
         tokensIn: body.prompt_eval_count,
@@ -160,6 +167,7 @@ class RealAdapter extends ProviderAdapter {
         costUsd: null,
       };
     }
+
     return null;
   }
 }

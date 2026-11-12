@@ -64,6 +64,7 @@ describe("config", () => {
       version: 1,
       server: { surfPort: 99999, classPort: 0 },
     });
+
     assert.ok(
       errors.some((e) =>
         e.includes("server.surfPort must be a number between 1 and 65535")

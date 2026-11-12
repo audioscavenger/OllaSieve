@@ -28,16 +28,23 @@ export default function RightRail() {
 
   function barPct(bar) {
     if (!bar || bar.cap === null || bar.cap === 0) return 0;
+
     return Math.min(100, Math.round((bar.used / bar.cap) * 100));
   }
+
   function barText(bar) {
     if (!bar) return "";
+
     if (bar.cap === null) return `${bar.used} · ${bar.source}`;
+
     return `${bar.used} / ${bar.cap}`;
   }
+
   function pctTone(pct) {
     if (pct >= 90) return "bg-red-500";
+
     if (pct >= 70) return "bg-amber-400";
+
     return "bg-blue-400";
   }
 
@@ -65,6 +72,7 @@ export default function RightRail() {
               const bar = a.bars[dim];
               const pct = barPct(bar);
               const breach = bar && bar.cap !== null && pct >= 90;
+
               return (
                 <div key={dim}>
                   <div className="flex justify-between text-[10px] text-gray-400">

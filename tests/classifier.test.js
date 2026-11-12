@@ -37,6 +37,7 @@ describe("classifier", () => {
         latencyMs: 0,
       },
     ]);
+
     const reply = await classify(
       "explain foo",
       "research",
@@ -44,6 +45,7 @@ describe("classifier", () => {
       CONFIG,
       adapter
     );
+
     assert.equal(reply.category, "research");
     assert.equal(reply.confidence, 0.9);
     assert.equal(reply.low_confidence, false);
@@ -69,6 +71,7 @@ describe("classifier", () => {
         latencyMs: 0,
       },
     ]);
+
     const reply = await classify(
       "add a function",
       "implement",
@@ -76,6 +79,7 @@ describe("classifier", () => {
       CONFIG,
       adapter
     );
+
     assert.equal(reply.category, "implement");
     assert.equal(reply.confidence, 0.7);
     assert.equal(reply.low_confidence, false);
@@ -96,6 +100,7 @@ describe("classifier", () => {
         latencyMs: 0,
       },
     ]);
+
     const reply = await classify("rename x", "trivial", {}, CONFIG, adapter);
     assert.equal(reply.category, "trivial");
     assert.equal(reply.confidence, 0.95);
@@ -121,6 +126,7 @@ describe("classifier", () => {
         latencyMs: 0,
       },
     ]);
+
     const reply = await classify("ambiguous", "implement", {}, CONFIG, adapter);
     assert.equal(reply.category, "implement");
     assert.equal(reply.low_confidence, true);
@@ -144,11 +150,13 @@ describe("classifier", () => {
         latencyMs: 0,
       },
     ]);
+
     const body = {
       state: { request: "Which colour?", action: "implement" },
       questions: { probe: { type: "choice", criteria: { blue: "A colour" } } },
       model: "auto",
     };
+
     const reply = await classify(
       "Which colour?",
       "implement",
@@ -156,6 +164,7 @@ describe("classifier", () => {
       CONFIG,
       adapter
     );
+
     assert.equal(reply.category, "blue");
   });
 
@@ -166,6 +175,7 @@ describe("classifier", () => {
         throw new Error("boom");
       },
     };
+
     await assert.rejects(
       () => classify("x", "implement", {}, CONFIG, throwing),
       (err) => err.status === 503 && /unavailable/i.test(err.message)
@@ -176,6 +186,7 @@ describe("classifier", () => {
     const adapter = new MockAdapter([
       { status: 429, body: { error: "rate" }, usage: null, latencyMs: 0 },
     ]);
+
     await assert.rejects(
       () => classify("x", "implement", {}, CONFIG, adapter),
       (err) => err.status === 429

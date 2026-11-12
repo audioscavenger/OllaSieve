@@ -12,11 +12,13 @@ export default function GatewaySettings() {
   const [snapshots, setSnapshots] = useState([]);
   const [plan, setPlan] = useState(null);
   const [msg, setMsg] = useState("");
+
   const [form, setForm] = useState({
     provider_id: "",
     label: "",
     auth_type: "",
   });
+
   const [token, setToken] = useState("");
   const [logWidth, setLogWidth] = useState("0");
 
@@ -29,6 +31,7 @@ export default function GatewaySettings() {
           api.getSettings(),
           api.fetchToken(),
         ]);
+
       setAccounts(accountData.accounts || []);
       setSnapshots(snapshotData.snapshots || []);
       setLogWidth(String(settingsData.logWidth || "0"));
@@ -37,6 +40,7 @@ export default function GatewaySettings() {
       setMsg(e && e.error ? e.error : t("errors.unreachable"));
     }
   }
+
   useEffect(() => {
     load();
   }, []);
@@ -50,6 +54,7 @@ export default function GatewaySettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
+
   async function remove(id) {
     try {
       await api.deleteAccount(id);
@@ -58,6 +63,7 @@ export default function GatewaySettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
+
   async function preview() {
     try {
       setPlan(await api.getPullPreview());
@@ -65,6 +71,7 @@ export default function GatewaySettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
+
   async function confirmPull() {
     try {
       const result = await api.applyPull();
@@ -80,6 +87,7 @@ export default function GatewaySettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
+
   /** Persists the log width (0 means auto-detect from the terminal). */
   async function saveLogWidth() {
     try {
@@ -93,10 +101,13 @@ export default function GatewaySettings() {
   async function undo() {
     try {
       const last = snapshots[0];
+
       if (!last) {
         setMsg(t("pull.noSnapshot"));
+
         return;
       }
+
       await api.restoreSnapshot(last.id);
       setMsg(t("pull.restored"));
       await load();

@@ -28,6 +28,7 @@ const STALE_MS = 12 * 60 * 60 * 1000;
  */
 function windowStart(window) {
   const span = WINDOW_MS[window] || WINDOW_MS.day;
+
   return new Date(Date.now() - span)
     .toISOString()
     .slice(0, 19)
@@ -47,6 +48,7 @@ function loadCaps() {
       "catalog",
       "provider-caps.json"
     );
+
     return JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (_) {
     return { providers: {} };
@@ -63,7 +65,9 @@ function loadCaps() {
  */
 function findCap(catalog, providerId, unit, window) {
   const provider = catalog.providers && catalog.providers[providerId];
+
   if (!provider || !provider.tiers) return null;
+
   for (const tier of Object.values(provider.tiers)) {
     for (const model of Object.values(tier.models || {})) {
       for (const [capUnit, capWindow, limit] of model.caps || []) {
@@ -77,6 +81,7 @@ function findCap(catalog, providerId, unit, window) {
       }
     }
   }
+
   return null;
 }
 
@@ -93,6 +98,7 @@ function collectUsage(settingsDb, usageDb, accountsDb, window) {
   const accounts = accountsDb
     ? accountsDb.prepare("SELECT id, provider_id, label FROM accounts").all()
     : [];
+
   const since = windowStart(window);
 
   // Only models the pools route to count toward the bars.
@@ -101,6 +107,7 @@ function collectUsage(settingsDb, usageDb, accountsDb, window) {
       (row) => row.model
     )
   );
+
   const events = usageDb
     .prepare(
       `SELECT provider_id, model, tokens_in, tokens_out, cost_usd, ts
@@ -111,6 +118,7 @@ function collectUsage(settingsDb, usageDb, accountsDb, window) {
 
   const catalog = loadCaps();
   const byProvider = new Map();
+
   for (const event of events) {
     const entry = byProvider.get(event.provider_id) || {
       requests: 0,
@@ -119,19 +127,23 @@ function collectUsage(settingsDb, usageDb, accountsDb, window) {
       models: new Map(),
       latestTs: null,
     };
+
     entry.requests += 1;
     entry.tokens += (event.tokens_in || 0) + (event.tokens_out || 0);
     entry.dollars += event.cost_usd || 0;
+
     const model = entry.models.get(event.model) || {
       model: event.model,
       requests: 0,
       tokens: 0,
       dollars: 0,
     };
+
     model.requests += 1;
     model.tokens += (event.tokens_in || 0) + (event.tokens_out || 0);
     model.dollars += event.cost_usd || 0;
     entry.models.set(event.model, model);
+
     if (!entry.latestTs || event.ts > entry.latestTs) entry.latestTs = event.ts;
     byProvider.set(event.provider_id, entry);
   }
@@ -148,9 +160,11 @@ function collectUsage(settingsDb, usageDb, accountsDb, window) {
     /** Builds one bar: measured when a cap exists, none when it does not. */
     const bar = (unit, used) => {
       const cap = findCap(catalog, account.provider_id, unit, window);
+
       const age = usage.latestTs
         ? Date.now() - new Date(usage.latestTs + "Z").getTime()
         : 0;
+
       return {
         used,
         cap,

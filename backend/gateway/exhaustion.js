@@ -20,6 +20,7 @@ function exhaustAccount(pools, account) {
     if (p.account === account) {
       return { ...p, exhausted: true, exhaustedAt: new Date().toISOString() };
     }
+
     return p;
   });
 }
@@ -35,6 +36,7 @@ function exhaustEntry(pools, id) {
     if (p.id === id) {
       return { ...p, exhausted: true, exhaustedAt: new Date().toISOString() };
     }
+
     return p;
   });
 }
@@ -49,6 +51,7 @@ function getFallbackChain(poolName, overrides) {
   if (overrides && overrides[poolName]) {
     return overrides[poolName];
   }
+
   return FALLBACK_CHAIN[poolName] || [];
 }
 
@@ -61,12 +64,15 @@ function getFallbackChain(poolName, overrides) {
  */
 function getNextPool(primaryPool, pools, overrides) {
   const chain = getFallbackChain(primaryPool, overrides);
+
   for (const fallback of chain) {
     const entries = pools.filter((p) => p.name === fallback && !p.exhausted);
+
     if (entries.length > 0) {
       return fallback;
     }
   }
+
   return null;
 }
 

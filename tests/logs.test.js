@@ -17,6 +17,7 @@ describe("logs", () => {
 
   before(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ollasieve-logs-"));
+
     const config = {
       server: {
         surfPort: 11400,
@@ -26,6 +27,7 @@ describe("logs", () => {
       },
       storage: { dbPath: path.join(tmpDir, "ollasieve.db") },
     };
+
     app = createGatewayApp(config, {
       debug: false,
       logPath: path.join(tmpDir, "ollasieve.log.jsonl"),
@@ -37,11 +39,13 @@ describe("logs", () => {
 
   after(() => {
     if (server) server.close();
+
     try {
       if (app && typeof app.close === "function") app.close();
     } catch (_) {
       /* best effort */
     }
+
     try {
       fs.rmSync(tmpDir, {
         recursive: true,
@@ -73,9 +77,11 @@ describe("logs", () => {
     assert.ok(cursor >= 2);
 
     log.log("prompt_sent", "third", { requestId: "r3" });
+
     const second = await (
       await fetch(`${baseUrl}/api/logs?since=${cursor}`)
     ).json();
+
     assert.equal(second.events.length, 1);
     assert.equal(second.events[0].message, "third");
   });
@@ -96,6 +102,7 @@ describe("logs", () => {
 
     const body = await (await fetch(`${baseUrl}/api/logs?since=0`)).json();
     const serialised = JSON.stringify(body);
+
     for (const secret of [
       "sk-super-secret",
       "sk-live-123",
@@ -107,6 +114,7 @@ describe("logs", () => {
         `response must not contain ${secret}`
       );
     }
+
     const event = body.events[0];
     assert.equal(event.headersSent.authorization, "[redacted]");
     assert.equal(event.headersSent["x-api-key"], "[redacted]");
@@ -131,10 +139,13 @@ describe("logs", () => {
       prompt: "do it",
       body: { model: "gpt-4" },
     });
+
     const { events } = await (
       await fetch(`${baseUrl}/api/logs?since=0`)
     ).json();
+
     const e = events[0];
+
     for (const key of [
       "id",
       "ts",
@@ -162,6 +173,7 @@ describe("logs", () => {
         `event has ${key}`
       );
     }
+
     assert.equal(e.turnId, "t1");
     assert.equal(e.tokensIn, 5);
   });
@@ -169,9 +181,11 @@ describe("logs", () => {
   test("the stream delivers new events as they happen", async () => {
     buffer.reset();
     const controller = new AbortController();
+
     const res = await fetch(`${baseUrl}/api/logs/stream?since=0`, {
       signal: controller.signal,
     });
+
     assert.equal(res.status, 200);
     assert.match(res.headers.get("content-type"), /text\/event-stream/);
 
@@ -183,11 +197,14 @@ describe("logs", () => {
 
     let text = "";
     const deadline = Date.now() + 3000;
+
     while (Date.now() < deadline && !text.includes("streamed")) {
       const { value, done } = await reader.read();
+
       if (done) break;
       text += decoder.decode(value, { stream: true });
     }
+
     controller.abort();
     assert.match(text, /event: log/);
     assert.match(text, /streamed/);
@@ -196,9 +213,11 @@ describe("logs", () => {
   test("the buffer is bounded", () => {
     buffer.reset();
     const log = testLogger();
+
     for (let i = 0; i < buffer.BUFFER_LIMIT + 25; i += 1) {
       log.log("noise", `event ${i}`);
     }
+
     const events = buffer.getEvents(0, buffer.BUFFER_LIMIT + 100);
     assert.equal(events.length, buffer.BUFFER_LIMIT);
     assert.match(events[events.length - 1].message, /event \d+$/);

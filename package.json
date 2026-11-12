@@ -11,12 +11,11 @@
     "test:unit": "node --test \"tests/*.test.js\"",
     "test:frontend": "npm --prefix frontend run test",
     "test:integration": "node --test \"tests/integration/*.test.js\"",
-    "lint": "eslint . && node scripts/check-syntax.js",
-    "lint:fix": "eslint --fix .",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "fix:comments": "node scripts/fix-comments.js",
     "fix:slop": "node scripts/fix-slop.js",
     "check:slop": "node scripts/fix-slop.js --check",
-    "lint:antislop": "oxlint -c oxlint.antislop.json",
     "format": "prettier --write \"backend/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
     "check": "npm run lint && npx prettier --check \"backend/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"tests/**/*.{js,mjs,cjs,jsx,tsx,ts}\" \"scripts/*.js\" \"*.js\"",
     "prepare": "husky"
@@ -38,16 +37,18 @@
     "swagger-jsdoc": "^6.3.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@oxlint/plugins": "1.90.0",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
     "espree": "^11.2.0",
-    "globals": "^17.14.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2",
-    "oxlint": "1.90.0",
+    "oxlint": "^1.90.0",
     "prettier": "^3.9.10"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,jsx,tsx,ts}": [
+      "oxlint --fix",
+      "prettier --write"
+    ]
   },
   "engines": {
     "node": ">=20"

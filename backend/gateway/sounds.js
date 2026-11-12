@@ -32,25 +32,33 @@ function typeOf(fileName) {
  */
 function buildManifest(dir) {
   const categories = {};
+
   for (const category of SOUND_CATEGORIES) {
     categories[category] = {};
   }
+
   if (!dir || !fs.existsSync(dir)) {
     return { categories };
   }
+
   for (const category of fs.readdirSync(dir)) {
     const categoryDir = path.join(dir, category);
+
     if (!fs.statSync(categoryDir).isDirectory()) continue;
+
     if (!categories[category]) categories[category] = {};
+
     for (const file of fs.readdirSync(categoryDir)) {
       if (!/\.(mp3|wav|ogg)$/i.test(file)) continue;
       const type = typeOf(file);
+
       if (!categories[category][type]) categories[category][type] = [];
       categories[category][type].push(
         `/assets/sounds/${category}/${encodeURIComponent(file)}`
       );
     }
   }
+
   return { categories };
 }
 

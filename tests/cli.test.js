@@ -76,11 +76,13 @@ describe("cli", () => {
     const lines = [];
     const origLog = console.log;
     console.log = (line) => lines.push(line);
+
     try {
       printHelp();
     } finally {
       console.log = origLog;
     }
+
     const output = lines.join("\n");
     assert.ok(output.includes("OllaSieve"));
     assert.ok(output.includes("--debug"));
@@ -105,11 +107,13 @@ describe("cli dispatch surface", () => {
     const lines = [];
     const origLog = console.log;
     console.log = (line) => lines.push(line);
+
     try {
       assert.equal(runCommand("help"), 0);
     } finally {
       console.log = origLog;
     }
+
     assert.ok(lines.join("\n").includes("Usage"));
   });
 
@@ -144,6 +148,7 @@ describe("status reports active ports with PIDs", () => {
       "  TCP    0.0.0.0:80             0.0.0.0:0              LISTENING   9091",
       "  TCP    127.0.0.1:54321        127.0.0.1:11433        ESTABLISHED 3000",
     ].join("\r\n");
+
     assert.deepEqual(parseListenerLines(out, [11400, 11401, 9091]), [
       { port: 11400, listening: true, pid: 2048 },
       { port: 11401, listening: true, pid: 2048 },
@@ -159,6 +164,7 @@ describe("status reports active ports with PIDs", () => {
       "LISTEN 0      128    0.0.0.0:11400       0.0.0.0:*         " +
         'users:(("node",pid=1852,fd=19))',
     ].join("\n");
+
     assert.deepEqual(parseListenerLines(out, [11400, 9091]), [
       { port: 11400, listening: true, pid: 1852 },
       { port: 9091, listening: false, pid: null },
@@ -177,11 +183,13 @@ describe("status reports active ports with PIDs", () => {
     const origLog = console.log;
     console.log = (line) => lines.push(line);
     let result;
+
     try {
       result = status();
     } finally {
       console.log = origLog;
     }
+
     /*
      * All three ports are always probed (ticket #17), but an output line
      * with "running" must only appear for ports actually listening, so a
@@ -191,6 +199,7 @@ describe("status reports active ports with PIDs", () => {
       result.ports.map((p) => p.port),
       [11400, 11401, 9091]
     );
+
     for (const p of result.ports) {
       const hit = lines.some((l) => l.includes(":" + p.port + " running"));
       assert.equal(hit, p.listening);

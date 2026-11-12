@@ -46,7 +46,9 @@ function buildJevPayload(prompt, action, config) {
     "implement",
     "hard_reasoning",
   ];
+
   const criteria = {};
+
   for (const cat of categories) {
     criteria[cat] = CATEGORY_CRITERIA[cat] || `Category: ${cat}.`;
   }
@@ -83,9 +85,11 @@ function parseTev1Response(body) {
   const result = {};
 
   let answer = null;
+
   if (body.answers && typeof body.answers === "object") {
     for (const key of Object.keys(body.answers)) {
       const a = body.answers[key];
+
       if (a && typeof a === "object") {
         answer = a;
         break;
@@ -170,11 +174,13 @@ async function classify(prompt, action, body, config, adapter, options) {
     "http://127.0.0.1:11433/v1/systemone";
 
   let model = (body && body.model) || (config.class && config.class.tev1Model);
+
   if (model === "auto" || model === "ollasurf/auto") {
     model = config.class.tev1Model;
   }
 
   let payload;
+
   if (body && body.state && body.questions) {
     payload = {
       model,
@@ -204,10 +210,12 @@ async function classify(prompt, action, body, config, adapter, options) {
   };
 
   let response;
+
   try {
     response = await adapter.call(request);
   } catch (err) {
     console.log("OllaClass: first tev1 request failed, retrying once...");
+
     try {
       response = await adapter.call(request);
     } catch (err2) {
@@ -228,6 +236,7 @@ async function classify(prompt, action, body, config, adapter, options) {
         }
       );
     }
+
     const e = new Error("tev1 error");
     e.status = response.status;
     e.detail = response.body;
@@ -249,6 +258,7 @@ async function classify(prompt, action, body, config, adapter, options) {
     parsed.category ||
     (config.class && config.class.fallbackCategory) ||
     "implement";
+
   let confidence = parsed.confidence || 0;
   let lowConfidence = false;
 

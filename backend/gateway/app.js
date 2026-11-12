@@ -19,6 +19,7 @@ const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
 const { openEntity, closeDatabase } = require("../common/db");
+
 const {
   createAccount,
   getAccount,
@@ -27,6 +28,7 @@ const {
   deleteAccount,
   resolveCredential,
 } = require("./accounts");
+
 const { createLogger } = require("../common/logger");
 const { createRequestLogger } = require("../common/request-log");
 const { getPools, insertPool, updatePoolRank, deletePool } = require("./pools");
@@ -72,6 +74,7 @@ function captureTable(db, entity, table) {
   if (!ENTITY_TABLES[entity] || !ENTITY_TABLES[entity].includes(table)) {
     throw new Error(`Disallowed table "${table}" for entity "${entity}"`);
   }
+
   return db.prepare(`SELECT * FROM ${quoteIdent(table)}`).all();
 }
 
@@ -90,23 +93,31 @@ function restoreSnapshotRows(db, table, rows) {
   // An empty snapshot is a real state: the table was empty before the capture,
   // so restoring it must clear whatever the last action wrote.
   const del = db.prepare(`DELETE FROM ${quoteIdent(table)}`);
+
   if (rowsToRestore.length === 0) {
     db.transaction(() => del.run())();
+
     return 0;
   }
+
   const cols = Object.keys(rowsToRestore[0]);
   const colList = cols.map((c) => quoteIdent(c)).join(", ");
   const placeholders = cols.map(() => "?").join(", ");
+
   const insert = db.prepare(
     `INSERT INTO ${quoteIdent(table)} (${colList}) VALUES (${placeholders})`
   );
+
   const run = db.transaction((toInsert) => {
     del.run();
+
     for (const row of toInsert) {
       insert.run(...cols.map((c) => row[c]));
     }
   });
+
   run(rowsToRestore);
+
   return rowsToRestore.length;
 }
 
@@ -131,6 +142,7 @@ function quoteIdent(ident) {
  */
 function isLoopbackOrigin(origin) {
   if (!origin) return false;
+
   return /^(https?:)?\/\/(localhost|127\.0\.0\.1|\[::1\])(?::[\d]+)?$/i.test(
     origin
   );
@@ -146,7 +158,9 @@ function isLoopbackOrigin(origin) {
  */
 function safeTokenEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
+
   if (a.length !== b.length) return false;
+
   try {
     return crypto.timingSafeEqual(
       Buffer.from(a, "utf8"),
@@ -167,8 +181,10 @@ function safeTokenEqual(a, b) {
  */
 function settingsDbPath(config) {
   const base = config && config.storage && config.storage.dbPath;
+
   if (!base)
     throw new Error("config.storage.dbPath is required for the gateway");
+
   return path.join(path.dirname(base), "settings.db");
 }
 
@@ -181,8 +197,10 @@ function settingsDbPath(config) {
  */
 function entityDbPath(config, entity) {
   const base = config && config.storage && config.storage.dbPath;
+
   if (!base)
     throw new Error("config.storage.dbPath is required for the gateway");
+
   return path.join(path.dirname(base), `${entity}.db`);
 }
 
@@ -206,6 +224,7 @@ function ensureGatewayToken(settingsDb) {
   const row = settingsDb
     .prepare("SELECT value FROM settings WHERE key = ?")
     .get(TOKEN_KEY);
+
   if (row && String(row.value)) return row.value;
   const token = generateToken();
   settingsDb
@@ -213,6 +232,7 @@ function ensureGatewayToken(settingsDb) {
       "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
     )
     .run(TOKEN_KEY, token);
+
   return token;
 }
 
@@ -228,12 +248,14 @@ function requireToken(expectedToken) {
     const provided =
       req.headers["x-gateway-token"] ||
       (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+
     if (!expectedToken || !safeTokenEqual(provided, expectedToken)) {
       return res.status(401).json({
         error: "Unauthorized",
         detail: "Invalid or missing gateway token",
       });
     }
+
     next();
   };
 }
@@ -251,6 +273,7 @@ function requireLoopbackOrigin() {
         .status(403)
         .json({ error: "Forbidden", detail: "Origin must be loopback" });
     }
+
     next();
   };
 }
@@ -270,6 +293,7 @@ function createGatewayApp(config, options = {}) {
   const app = express();
   const opts = options || {};
   const debug = Boolean(opts.debug);
+
   const _log = createLogger("Gateway", {
     debug,
     sink: opts.sink,
@@ -282,10 +306,12 @@ function createGatewayApp(config, options = {}) {
 
   const settingsPath = settingsDbPath(config);
   const settingsDb = openEntity("settings", settingsPath);
+
   const usageDb = openEntity(
     "usage",
     path.join(path.dirname(settingsPath), "usage.db")
   );
+
   const accountsDb = openEntity("accounts", entityDbPath(config, "accounts"));
   const token = ensureGatewayToken(settingsDb);
   app.locals.gatewayToken = token;
@@ -300,10 +326,12 @@ function createGatewayApp(config, options = {}) {
    */
   const requireMutationAuth = (req, res, next) => {
     if (req.method === "GET" || req.method === "HEAD") return next();
+
     return requireToken(token)(req, res, () =>
       requireLoopbackOrigin()(req, res, next)
     );
   };
+
   for (const surface of [
     "/api/snapshots",
     "/api/pools",
@@ -410,8 +438,10 @@ function createGatewayApp(config, options = {}) {
 
   app.put("/api/settings", (req, res) => {
     const body = req.body || {};
+
     if (body.autoMode !== undefined)
       supervisor.setAutoMode(Boolean(body.autoMode));
+
     if (body.logWidth !== undefined) supervisor.setLogWidth(body.logWidth);
     res.json({
       autoMode: supervisor.getAutoMode(),
@@ -446,9 +476,11 @@ function createGatewayApp(config, options = {}) {
   app.get("/api/usage/:account/models", (req, res) => {
     const window = req.query.window || "day";
     const accounts = collectUsage(settingsDb, usageDb, accountsDb, window);
+
     const found = accounts.find(
       (a) => a.account === decodeURIComponent(req.params.account)
     );
+
     res.json({ models: found ? found.models : [] });
   });
 
@@ -464,9 +496,11 @@ function createGatewayApp(config, options = {}) {
   app.get("/api/stats/:component", (req, res) => {
     const window = req.query.window || "day";
     const component = String(req.params.component || "").toLowerCase();
+
     if (component !== "surf" && component !== "class") {
       return res.status(404).json({ error: "Unknown component" });
     }
+
     res.json(collectStats(component, usageDb, window));
   });
 
@@ -504,22 +538,28 @@ function createGatewayApp(config, options = {}) {
 
     // Replay what the client missed, then follow live events.
     const since = Number(req.query.since) || 0;
+
     for (const event of getEvents(since, 200)) {
       res.write(`event: log\ndata: ${JSON.stringify(event)}\n\n`);
     }
+
     const unsubscribe = subscribe((event) => {
       res.write(`event: log\ndata: ${JSON.stringify(event)}\n\n`);
     });
+
     const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15000);
+
     const close = () => {
       clearInterval(keepAlive);
       unsubscribe();
+
       try {
         res.end();
       } catch (_) {
         /* best effort */
       }
     };
+
     req.on("close", close);
     req.on("aborted", close);
     app.locals.logStreamClosers = app.locals.logStreamClosers || [];
@@ -563,6 +603,7 @@ function createGatewayApp(config, options = {}) {
     const rows = settingsDb
       .prepare("SELECT id, action, created_at FROM snapshots ORDER BY id DESC")
       .all();
+
     res.json({ snapshots: rows });
   });
 
@@ -579,29 +620,36 @@ function createGatewayApp(config, options = {}) {
     const body = req.body || {};
     const entity = body.entity;
     const table = body.table || ENTITY_PRIMARY_TABLE[entity];
+
     if (!entity || !ENTITY_TABLES[entity]) {
       return res.status(400).json({ error: "Unknown entity", detail: entity });
     }
+
     if (!table || !ENTITY_TABLES[entity].includes(table)) {
       return res.status(400).json({ error: "Unknown table", detail: table });
     }
+
     const entityDb = openEntity(entity, entityDbPath(config, entity));
     let info;
     let rows;
+
     try {
       rows = captureTable(entityDb, entity, table);
+
       const payload = JSON.stringify({
         entity,
         table,
         rows,
         capturedAt: new Date().toISOString(),
       });
+
       info = settingsDb
         .prepare("INSERT INTO snapshots (action, payload) VALUES (?, ?)")
         .run(body.action || "capture", payload);
     } finally {
       closeDatabase(entityDb);
     }
+
     res.status(201).json({
       id: info.lastInsertRowid,
       action: body.action || "capture",
@@ -622,13 +670,17 @@ function createGatewayApp(config, options = {}) {
    */
   app.post("/api/snapshots/:id/restore", (req, res) => {
     const id = Number(req.params.id);
+
     const row = settingsDb
       .prepare("SELECT * FROM snapshots WHERE id = ?")
       .get(id);
+
     if (!row) {
       return res.status(404).json({ error: "Snapshot not found" });
     }
+
     let data;
+
     try {
       data = JSON.parse(row.payload);
     } catch {
@@ -636,13 +688,16 @@ function createGatewayApp(config, options = {}) {
         .status(500)
         .json({ error: "Corrupt snapshot", detail: row.payload });
     }
+
     const entityDb = openEntity(data.entity, entityDbPath(config, data.entity));
     let restoredCount;
+
     try {
       restoredCount = restoreSnapshotRows(entityDb, data.table, data.rows);
     } finally {
       closeDatabase(entityDb);
     }
+
     res.json({
       restored: true,
       id,
@@ -663,12 +718,15 @@ function createGatewayApp(config, options = {}) {
    */
   app.delete("/api/snapshots/:id", (req, res) => {
     const id = Number(req.params.id);
+
     const info = settingsDb
       .prepare("DELETE FROM snapshots WHERE id = ?")
       .run(id);
+
     if (info.changes === 0) {
       return res.status(404).json({ error: "Snapshot not found" });
     }
+
     res.json({ deleted: true, id });
   });
 
@@ -713,9 +771,11 @@ function createGatewayApp(config, options = {}) {
    */
   app.get("/api/accounts/:id", (req, res) => {
     const account = getAccount(accountsDb, req.params.id);
+
     if (!account) {
       return res.status(404).json({ error: "Account not found" });
     }
+
     res.json(account);
   });
 
@@ -731,9 +791,11 @@ function createGatewayApp(config, options = {}) {
   app.put("/api/accounts/:id", (req, res) => {
     try {
       const account = updateAccount(accountsDb, req.params.id, req.body || {});
+
       if (!account) {
         return res.status(404).json({ error: "Account not found" });
       }
+
       res.json(account);
     } catch (err) {
       res.status(400).json({ error: err.message });
@@ -753,6 +815,7 @@ function createGatewayApp(config, options = {}) {
     if (!deleteAccount(accountsDb, req.params.id)) {
       return res.status(404).json({ error: "Account not found" });
     }
+
     res.json({ deleted: true, id: req.params.id });
   });
 
@@ -804,15 +867,18 @@ function createGatewayApp(config, options = {}) {
     const plan = pull.preview(accountsDb, source);
     // Capture the pre-pull rows so Undo can restore them.
     const captured = captureTable(accountsDb, "accounts", "accounts");
+
     const payload = JSON.stringify({
       entity: "accounts",
       table: "accounts",
       rows: captured,
       capturedAt: new Date().toISOString(),
     });
+
     const info = settingsDb
       .prepare("INSERT INTO snapshots (action, payload) VALUES (?, ?)")
       .run("pull", payload);
+
     const applied = pull.apply(accountsDb, plan);
     res.json({
       applied,
@@ -866,12 +932,15 @@ function createGatewayApp(config, options = {}) {
    */
   app.post("/api/pools", (req, res) => {
     const body = req.body || {};
+
     if (!body.name || !body.model || !body.provider || !body.account) {
       return res.status(400).json({
         error: "Missing required fields: name, model, provider, account",
       });
     }
+
     const rank = body.rank !== undefined ? body.rank : 0;
+
     const id = insertPool(
       settingsDb,
       body.name,
@@ -880,6 +949,7 @@ function createGatewayApp(config, options = {}) {
       body.account,
       rank
     );
+
     res.status(201).json({
       id,
       name: body.name,
@@ -902,9 +972,11 @@ function createGatewayApp(config, options = {}) {
   app.put("/api/pools/:id", (req, res) => {
     const id = Number(req.params.id);
     const body = req.body || {};
+
     if (body.rank === undefined) {
       return res.status(400).json({ error: "Missing required field: rank" });
     }
+
     updatePoolRank(settingsDb, id, body.rank);
     res.json({
       id,
@@ -925,9 +997,11 @@ function createGatewayApp(config, options = {}) {
   app.delete("/api/pools/:id", (req, res) => {
     const id = Number(req.params.id);
     const changes = deletePool(settingsDb, id);
+
     if (changes === 0) {
       return res.status(404).json({ error: "Pool not found" });
     }
+
     res.json({ deleted: true, id });
   });
 
@@ -939,14 +1013,17 @@ function createGatewayApp(config, options = {}) {
   app.get("/", (req, res) => {
     const distDir = path.join(__dirname, "..", "..", "frontend", "dist");
     const indexPath = path.join(distDir, "index.html");
+
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath, (err) => {
         if (err) {
           res.status(500).json({ error: "Frontend build not found" });
         }
       });
+
       return;
     }
+
     res.status(503).json({ error: "Frontend build not found" });
   });
 
@@ -984,14 +1061,17 @@ function createGatewayApp(config, options = {}) {
   app.get(/^(?!\/api\/).*/, (req, res) => {
     const distDir = path.join(__dirname, "..", "..", "frontend", "dist");
     const indexPath = path.join(distDir, "index.html");
+
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath, (err) => {
         if (err) {
           res.status(500).json({ error: "Frontend build not found" });
         }
       });
+
       return;
     }
+
     res.status(503).json({ error: "Frontend build not found" });
   });
 
@@ -1004,17 +1084,21 @@ function createGatewayApp(config, options = {}) {
         /* best effort */
       }
     }
+
     app.locals.logStreamClosers = [];
+
     try {
       closeDatabase(settingsDb);
     } catch (_) {
       /* best effort */
     }
+
     try {
       closeDatabase(usageDb);
     } catch (_) {
       /* best effort */
     }
+
     try {
       closeDatabase(accountsDb);
     } catch (_) {

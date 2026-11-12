@@ -57,6 +57,7 @@ function stubSessionStorage(initial = {}) {
     setItem: (k, v) => store.set(k, String(v)),
     clear: () => store.clear(),
   };
+
   return store;
 }
 

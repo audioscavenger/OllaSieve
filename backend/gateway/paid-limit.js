@@ -10,6 +10,7 @@
  */
 function shouldActivatePaidPhase(allFreeExhausted, isFreeAccount) {
   if (isFreeAccount) return false;
+
   return allFreeExhausted;
 }
 
@@ -21,6 +22,7 @@ function shouldActivatePaidPhase(allFreeExhausted, isFreeAccount) {
  */
 function isWithinLimit(spent, ceiling) {
   if (ceiling === null || ceiling === undefined) return true;
+
   return spent < ceiling;
 }
 
@@ -32,6 +34,7 @@ function isWithinLimit(spent, ceiling) {
  */
 function remainingBudget(spent, ceiling) {
   if (ceiling === null || ceiling === undefined) return Infinity;
+
   return Math.max(0, ceiling - spent);
 }
 

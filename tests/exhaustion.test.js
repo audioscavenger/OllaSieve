@@ -67,6 +67,7 @@ describe("exhaustion", () => {
     const chain = getFallbackChain("hard_reasoning", {
       hard_reasoning: ["trivial"],
     });
+
     assert.deepEqual(chain, ["trivial"]);
   });
 

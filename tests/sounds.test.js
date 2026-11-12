@@ -20,6 +20,7 @@ describe("sounds", () => {
 
   test("groups files by category and type with a URL each", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ollasieve-sounds-"));
+
     try {
       for (const [category, files] of [
         ["thinking", ["shovel-1.mp3", "shovel-2.mp3"]],
@@ -27,6 +28,7 @@ describe("sounds", () => {
         ["result", ["good-1.mp3", "bad-1.mp3"]],
       ]) {
         fs.mkdirSync(path.join(dir, category), { recursive: true });
+
         for (const file of files) {
           fs.writeFileSync(path.join(dir, category, file), "");
         }
@@ -55,6 +57,7 @@ describe("sounds", () => {
     const manifest = buildManifest(
       path.join(os.tmpdir(), "ollasieve-missing-sounds")
     );
+
     assert.deepEqual(manifest.categories.thinking, {});
   });
 });

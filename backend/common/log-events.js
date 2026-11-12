@@ -332,6 +332,7 @@ function isDeclaredType(type) {
  */
 function isDeclaredLevel(type, level) {
   const entry = getLogEvent(type);
+
   return !!entry && entry.levels.includes(level);
 }
 
@@ -343,20 +344,30 @@ function isDeclaredLevel(type, level) {
  */
 function isDeclared(type, level) {
   if (level === undefined) return isDeclaredType(type);
+
   return isDeclaredLevel(type, level);
 }
 
 // Export the registry as an array (so callers can iterate/map/find) with the
 // helper functions attached, plus common aliases for the module's name.
 LOG_EVENTS.get = getLogEvent;
+
 LOG_EVENTS.getEvent = getLogEvent;
+
 LOG_EVENTS.getLogEvent = getLogEvent;
+
 LOG_EVENTS.isDeclared = isDeclared;
+
 LOG_EVENTS.isDeclaredType = isDeclaredType;
+
 LOG_EVENTS.isDeclaredLevel = isDeclaredLevel;
+
 LOG_EVENTS.isDeclaredEvent = isDeclared;
+
 LOG_EVENTS.types = LOG_EVENTS.map((e) => e.type);
+
 LOG_EVENTS.TYPES = LOG_EVENTS.types;
+
 LOG_EVENTS.default = LOG_EVENTS;
 
 module.exports = LOG_EVENTS;

@@ -46,9 +46,11 @@ describe("db", () => {
     for (const entity of ["settings", "accounts", "usage", "catalog"]) {
       const db = openEntity(entity, path.join(tmpDir, `${entity}.db`));
       assert.equal(db.pragma("journal_mode", { simple: true }), "wal");
+
       const row = db
         .prepare("SELECT version FROM meta WHERE entity = ?")
         .get(entity);
+
       assert.ok(row, `${entity} has a meta version row`);
       assert.equal(row.version, ENTITY_VERSIONS[entity]);
       closeDatabase(db);
@@ -57,11 +59,13 @@ describe("db", () => {
 
   test("declares no foreign keys (plan constraint)", () => {
     const db = openEntity("usage", path.join(tmpDir, "usage2.db"));
+
     const fkTables = db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND sql LIKE '%FOREIGN KEY%'"
       )
       .all();
+
     assert.equal(fkTables.length, 0);
     closeDatabase(db);
   });

@@ -20,16 +20,19 @@ export default function SurfSettings() {
       const data = await api.getPools();
       const rows = data.pools || [];
       const map = new Map();
+
       for (const row of rows) {
         if (!map.has(row.name))
           map.set(row.name, { name: row.name, entries: [] });
         map.get(row.name).entries.push(row);
       }
+
       setGroups(Array.from(map.values()));
     } catch (e) {
       setMsg(e && e.error ? e.error : t("errors.unreachable"));
     }
   }
+
   useEffect(() => {
     load();
   }, []);
@@ -46,6 +49,7 @@ export default function SurfSettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
+
   async function remove(id) {
     try {
       await api.deletePool(id);
@@ -54,6 +58,7 @@ export default function SurfSettings() {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
   }
+
   async function move(id, rank) {
     try {
       await api.updatePool(id, { rank });

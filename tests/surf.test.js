@@ -105,6 +105,7 @@ describe("surf", () => {
         messages: [{ role: "user", content: "implement a function" }],
       }),
     });
+
     const body = await res.json();
     assert.equal(res.status, 200);
     assert.ok(body.choices);

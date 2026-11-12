@@ -22,6 +22,7 @@ const path = require("node:path");
 const espree = require("espree");
 
 let tsParser = null;
+
 try {
   const mod = require("@typescript-eslint/parser");
   tsParser = mod.parse ? mod : mod.default;
@@ -33,6 +34,7 @@ try {
 }
 
 const root = path.resolve(__dirname, "..");
+
 const SCAN_DIRS = [
   "src",
   "tests",
@@ -43,6 +45,7 @@ const SCAN_DIRS = [
   "web",
   "app",
 ];
+
 const SKIP_DIRS = new Set([
   "node_modules",
   "dist",
@@ -54,6 +57,7 @@ const SKIP_DIRS = new Set([
   ".agents",
   "data",
 ]);
+
 const FILE_RE = /\.[cm]?[jt]sx?$/;
 const MIN_RUN = 3;
 
@@ -66,18 +70,24 @@ const KEEP =
 
 function parseComments(file, text) {
   const opts = { comment: true, range: true, loc: true };
+
   if (/\.[cm]?tsx?$/.test(file)) {
     if (!tsParser)
       throw new Error("@typescript-eslint/parser is not installed");
+
     return tsParser.parse(text, { ...opts, jsx: file.endsWith("x") }).comments;
   }
+
   const base = { ...opts, ecmaVersion: "latest", ecmaFeatures: { jsx: true } };
+
   const sourceType = file.endsWith(".cjs")
     ? "commonjs"
     : file.endsWith(".mjs")
       ? "module"
       : "commonjs";
+
   let textToParse = text;
+
   // espree chokes on TypeScript syntax; fall back gracefully for .js/.jsx
   try {
     return espree.parse(textToParse, { ...base, sourceType }).comments;
@@ -92,6 +102,7 @@ function parseComments(file, text) {
         throw err;
       }
     }
+
     return espree.parse(textToParse, { ...base, sourceType: "script" })
       .comments;
   }
@@ -100,6 +111,7 @@ function parseComments(file, text) {
 function describe(text, c) {
   const ls = text.lastIndexOf("\n", c.range[0] - 1) + 1;
   const indent = text.slice(ls, c.range[0]);
+
   return { c, ls, indent, standalone: /^[ \t]*$/.test(indent) };
 }
 
@@ -111,18 +123,23 @@ function describe(text, c) {
 function findRuns(text, comments) {
   const runs = [];
   let cur = [];
+
   const flush = () => {
     if (cur.length >= MIN_RUN) runs.push(cur);
     cur = [];
   };
+
   for (const c of comments) {
     const info =
       c.type === "Line" && !KEEP.test(c.value) ? describe(text, c) : null;
+
     if (!info || !info.standalone) {
       flush();
       continue;
     }
+
     const prev = cur.at(-1);
+
     if (
       prev &&
       (c.loc.start.line !== prev.c.loc.start.line + 1 ||
@@ -130,9 +147,12 @@ function findRuns(text, comments) {
     ) {
       flush();
     }
+
     cur.push(info);
   }
+
   flush();
+
   return runs;
 }
 
@@ -140,27 +160,35 @@ function mergeCommentRunsInText(text, comments) {
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const edits = [];
   let skipped = 0;
+
   for (const run of findRuns(text, comments)) {
     const bodies = run.map(({ c }) => c.value.replace(/^ /, "").trimEnd());
+
     if (bodies.some((b) => b.includes("*/"))) {
       skipped += 1; // would terminate the new block early
       continue;
     }
+
     const ind = run[0].indent;
+
     const block = [
       `${ind}/*`,
       ...bodies.map((b) => (b ? `${ind}  ${b}` : "")),
       `${ind}*/`,
     ];
+
     edits.push({
       start: run[0].ls,
       end: run.at(-1).c.range[1],
       text: block.join(eol),
     });
   }
+
   let out = text;
+
   for (const e of edits.reverse())
     out = out.slice(0, e.start) + e.text + out.slice(e.end);
+
   return { text: out, changed: edits.length > 0, skipped };
 }
 
@@ -172,9 +200,12 @@ function blockTexts(text, comments) {
 
 function assertBlocksPreserved(before, after) {
   const counts = new Map();
+
   for (const b of after) counts.set(b, (counts.get(b) ?? 0) + 1);
+
   for (const b of before) {
     const n = counts.get(b) ?? 0;
+
     if (n === 0)
       throw new Error("safety check failed: a block comment would be altered");
     counts.set(b, n - 1);
@@ -184,6 +215,7 @@ function assertBlocksPreserved(before, after) {
 function fixText(file, text) {
   const comments = parseComments(file, text);
   const result = mergeCommentRunsInText(text, comments);
+
   if (result.changed) {
     const after = parseComments(file, result.text); // must still parse
     assertBlocksPreserved(
@@ -191,6 +223,7 @@ function fixText(file, text) {
       blockTexts(result.text, after)
     );
   }
+
   return result;
 }
 
@@ -200,6 +233,7 @@ function fixText(file, text) {
 */
 function mergeCommentRuns(lines, file = "snippet.js") {
   const result = fixText(file, lines.join("\n"));
+
   return {
     lines: result.text.split("\n"),
     changed: result.changed,
@@ -213,12 +247,16 @@ function isHiddenDir(entry) {
 
 function findJsFiles(dir) {
   const out = [];
+
   if (!fs.existsSync(dir)) return out;
+
   const entries = fs
     .readdirSync(dir, { withFileTypes: true })
     .sort((a, b) => a.name.localeCompare(b.name));
+
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
+
     if (entry.isDirectory()) {
       if (isHiddenDir(entry) || SKIP_DIRS.has(entry.name)) continue;
       out.push(...findJsFiles(full));
@@ -226,6 +264,7 @@ function findJsFiles(dir) {
       out.push(full);
     }
   }
+
   return out;
 }
 
@@ -233,24 +272,30 @@ function fixFiles(files, { write = true } = {}) {
   const changedFiles = [];
   const skipped = [];
   const errors = [];
+
   for (const file of files) {
     const rel = path.relative(root, file);
     const raw = fs.readFileSync(file, "utf8");
     const bom = raw.charCodeAt(0) === 0xfeff ? "\uFEFF" : "";
     const text = bom ? raw.slice(1) : raw;
     let result;
+
     try {
       result = fixText(file, text);
     } catch (err) {
       errors.push({ file: rel, message: err.message });
       continue;
     }
+
     if (result.changed) {
       changedFiles.push(rel);
+
       if (write) fs.writeFileSync(file, bom + result.text);
     }
+
     if (result.skipped) skipped.push({ file: rel, count: result.skipped });
   }
+
   return { changedFiles, skipped, errors };
 }
 
@@ -260,6 +305,7 @@ function fixCommentsIn(dir, opts) {
 
 function inScope(file) {
   const top = path.relative(root, file).split(path.sep)[0];
+
   return SCAN_DIRS.includes(top);
 }
 
@@ -271,6 +317,7 @@ function inScope(file) {
 function isUnderScripts(file) {
   const rel = path.relative(root, file);
   const top = rel.split(path.sep)[0];
+
   return top === "scripts";
 }
 
@@ -280,42 +327,58 @@ function collectTargets(args) {
       (f) => !isUnderScripts(f)
     );
   }
+
   const files = [];
+
   for (const arg of args) {
     const full = path.resolve(process.cwd(), arg);
+
     if (isUnderScripts(full)) continue;
+
     if (!fs.existsSync(full)) continue;
+
     if (fs.statSync(full).isDirectory()) files.push(...findJsFiles(full));
     else if (FILE_RE.test(full) && inScope(full)) files.push(full);
   }
+
   return files;
 }
 
 function main(argv) {
   const check = argv.includes("--check");
   const args = argv.filter((a) => !a.startsWith("--"));
+
   const {
     changedFiles: changed,
     skipped,
     errors,
   } = fixFiles(collectTargets(args), { write: !check });
+
   if (changed.length > 0) {
     console.log(
       `${check ? "Would merge" : "Merged"} comment runs in ${changed.length} file(s):`
     );
+
     for (const f of changed) console.log(`  - ${f}`);
   }
+
   const remaining = skipped.reduce((n, s) => n + s.count, 0);
   console.log(
     `Comment runs of ${MIN_RUN}+ lines left alone (contain a block terminator): ${remaining}`
   );
+
   for (const s of skipped) console.log(`  - ${s.file} (${s.count})`);
+
   for (const e of errors) console.error(`ERROR ${e.file}: ${e.message}`);
+
   // A guard rail must never block a commit: in write mode (the pre-commit
   // hook) report and carry on. Only an explicit --check run fails.
   if (!check) return 0;
+
   if (errors.length > 0) return 1;
+
   if (changed.length > 0) return 1;
+
   return 0;
 }
 

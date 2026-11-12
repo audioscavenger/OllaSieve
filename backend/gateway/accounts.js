@@ -20,6 +20,7 @@ const PUBLIC_COLUMNS =
  */
 function createAccount(db, input) {
   const { provider_id, label, auth_type } = input || {};
+
   if (!provider_id || !label) {
     throw new Error("provider_id and label are required");
   }
@@ -83,18 +84,24 @@ function listAccounts(db) {
  */
 function updateAccount(db, id, updates) {
   const allowed = ["label", "auth_type", "status", "credential_ref"];
+
   const fields = Object.keys(updates || {}).filter(
     (key) => allowed.includes(key) && updates[key] !== undefined
   );
+
   if (fields.length === 0) {
     throw new Error("No fields to update");
   }
+
   const setClause = fields.map((key) => `${key} = ?`).join(", ");
   const values = fields.map((key) => updates[key]);
+
   const info = db
     .prepare(`UPDATE accounts SET ${setClause}, updated_at = ? WHERE id = ?`)
     .run(...values, new Date().toISOString(), id);
+
   if (info.changes === 0) return null;
+
   return getAccount(db, id);
 }
 
@@ -117,6 +124,7 @@ function deleteAccount(db, id) {
  */
 function resolveCredential(db, providerId) {
   const envValue = process.env[providerId];
+
   if (envValue) return envValue;
 
   const stored = db
@@ -124,6 +132,7 @@ function resolveCredential(db, providerId) {
       "SELECT credential_ref FROM accounts WHERE provider_id = ? AND credential_ref IS NOT NULL LIMIT 1"
     )
     .get(providerId);
+
   if (stored && stored.credential_ref) return stored.credential_ref;
 
   // OpenCode lookup is not wired yet; report absence rather than a fake value.

@@ -29,6 +29,7 @@ function createBreachResponse(details) {
 function hasLeakedBreach(body) {
   if (!body) return false;
   const str = JSON.stringify(body);
+
   return str.includes("cap_breached") || str.includes("outOfBand");
 }
 
@@ -39,7 +40,9 @@ function hasLeakedBreach(body) {
  */
 function railFlashMessage(remaining) {
   if (remaining <= 0) return "Cap reached!";
+
   if (remaining <= 5) return `${remaining} left!`;
+
   return null;
 }
 

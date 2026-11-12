@@ -29,7 +29,7 @@
 | Subagent commit discipline | Subagents complete without committing | Every subagent must commit and push before reporting done. Parent verifies with `git status` that worktree is clean before merging. |
 
 ## Automated checks
-- Pre-commit: husky + lint-staged runs eslint + prettier on staged files.
+- Pre-commit: husky + lint-staged runs oxlint + prettier on staged files.
 - `npm test`: runs lint (including syntax check) + full test suite.
 - `npm run check`: lint + prettier check.
 - CI: `.github/workflows/ci.yml` runs tests + lint on push/PR to main and integration/* branches.

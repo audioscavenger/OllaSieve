@@ -75,10 +75,12 @@ function buildWarmupRequest(config) {
 function startClassWarmup(config, adapter, options = {}) {
   const classConfig = (config && config.class) || {};
   const enabled = classConfig.warmupEnabled !== false;
+
   const intervalMs =
     Number(classConfig.warmupIntervalMs) > 0
       ? Number(classConfig.warmupIntervalMs)
       : DEFAULT_WARMUP_INTERVAL_MS;
+
   const log = createLogger("OllaClass", {
     debug: Boolean(options.debug),
     sink: options.sink,
@@ -101,9 +103,11 @@ function startClassWarmup(config, adapter, options = {}) {
     if (inFlight || !adapter) return;
     inFlight = true;
     const started = Date.now();
+
     try {
       const response = await adapter.call(buildWarmupRequest(config));
       const elapsed = Date.now() - started;
+
       if (response.status === 200) {
         log.log("classifier_warmup", `tev1 warm (${elapsed}ms)`);
       } else {
@@ -126,6 +130,7 @@ function startClassWarmup(config, adapter, options = {}) {
    */
   const stop = () => {
     stopped = true;
+
     if (timer) {
       clearInterval(timer);
       timer = null;
@@ -137,6 +142,7 @@ function startClassWarmup(config, adapter, options = {}) {
     timer = setInterval(() => {
       if (!stopped) void warm();
     }, intervalMs);
+
     // Never keep the process alive just for the warm-up loop.
     if (timer && typeof timer.unref === "function") timer.unref();
   }

@@ -60,13 +60,16 @@ describe("gateway api", () => {
 
   after(() => {
     if (server) server.close();
+
     try {
       if (app && typeof app.close === "function") app.close();
     } catch (_) {
       /* best effort */
     }
+
     closeDatabase(settingsDb);
     closeDatabase(usageDb);
+
     try {
       fs.rmSync(tmpDir, {
         recursive: true,
@@ -103,6 +106,7 @@ describe("gateway api", () => {
         account: "a",
       }),
     });
+
     assert.equal(res.status, 401);
   });
 
@@ -121,6 +125,7 @@ describe("gateway api", () => {
         account: "a",
       }),
     });
+
     assert.equal(res.status, 403);
   });
 
@@ -138,6 +143,7 @@ describe("gateway api", () => {
         credential_ref: "sk-should-not-return",
       })
     ).json();
+
     assert.ok(created.id);
     assert.equal(created.credential_ref, undefined);
 
@@ -150,11 +156,13 @@ describe("gateway api", () => {
     const single = await (
       await fetch(`${baseUrl}/api/accounts/${created.id}`)
     ).json();
+
     assert.equal(single.provider_id, "openrouter");
 
     const updated = await (
       await mutate("PUT", `/api/accounts/${created.id}`, { label: "Personal" })
     ).json();
+
     assert.equal(updated.label, "Personal");
 
     const deleted = await mutate("DELETE", `/api/accounts/${created.id}`);
@@ -180,6 +188,7 @@ describe("gateway api", () => {
       "POST",
       `/api/snapshots/${applied.snapshotId}/restore`
     );
+
     assert.equal(undo.status, 200);
     const afterUndo = await (await fetch(`${baseUrl}/api/accounts`)).json();
     assert.equal(afterUndo.accounts.length, before.accounts.length);
@@ -235,9 +244,11 @@ describe("gateway api", () => {
         500,
         "ok"
       );
+
     const stats = await (
       await fetch(`${baseUrl}/api/stats/surf?window=day`)
     ).json();
+
     assert.ok(Array.isArray(stats.recent));
     assert.equal(stats.recent[0].id, "turn-x");
   });

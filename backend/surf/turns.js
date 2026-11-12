@@ -31,6 +31,7 @@ function resolveTurn(req) {
   const requestId = (req && req.id) || crypto.randomUUID();
   const sessionId = headers[SESSION_HEADER] || null;
   const isSubAgent = Boolean(headers[PARENT_HEADER]);
+
   return {
     turnId: sessionId || requestId,
     requestId,
@@ -51,10 +52,12 @@ function resolveTurn(req) {
 function recordTurn(db, turn, facts) {
   if (!db || !turn) return;
   const f = facts || {};
+
   try {
     const existing = db
       .prepare("SELECT id FROM turn_events WHERE id = ?")
       .get(turn.turnId);
+
     if (existing) {
       db.prepare(
         `UPDATE turn_events
@@ -81,8 +84,10 @@ function recordTurn(db, turn, facts) {
         f.outcome || null,
         turn.turnId
       );
+
       return;
     }
+
     db.prepare(
       `INSERT INTO turn_events
          (id, session_id, category, provider, model, requests, tokens_in, tokens_out, cost_usd, duration_ms, switches, outcome)

@@ -24,11 +24,13 @@ describe("swarm", () => {
       { id: 1, name: "implement", account: "acct-1", exhausted: false },
       { id: 2, name: "research", account: "acct-2", exhausted: false },
     ];
+
     const selected = selectSpreadPool(
       pools,
       ["implement", "research"],
       new Set(["acct-1"])
     );
+
     assert.equal(selected.id, 2);
   });
 });

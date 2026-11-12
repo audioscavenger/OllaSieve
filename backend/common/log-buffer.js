@@ -35,7 +35,9 @@ const subscribers = new Set();
  */
 function isSecretHeader(name) {
   const lower = String(name || "").toLowerCase();
+
   if (ALWAYS_REDACT.includes(lower)) return true;
+
   return SECRET_FRAGMENT.test(lower);
 }
 
@@ -47,9 +49,11 @@ function isSecretHeader(name) {
 function redactHeaders(headers) {
   if (!headers || typeof headers !== "object") return headers;
   const out = {};
+
   for (const [name, value] of Object.entries(headers)) {
     out[name] = isSecretHeader(name) ? REDACTED : value;
   }
+
   return out;
 }
 
@@ -61,6 +65,7 @@ function redactHeaders(headers) {
  */
 function normalise(event, id) {
   const e = event || {};
+
   // Keep every field the emitter supplied, then fill in the canonical shape the
   // live panel reads, so nothing an event already carried is lost.
   return {
@@ -103,9 +108,11 @@ function record(event) {
   const stored = normalise(event, id);
   stored.id = id;
   events.push(stored);
+
   if (events.length > BUFFER_LIMIT) {
     events = events.slice(events.length - BUFFER_LIMIT);
   }
+
   for (const notify of subscribers) {
     try {
       notify(stored);
@@ -113,6 +120,7 @@ function record(event) {
       /* A slow subscriber must not break logging. */
     }
   }
+
   return stored;
 }
 
@@ -125,6 +133,7 @@ function record(event) {
 function getEvents(since = 0, limit = 200) {
   const after = Number(since) || 0;
   const max = Math.max(1, Math.min(Number(limit) || 200, BUFFER_LIMIT));
+
   return events.filter((e) => e.id > after).slice(0, max);
 }
 
@@ -143,6 +152,7 @@ function getCursor() {
  */
 function subscribe(fn) {
   subscribers.add(fn);
+
   return () => subscribers.delete(fn);
 }
 

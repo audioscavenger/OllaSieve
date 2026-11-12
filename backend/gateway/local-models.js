@@ -9,7 +9,9 @@
  */
 function loadLocalProfiles(catalog) {
   const profiles = [];
+
   if (!catalog || !catalog.models) return profiles;
+
   for (const model of catalog.models) {
     if (model.local && model.resources) {
       profiles.push({
@@ -21,6 +23,7 @@ function loadLocalProfiles(catalog) {
       });
     }
   }
+
   return profiles;
 }
 
@@ -32,6 +35,7 @@ function loadLocalProfiles(catalog) {
  */
 function canAccept(profile, inFlight) {
   if (!profile) return false;
+
   return inFlight < (profile.maxConcurrent || 1);
 }
 

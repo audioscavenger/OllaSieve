@@ -8,6 +8,7 @@ const os = require("os");
 const { openEntity, closeDatabase } = require("../backend/common/db");
 const { createSurfApp } = require("../backend/surf/app");
 const { MockAdapter } = require("../backend/common/adapter");
+
 const {
   getPools,
   insertPool,
@@ -92,12 +93,14 @@ describe("rerank", () => {
       classifyReply(),
       providerReply(),
     ]);
+
     const app = createSurfApp(
       config,
       adapter,
       { settings: settingsDb, usage: usageDb },
       { debug: false }
     );
+
     server = app.listen(0, "127.0.0.1");
     await new Promise((r) => server.on("listening", r));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -107,6 +110,7 @@ describe("rerank", () => {
     if (server) server.close();
     closeDatabase(settingsDb);
     closeDatabase(usageDb);
+
     try {
       fs.rmSync(tmpDir, {
         recursive: true,
@@ -126,6 +130,7 @@ describe("rerank", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", content: "do it" }] }),
     });
+
     assert.equal(res.status, 200);
   }
 
@@ -143,6 +148,7 @@ describe("rerank", () => {
     const gpt4o = getPools(settingsDb).find(
       (entry) => entry.model === "gpt-4o"
     );
+
     updatePoolRank(settingsDb, gpt4o.id, -1);
 
     await ask();

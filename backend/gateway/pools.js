@@ -37,6 +37,7 @@ function getPools(db) {
       "SELECT id, name, model, provider, account, rank, created_at, updated_at FROM pools ORDER BY rank ASC, created_at DESC"
     )
     .all();
+
   return rows;
 }
 
@@ -54,7 +55,9 @@ function insertPool(db, name, model, provider, account, rank = 0) {
   const insert = db.prepare(
     `INSERT INTO ${quoteIdent("pools")} (name, model, provider, account, rank, created_at, updated_at) VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f', 'now'), strftime('%Y-%m-%d %H:%M:%f', 'now'))`
   );
+
   const result = insert.run(name, model, provider, account, rank);
+
   return result.lastInsertRowid;
 }
 
@@ -67,9 +70,11 @@ function insertPool(db, name, model, provider, account, rank = 0) {
  */
 function updatePoolRank(db, id, newRank) {
   if (!id) throw new Error("Pool ID required");
+
   const update = db.prepare(
     `UPDATE ${quoteIdent("pools")} SET rank = ?, updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = ?`
   );
+
   update.run(newRank, id);
 }
 
@@ -82,6 +87,7 @@ function updatePoolRank(db, id, newRank) {
 function deletePool(db, id) {
   if (!id) throw new Error("Pool ID required");
   const del = db.prepare(`DELETE FROM ${quoteIdent("pools")} WHERE id = ?`);
+
   return del.run(id).changes;
 }
 

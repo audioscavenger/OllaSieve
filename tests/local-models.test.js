@@ -45,6 +45,7 @@ describe("local-models", () => {
       maxContext: 8192,
       tokensPerSecond: 50,
     };
+
     const info = displayInfo(profile);
     assert.equal(info.showBar, false);
     assert.equal(info.showPercentage, false);

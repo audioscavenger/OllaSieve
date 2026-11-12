@@ -19,6 +19,7 @@ function loadManifest() {
   if (!manifestPromise) {
     manifestPromise = getSounds().catch(() => ({ categories: {} }));
   }
+
   return manifestPromise;
 }
 
@@ -29,13 +30,19 @@ function loadManifest() {
  */
 export function categoryForEvent(event) {
   const type = String((event && event.type) || "");
+
   if (type === "tool" || type.startsWith("tool_")) return "tool";
+
   if (type === "prompt_sent" || type === "classification_prompt")
     return "thinking";
+
   if (type === "auto_switch") return "thinking";
+
   if (type === "classification_reply" || type === "provider_attempt")
     return "research";
+
   if (type === "request_summary" || type.includes("complete")) return "result";
+
   return null;
 }
 
@@ -49,6 +56,7 @@ export function typeForEvent(event, category) {
   if (category !== "result") return "default";
   const outcome = String((event && event.outcome) || "").toLowerCase();
   const level = String((event && event.level) || "").toLowerCase();
+
   if (
     outcome === "breach" ||
     outcome === "error" ||
@@ -57,6 +65,7 @@ export function typeForEvent(event, category) {
   ) {
     return "bad";
   }
+
   return "good";
 }
 
@@ -70,10 +79,14 @@ export function typeForEvent(event, category) {
 export function chooseFile(manifest, category, type) {
   const pools =
     manifest && manifest.categories ? manifest.categories[category] : null;
+
   if (!pools) return null;
+
   const pool =
     pools[type] && pools[type].length > 0 ? pools[type] : pools.default;
+
   if (!pool || pool.length === 0) return null;
+
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -86,10 +99,13 @@ export function chooseFile(manifest, category, type) {
 export async function playEventSound(event, enabled) {
   if (!enabled) return;
   const category = categoryForEvent(event);
+
   if (!category) return;
   const manifest = await loadManifest();
   const url = chooseFile(manifest, category, typeForEvent(event, category));
+
   if (!url) return;
+
   try {
     const audio = new Audio(url);
     await audio.play();

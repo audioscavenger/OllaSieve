@@ -73,6 +73,7 @@ const DEFAULT_CONFIG = {
  */
 function validatePort(port, fieldName) {
   const errors = [];
+
   if (
     typeof port !== "number" ||
     !Number.isInteger(port) ||
@@ -81,6 +82,7 @@ function validatePort(port, fieldName) {
   ) {
     errors.push(`${fieldName} must be a number between 1 and 65535`);
   }
+
   return errors;
 }
 
@@ -94,11 +96,15 @@ function validatePort(port, fieldName) {
  */
 function validate(config) {
   const errors = [];
+
   if (!config || typeof config !== "object") {
     errors.push("Config must be an object");
+
     return errors;
   }
+
   if (config.version !== 1) errors.push("version must be 1");
+
   if (!config.server || typeof config.server !== "object")
     errors.push("server section required");
   else {
@@ -108,6 +114,7 @@ function validate(config) {
       ...validatePort(config.server.gatewayPort, "server.gatewayPort")
     );
   }
+
   if (!config.storage || typeof config.storage !== "object")
     errors.push("storage section required");
   else if (
@@ -116,6 +123,7 @@ function validate(config) {
   ) {
     errors.push("storage.dbPath must be a non-empty string");
   }
+
   if (
     config.logging !== undefined &&
     (typeof config.logging !== "object" ||
@@ -126,6 +134,7 @@ function validate(config) {
       "logging.width must be a non-negative number (0 = auto-detect)"
     );
   }
+
   if (config.class && typeof config.class === "object") {
     if (
       config.class.warmupIntervalMs !== undefined &&
@@ -135,6 +144,7 @@ function validate(config) {
       errors.push("class.warmupIntervalMs must be a positive number");
     }
   }
+
   return errors;
 }
 
@@ -159,6 +169,7 @@ function loadConfig(configPath) {
     path.join(process.cwd(), "ollasieve.config.json");
 
   let raw = {};
+
   if (fs.existsSync(resolvedPath)) {
     const text = fs.readFileSync(resolvedPath, "utf8");
     raw = JSON.parse(text);
@@ -169,12 +180,14 @@ function loadConfig(configPath) {
 
   // Validate against the schema
   const errors = validate(config);
+
   if (errors.length > 0) {
     throw new Error("Config validation failed: " + errors.join("; "));
   }
 
   // Resolve dbPath relative to config file location (or cwd)
   const configDir = path.dirname(path.resolve(resolvedPath));
+
   if (
     config.storage &&
     config.storage.dbPath &&
@@ -196,6 +209,7 @@ function loadConfig(configPath) {
  */
 function deepMerge(target, source) {
   if (!source || typeof source !== "object") return target;
+
   for (const key of Object.keys(source)) {
     if (
       source[key] &&
@@ -210,6 +224,7 @@ function deepMerge(target, source) {
       target[key] = source[key];
     }
   }
+
   return target;
 }
 

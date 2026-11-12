@@ -1,9 +1,6 @@
 {
   "*.{js,mjs,cjs,jsx,tsx,ts}": [
-    "node scripts/fix-slop.js",
-    "node scripts/fix-comments.js",
-    "eslint --fix",
-    "npx oxlint -c oxlint.antislop.json",
+    "oxlint --fix",
     "prettier --write"
   ],
   "*.md": [

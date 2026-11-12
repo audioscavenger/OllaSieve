@@ -22,6 +22,7 @@ function reconcile(probe, ledger, openCode, _tolerance = 0.05) {
       as_of: probe.as_of,
     };
   }
+
   // Ledger fallback
   if (ledger && ledger.remaining !== undefined && ledger.remaining !== null) {
     return {
@@ -31,6 +32,7 @@ function reconcile(probe, ledger, openCode, _tolerance = 0.05) {
       as_of: null,
     };
   }
+
   // OpenCode stats fallback
   if (
     openCode &&
@@ -44,6 +46,7 @@ function reconcile(probe, ledger, openCode, _tolerance = 0.05) {
       as_of: null,
     };
   }
+
   return { value: null, source: "none", stale: false, as_of: null };
 }
 
@@ -55,6 +58,7 @@ function reconcile(probe, ledger, openCode, _tolerance = 0.05) {
 function isStale(asOf) {
   if (!asOf) return false;
   const age = Date.now() - new Date(asOf).getTime();
+
   return age > STALE_THRESHOLD_MS;
 }
 
@@ -69,9 +73,11 @@ function barState(source, remaining, ceiling) {
   if (source === "none") {
     return { show: false, value: null, ceiling: null, label: "none" };
   }
+
   if (source === "estimated" && (remaining === 0 || remaining === null)) {
     return { show: true, value: 0, ceiling, label: "estimated" };
   }
+
   return { show: true, value: remaining, ceiling, label: source };
 }
 

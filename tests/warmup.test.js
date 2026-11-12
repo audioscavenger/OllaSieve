@@ -7,6 +7,7 @@ const {
   buildWarmupRequest,
   WARMUP_QUESTION,
 } = require("../backend/class/warmup");
+
 const { MockAdapter } = require("../backend/common/adapter");
 
 /**
@@ -16,6 +17,7 @@ const { MockAdapter } = require("../backend/common/adapter");
  */
 function collector() {
   const events = [];
+
   return { events, sink: (event) => events.push(event) };
 }
 
@@ -66,10 +68,12 @@ describe("warmup", () => {
 
   test("startClassWarmup does nothing when disabled", async () => {
     const adapter = new MockAdapter([{ status: 200, body: {} }]);
+
     const handle = startClassWarmup(
       { class: { ...CONFIG.class, warmupEnabled: false } },
       adapter
     );
+
     await new Promise((resolve) => setImmediate(resolve));
     handle.stop();
     assert.equal(adapter.callCount, 0);

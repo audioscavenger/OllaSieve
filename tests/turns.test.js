@@ -123,6 +123,7 @@ describe("turns", () => {
       { settings: settingsDb, usage: usageDb },
       { debug: false }
     );
+
     surfServer = surfApp.listen(0, "127.0.0.1");
     await new Promise((r) => surfServer.on("listening", r));
     surfUrl = `http://127.0.0.1:${surfServer.address().port}`;
@@ -135,15 +136,19 @@ describe("turns", () => {
 
   after(() => {
     if (surfServer) surfServer.close();
+
     if (gatewayServer) gatewayServer.close();
+
     try {
       if (gatewayApp && typeof gatewayApp.close === "function")
         gatewayApp.close();
     } catch (_) {
       /* best effort */
     }
+
     closeDatabase(settingsDb);
     closeDatabase(usageDb);
+
     try {
       fs.rmSync(tmpDir, {
         recursive: true,
@@ -163,7 +168,9 @@ describe("turns", () => {
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({ messages: [{ role: "user", content: "do it" }] }),
     });
+
     assert.equal(res.status, 200);
+
     return res;
   }
 
@@ -174,6 +181,7 @@ describe("turns", () => {
     const turns = usageDb
       .prepare("SELECT * FROM turn_events WHERE id = ?")
       .all("sess-a");
+
     assert.equal(turns.length, 1);
     assert.equal(turns[0].requests, 2);
     assert.equal(turns[0].session_id, "sess-a");
@@ -186,7 +194,9 @@ describe("turns", () => {
     const rows = usageDb
       .prepare("SELECT * FROM usage_events WHERE session_id = ?")
       .all("sess-a");
+
     assert.equal(rows.length, 2);
+
     for (const row of rows) {
       assert.equal(row.turn_id, "sess-a");
       assert.ok(row.request_id, "request id is stored");
@@ -196,18 +206,23 @@ describe("turns", () => {
 
   test("without a session header each Request is its own Turn", async () => {
     await ask();
+
     const before = usageDb
       .prepare("SELECT COUNT(*) AS n FROM turn_events")
       .get().n;
+
     await ask();
+
     const after = usageDb
       .prepare("SELECT COUNT(*) AS n FROM turn_events")
       .get().n;
+
     assert.equal(after, before + 1);
 
     const anonymous = usageDb
       .prepare("SELECT COUNT(*) AS n FROM turn_events WHERE session_id IS NULL")
       .get().n;
+
     assert.equal(anonymous, 2);
   });
 
@@ -265,16 +280,20 @@ describe("turns", () => {
     assert.equal(row.provider_id, "openai");
     assert.equal(row.tokens_in, 1);
     assert.equal(row.turn_id, null);
+
     const columns = migrated
       .prepare("PRAGMA table_info(usage_events)")
       .all()
       .map((c) => c.name);
+
     for (const col of ["turn_id", "request_id", "session_id", "is_sub_agent"]) {
       assert.ok(columns.includes(col), `migrated usage_events has ${col}`);
     }
+
     const version = migrated
       .prepare("SELECT version FROM meta WHERE entity = 'usage'")
       .get();
+
     assert.equal(version.version, 2);
     closeDatabase(migrated);
   });

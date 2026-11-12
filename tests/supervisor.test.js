@@ -9,6 +9,7 @@ describe("supervisor", () => {
   const config = {
     server: { surfPort: 0, classPort: 0, gatewayPort: 0, host: "127.0.0.1" },
   };
+
   let server;
 
   before(async () => {
@@ -24,6 +25,7 @@ describe("supervisor", () => {
     } catch (_) {
       /* best effort */
     }
+
     supervisor.setServers([]);
   });
 

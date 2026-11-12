@@ -61,6 +61,7 @@ export default function Logger({
     if (!expanded) return undefined;
     // Activity pages start expanded; a route change keeps the user's choice.
     setOpen(true);
+
     return undefined;
   }, [expanded]);
 
@@ -70,6 +71,7 @@ export default function Logger({
     /** Adds one event, ignoring a duplicate the reconnect replay may repeat. */
     function addEvent(event) {
       if (!event || typeof event.id !== "number") return;
+
       if (event.id <= cursorRef.current) return;
       cursorRef.current = event.id;
       writeCursor(event.id);
@@ -78,6 +80,7 @@ export default function Logger({
       playEventSound(event, soundsRef.current);
       setRows((prev) => {
         const next = [...prev, event];
+
         return next.length > MAX_ROWS
           ? next.slice(next.length - MAX_ROWS)
           : next;
@@ -99,6 +102,7 @@ export default function Logger({
     }
 
     connect();
+
     return () => {
       if (source) source.close();
     };

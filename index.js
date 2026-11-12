@@ -11,6 +11,7 @@ const { createGatewayApp } = require("./backend/gateway/app");
 const { createSurfApp } = require("./backend/surf/app");
 const { RealAdapter } = require("./backend/common/adapter");
 const { startClassWarmup } = require("./backend/class/warmup");
+
 const {
   parseArgs,
   printHelp,
@@ -64,6 +65,7 @@ async function startServers(config, adapter, debug) {
     { settings: settingsDb, usage: usageDb },
     { debug }
   );
+
   const surfServer = surfApp.listen(
     config.server.surfPort,
     config.server.host,
@@ -79,6 +81,7 @@ async function startServers(config, adapter, debug) {
       );
     }
   );
+
   surfServer.on("error", (err) => {
     if (err.code === "EADDRINUSE") {
       console.error(
@@ -89,6 +92,7 @@ async function startServers(config, adapter, debug) {
     } else {
       console.error("OllaSurf error:", err.message);
     }
+
     process.exit(1);
   });
   servers.push({ id: "surf", app: surfApp, server: surfServer });
@@ -109,6 +113,7 @@ async function startServers(config, adapter, debug) {
         );
       }
     );
+
     classServer.on("error", (err) => {
       if (err.code === "EADDRINUSE") {
         console.error(
@@ -119,6 +124,7 @@ async function startServers(config, adapter, debug) {
       } else {
         console.error("OllaClass error:", err.message);
       }
+
       process.exit(1);
     });
     // Keep the local classifier model loaded: a cold tev1 load takes longer
@@ -139,6 +145,7 @@ async function startServers(config, adapter, debug) {
   const supervisor = require("./backend/gateway/supervisor");
   supervisor.setSettingsDb(settingsDb);
   const gatewayApp = createGatewayApp(config, { debug });
+
   const gatewayServer = gatewayApp.listen(
     config.server.gatewayPort,
     config.server.host,
@@ -154,6 +161,7 @@ async function startServers(config, adapter, debug) {
       );
     }
   );
+
   gatewayServer.on("error", (err) => {
     if (err.code === "EADDRINUSE") {
       console.error(
@@ -164,9 +172,11 @@ async function startServers(config, adapter, debug) {
     } else {
       console.error("Gateway error:", err.message);
     }
+
     process.exit(1);
   });
   servers.push({ id: "gateway", app: gatewayApp, server: gatewayServer });
+
   try {
     // The supervisor reports and controls these handles for the Gateway page.
     // There is no watchdog here: a stalled agent is detected at the proxy seam,
@@ -189,6 +199,7 @@ function stopServers() {
         /* ignore */
       }
     }
+
     if (entry.server) {
       try {
         entry.server.close();
@@ -196,6 +207,7 @@ function stopServers() {
         /* ignore */
       }
     }
+
     if (entry.app && typeof entry.app.close === "function") {
       try {
         entry.app.close();
@@ -204,7 +216,9 @@ function stopServers() {
       }
     }
   }
+
   servers = [];
+
   try {
     removePidFile();
   } catch (_) {
@@ -219,6 +233,7 @@ function stopServers() {
  */
 async function main() {
   let args;
+
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
@@ -226,24 +241,29 @@ async function main() {
       console.error(err.message);
       process.exit(1);
     }
+
     throw err;
   }
+
   if (args.help) {
     printHelp();
     process.exit(0);
   }
+
   const debug = args.debug;
 
   const command = (args._ && args._[0]) || null;
 
   // If services are already running, show status instead of crashing.
   let alreadyRunning = false;
+
   try {
     const config = loadConfig();
     alreadyRunning = isPortListening(config.server.surfPort);
   } catch (_) {
     // Config load failed; proceed to start
   }
+
   if (
     alreadyRunning &&
     command !== "serve" &&
@@ -253,6 +273,7 @@ async function main() {
     runCommand("status");
     process.exit(0);
   }
+
   if (
     alreadyRunning &&
     (command === undefined || command === null || command === "serve")
@@ -280,9 +301,11 @@ async function main() {
     stopServers();
     // Wait for ports to free
     const until = Date.now() + 500;
+
     while (Date.now() < until) {
       /* brief pause */
     }
+
     for (const { port } of resolvePorts(loadConfigSafe())) {
       if (!waitPortFree(port, 10000)) {
         console.log(
@@ -293,9 +316,11 @@ async function main() {
         process.exit(1);
       }
     }
+
     writePidFile();
     await startServers(config, adapter, debug);
     setupShutdown();
+
     return;
   }
 
@@ -311,6 +336,7 @@ async function main() {
 
   // Default: serve
   writePidFile();
+
   if (process.env.npm_lifecycle_event === "start" && !debug) {
     console.log(
       'OllaSieve: debug tracing is off. Use "npm start -- --debug" or "npm run debug".'
@@ -327,6 +353,7 @@ function setupShutdown() {
     stopServers();
     process.exit(0);
   };
+
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 }

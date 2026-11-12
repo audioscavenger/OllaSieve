@@ -173,7 +173,9 @@ function openEntity(entity, dbPath) {
   if (!ENTITY_SCHEMAS[entity]) {
     throw new Error(`Unknown entity "${entity}"`);
   }
+
   const dir = path.dirname(dbPath);
+
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -185,9 +187,11 @@ function openEntity(entity, dbPath) {
   ensureAddedColumns(db, entity);
 
   const version = ENTITY_VERSIONS[entity];
+
   const meta = db
     .prepare("SELECT version FROM meta WHERE entity = ?")
     .get(entity);
+
   if (!meta) {
     db.prepare("INSERT INTO meta (entity, version) VALUES (?, ?)").run(
       entity,
@@ -214,10 +218,14 @@ function openEntity(entity, dbPath) {
  */
 function ensureAddedColumns(db, entity) {
   const added = ENTITY_ADDED_COLUMNS[entity];
+
   if (!added) return;
+
   for (const { table, column, definition } of added) {
     const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+
     if (columns.length === 0) continue;
+
     if (columns.some((c) => c.name === column)) continue;
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
@@ -233,11 +241,14 @@ function ensureAddedColumns(db, entity) {
  */
 function dropPoolsNameUnique(db) {
   const indexes = db.prepare("PRAGMA index_list('pools')").all();
+
   const uniqueOnName = indexes.some((index) => {
     if (!index.unique) return false;
     const columns = db.prepare(`PRAGMA index_info('${index.name}')`).all();
+
     return columns.length === 1 && columns[0].name === "name";
   });
+
   if (!uniqueOnName) return;
 
   db.exec(`
@@ -273,6 +284,7 @@ function dropPoolsNameUnique(db) {
  */
 function runMigrations(db, entity, _from, _to) {
   ensureAddedColumns(db, entity);
+
   if (entity === "settings") dropPoolsNameUnique(db);
 }
 

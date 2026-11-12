@@ -11,11 +11,13 @@
  */
 
 const express = require("express");
+
 const {
   createLogger,
   resolveLogWidth,
   truncateToWidth,
 } = require("../common/logger");
+
 const { createRequestLogger } = require("../common/request-log");
 const { classify } = require("../class/classifier");
 const { getPools } = require("../gateway/pools");
@@ -51,6 +53,7 @@ const exhaustedAccounts = new Set();
  */
 function isMalformedReply(body) {
   const text = typeof body === "string" ? body : JSON.stringify(body || "");
+
   return (
     /<dots_function_call>/i.test(text) ||
     /<invoke\s+name=/i.test(text) ||
@@ -62,14 +65,17 @@ function createSurfApp(config, adapter, dbs, options = {}) {
   const app = express();
   const opts = options || {};
   const debug = Boolean(opts.debug);
+
   const attemptTimeoutMs =
     opts.attemptTimeoutMs ||
     (config && config.surf && config.surf.attemptTimeoutMs) ||
     30000;
+
   const requestBudgetMs =
     opts.requestBudgetMs ||
     (config && config.surf && config.surf.requestBudgetMs) ||
     90000;
+
   const log = createLogger("OllaSurf", {
     debug,
     sink: opts.sink,
@@ -114,6 +120,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
     try {
       const body = req.body || {};
       const messages = body.messages || [];
+
       const prompt =
         messages.length > 0
           ? messages[messages.length - 1].content
@@ -140,6 +147,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
 
       // Classify the prompt
       var category = "implement";
+
       try {
         const result = await classify(
           prompt,
@@ -152,6 +160,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             log,
           }
         );
+
         category = result.category || "implement";
       } catch (e) {
         // Classification failed; default to implement
@@ -166,12 +175,14 @@ function createSurfApp(config, adapter, dbs, options = {}) {
                   "SELECT value FROM settings WHERE key = 'surf.autoMode'"
                 )
                 .get();
+
               return !r || r.value !== "false";
             } catch (_) {
               return true;
             }
           })()
         : true;
+
       // Whether the request asked OllaSurf to route automatically.
       const autoMode =
         persistedAuto &&
@@ -192,6 +203,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         categoryPools.length > 0
           ? categoryPools
           : allPools.sort((a, b) => (a.rank || 0) - (b.rank || 0));
+
       firstPoolEntry = poolsToTry.length > 0 ? poolsToTry[0] : null;
 
       if (poolsToTry.length === 0) {
@@ -231,6 +243,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
         research: ["trivial"],
         trivial: [],
       };
+
       fallbackChain = [category, ...(FALLBACK[category] || [])];
 
       for (const poolName of fallbackChain) {
@@ -242,6 +255,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
           // Bound the whole Request: stop the pool walk when the budget is spent.
           if (Date.now() - turnStartedAt >= requestBudgetMs) {
             outcome = "timeout";
+
             return res.status(504).json({
               error: {
                 code: "request_timeout",
@@ -250,8 +264,10 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               },
             });
           }
+
           // Skip exhausted entries
           if (exhaustedEntries.has(entry.id)) continue;
+
           if (exhaustedAccounts.has(entry.account)) continue;
 
           tried.add(entry.id);
@@ -277,6 +293,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               }
             );
           }
+
           lastProvider = entry.provider;
           lastModel = entry.model;
 
@@ -289,12 +306,13 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               headers: requestHeaders,
               ...forwardedBody
             } = body || {};
+
             const request = {
               method: "POST",
               url: requestUrl || "https://api.example.com/v1/chat/completions",
               headers: {
                 "Content-Type": "application/json",
-                ...(requestHeaders || {}),
+                ...requestHeaders,
               },
               body: { ...forwardedBody, model: entry.model, stream: false },
             };
@@ -318,6 +336,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
                   () => reject(new Error("attempt timeout")),
                   attemptTimeoutMs
                 );
+
                 adapter
                   .call(request)
                   .then((r) => {
@@ -336,6 +355,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
             if (isMalformedReply(response.body)) {
               if (malformedCount >= 1) {
                 outcome = "malformed";
+
                 return res.status(502).json({
                   error: {
                     code: "malformed_reply",
@@ -344,6 +364,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
                   },
                 });
               }
+
               malformedCount += 1;
               continue;
             }
@@ -432,6 +453,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
 
               // Return out-of-band breach status
               const remaining = 0;
+
               return res.status(response.status).json(
                 createBreachResponse({
                   status: response.status,
@@ -452,6 +474,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
               outcome = "timeout";
               continue;
             }
+
             // Network error - mark entry as exhausted and continue
             exhaustedEntries.add(entry.id);
             continue;
@@ -462,6 +485,7 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       // All entries exhausted
       if (outcome !== "timeout" && outcome !== "malformed")
         outcome = "exhausted";
+
       return res.status(503).json({
         error: "all_pools_exhausted",
         detail: "All pool entries are exhausted",
@@ -469,12 +493,14 @@ function createSurfApp(config, adapter, dbs, options = {}) {
       });
     } catch (err) {
       outcome = "error";
+
       return res
         .status(500)
         .json({ error: "Routing failed", detail: err.message });
     } finally {
       // One request_completed line per Request, on every terminal path.
       const completionEntry = lastEntry || firstPoolEntry;
+
       if (turn && completionEntry) {
         log.log(
           "request_completed",

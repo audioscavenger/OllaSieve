@@ -11,11 +11,13 @@
  */
 
 const express = require("express");
+
 const {
   createLogger,
   resolveLogWidth,
   truncateToWidth,
 } = require("../common/logger");
+
 const { createRequestLogger } = require("../common/request-log");
 const { classify } = require("./classifier");
 
@@ -31,6 +33,7 @@ function createClassApp(config, adapter, options = {}) {
   const app = express();
   const opts = options || {};
   const debug = Boolean(opts.debug);
+
   const log = createLogger("OllaClass", {
     debug,
     sink: opts.sink,
@@ -51,6 +54,7 @@ function createClassApp(config, adapter, options = {}) {
    */
   function recordClassification(reply, startedAt, req) {
     if (!usageDb) return;
+
     try {
       usageDb
         .prepare(
@@ -101,10 +105,12 @@ function createClassApp(config, adapter, options = {}) {
   app.post("/v1/systemone", async (req, res) => {
     try {
       const body = req.body || {};
+
       const prompt =
         body.prompt ||
         (body.state && body.state.request) ||
         (body.state && body.state.prompt);
+
       const action =
         body.action || (body.state && body.state.action) || "implement";
 
@@ -141,10 +147,12 @@ function createClassApp(config, adapter, options = {}) {
       }
 
       const classifyStartedAt = Date.now();
+
       const reply = await classify(prompt, action, body, config, adapter, {
         debug,
         log,
       });
+
       recordClassification(reply, classifyStartedAt, req);
       // INFO essentials: always log the reply category (and confidence).
       log.log(
@@ -157,9 +165,11 @@ function createClassApp(config, adapter, options = {}) {
           confidence: reply.confidence,
         }
       );
+
       return res.json(reply);
     } catch (err) {
       const status = (err && err.status) || 500;
+
       if (status === 503) {
         console.error("OllaClass: tev1 unavailable after retry:", err.detail);
       } else if (status !== 500) {
@@ -167,6 +177,7 @@ function createClassApp(config, adapter, options = {}) {
       } else {
         console.error("OllaClass error:", err.message);
       }
+
       return res
         .status(status)
         .json(

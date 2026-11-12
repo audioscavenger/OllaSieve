@@ -13,6 +13,7 @@ describe("request-log", () => {
     events = [];
     sink = (event) => {
       events.push(event);
+
       return true;
     };
   });

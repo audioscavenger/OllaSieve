@@ -6,6 +6,7 @@ const path = require("path");
 const os = require("os");
 
 const { openEntity, closeDatabase } = require("../backend/common/db");
+
 const {
   getPools,
   insertPool,
@@ -34,6 +35,7 @@ describe("pools", () => {
         "SELECT name FROM sqlite_master WHERE type='table' AND name='pools'"
       )
       .all();
+
     assert.equal(tables.length, 1);
   });
 
@@ -51,6 +53,7 @@ describe("pools", () => {
       "acct-1",
       0
     );
+
     assert.ok(id > 0);
 
     const pools = getPools(settingsDb);
@@ -80,9 +83,11 @@ describe("pools", () => {
     // One row per entry: the pool name repeats, the rank orders the entries.
     insertPool(settingsDb, "trivial", "gpt-4", "openai", "acct-1", 1);
     insertPool(settingsDb, "trivial", "gpt-4o", "openai", "acct-2", 2);
+
     const entries = getPools(settingsDb).filter(
       (entry) => entry.name === "trivial"
     );
+
     assert.equal(entries.length, 2);
     assert.deepEqual(
       entries.map((entry) => entry.model),

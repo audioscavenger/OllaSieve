@@ -20,12 +20,15 @@ export function usePoll(loader, intervalMs = 15000) {
 
   useEffect(() => {
     let cancelled = false;
+
     const run = () => {
       if (!cancelled) loaderRef.current();
     };
+
     run();
     const timer = setInterval(run, intervalMs);
     window.addEventListener("focus", run);
+
     return () => {
       cancelled = true;
       clearInterval(timer);

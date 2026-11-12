@@ -26,6 +26,7 @@ export default function Navbar({
   const { t } = useTranslation();
   const surf = components.find((c) => c.id === "surf");
   const cls = components.find((c) => c.id === "class");
+
   const pill = (label, status, on, onClick) => (
     <button
       onClick={onClick}
@@ -39,6 +40,7 @@ export default function Navbar({
       <span className="text-[9px] text-gray-500">{status}</span>
     </button>
   );
+
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-gray-800 bg-gray-900 px-4">
       <div>

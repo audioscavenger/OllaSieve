@@ -16,6 +16,7 @@ describe("breach", () => {
       provider: "openai",
       remaining: 0,
     });
+
     assert.equal(breach.status, 429);
     assert.equal(breach.body.error, "cap_breached");
     assert.equal(breach.body.outOfBand, true);

@@ -28,6 +28,7 @@ describe("adapter", () => {
           latencyMs: 42,
         },
       ]);
+
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 200);
       assert.deepEqual(res.body, { choices: [{ message: { content: "hi" } }] });
@@ -50,6 +51,7 @@ describe("adapter", () => {
           latencyMs: 10,
         },
       ]);
+
       const r1 = await adapter.call({ url: "http://example.com" });
       const r2 = await adapter.call({ url: "http://example.com" });
       assert.equal(r1.body.choices[0].message.content, "first");
@@ -74,6 +76,7 @@ describe("adapter", () => {
           latencyMs: 50,
         },
       ]);
+
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 429);
     });
@@ -88,6 +91,7 @@ describe("adapter", () => {
           latencyMs: 50,
         },
       ]);
+
       const res = await adapter.call({ url: "http://example.com" });
       assert.equal(res.status, 429);
       assert.deepEqual(res.headers, { "retry-after": "60" });
@@ -100,6 +104,7 @@ describe("adapter", () => {
           body: { choices: [{ message: { content: "hi" } }] },
         },
       ]);
+
       const res = await adapter.call({ url: "http://example.com" });
       assert.deepEqual(res.headers, {});
     });
@@ -179,6 +184,7 @@ describe("adapter", () => {
         callCount++;
         throw new TypeError("fetch failed");
       };
+
       const adapter = new RealAdapter();
       await assert.rejects(() => adapter.call({ url: "http://example.com" }), {
         message: /fetch failed/,

@@ -23,6 +23,7 @@ function buildOpenApiSpec() {
     },
     servers: [{ url: "http://127.0.0.1:9091" }],
   };
+
   const options = {
     definition,
     apis: [
@@ -31,6 +32,7 @@ function buildOpenApiSpec() {
       path.join(__dirname, "..", "gateway", "app.js"),
     ],
   };
+
   return swaggerJsdoc(options);
 }
 

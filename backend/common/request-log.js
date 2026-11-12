@@ -23,10 +23,12 @@ const { createLogger } = require("./logger");
  */
 function createRequestLogger(serviceName, options = {}) {
   const debugEnabled = Boolean(options && options.debug);
+
   const logger = createLogger(serviceName, {
     debug: debugEnabled,
     sink: options.sink,
   });
+
   return function requestLogger(req, res, next) {
     req.id = req.id || randomUUID();
     const startedAt = Date.now();
@@ -36,6 +38,7 @@ function createRequestLogger(serviceName, options = {}) {
       const status = res.statusCode;
       const level = status >= 500 ? "error" : status >= 400 ? "warn" : "debug";
       const message = `${req.method} ${req.originalUrl} -> ${status} (${durationMs}ms)`;
+
       const fields = {
         requestId: req.id,
         method: req.method,
@@ -43,6 +46,7 @@ function createRequestLogger(serviceName, options = {}) {
         status,
         latencyMs: durationMs,
       };
+
       if (level === "debug") {
         logger.debug("access", message, fields);
       } else if (level === "warn") {

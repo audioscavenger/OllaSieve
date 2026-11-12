@@ -21,10 +21,14 @@ function parseDoc() {
     path.join(__dirname, "..", "docs", "api", "log-events.md"),
     "utf8"
   );
+
   const entries = [];
+
   const row =
     /^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|$/gm;
+
   let match;
+
   while ((match = row.exec(text)) !== null) {
     entries.push({
       type: match[1].trim(),
@@ -34,6 +38,7 @@ function parseDoc() {
       example: match[5].trim(),
     });
   }
+
   return entries;
 }
 
@@ -44,6 +49,7 @@ describe("log events", () => {
     assert.equal(reg.length, 13, "thirteen event types");
     assert.equal(doc.length, reg.length, "doc row count matches registry");
     const byType = new Map(doc.map((e) => [e.type, e]));
+
     for (const r of reg) {
       const d = byType.get(r.type);
       assert.ok(d, `doc has ${r.type}`);
@@ -52,6 +58,7 @@ describe("log events", () => {
       assert.equal(d.fields, r.fields, `${r.type} fields`);
       assert.equal(d.example, r.example, `${r.type} example`);
     }
+
     // no extra doc rows
     assert.equal(
       new Set(doc.map((e) => e.type)).size,

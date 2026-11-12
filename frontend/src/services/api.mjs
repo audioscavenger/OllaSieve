@@ -17,9 +17,11 @@ let cachedToken = null;
 async function getToken() {
   if (cachedToken) return cachedToken;
   const res = await fetch(`${BASE}/api/token`);
+
   if (!res.ok) throw new Error("token fetch failed");
   const body = await res.json();
   cachedToken = body.token;
+
   return cachedToken;
 }
 
@@ -31,27 +33,34 @@ async function getToken() {
  */
 async function request(path, init = {}) {
   const token = await getToken().catch(() => null);
+
   const headers = {
     "Content-Type": "application/json",
-    ...(init.headers || {}),
+    ...init.headers,
   };
+
   if (token) headers["X-Gateway-Token"] = token;
   // Gateway uses the token via query? The backend reads req.headers['x-gateway-token'] or body. Use header.
   let res;
+
   try {
     res = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch (e) {
     throw { error: "unreachable", detail: String(e) };
   }
+
   let body;
+
   try {
     body = await res.json();
   } catch (_) {
     body = null;
   }
+
   if (!res.ok) {
     throw { error: (body && body.error) || "request_failed", detail: body };
   }
+
   return body;
 }
 
@@ -268,6 +277,7 @@ export async function fetchToken() {
   const res = await fetch(`${BASE}/api/token`);
   const body = await res.json();
   cachedToken = body.token;
+
   return body;
 }
 

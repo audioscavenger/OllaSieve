@@ -40,6 +40,7 @@ Environment:
  */
 function parseArgs(argv = []) {
   const parsed = { help: false, debug: false, _: [] };
+
   for (const arg of argv) {
     if (arg === "--help" || arg === "-h") {
       parsed.help = true;
@@ -56,6 +57,7 @@ function parseArgs(argv = []) {
       parsed._.push(arg);
     }
   }
+
   return parsed;
 }
 
@@ -85,6 +87,7 @@ function getPidFilePath() {
 function writePidFile(pid = process.pid) {
   const pidfile = getPidFilePath();
   fs.writeFileSync(pidfile, String(pid), "utf8");
+
   return pidfile;
 }
 
@@ -106,9 +109,11 @@ function removePidFile() {
  */
 function readPid() {
   const pidfile = getPidFilePath();
+
   try {
     const raw = fs.readFileSync(pidfile, "utf8").trim();
     const pid = Number(raw);
+
     return Number.isFinite(pid) && pid > 0 ? pid : null;
   } catch (_) {
     /* ignore */
@@ -123,8 +128,10 @@ function readPid() {
  */
 function isProcessRunning(pid) {
   if (!pid || !Number.isFinite(pid) || pid <= 0) return false;
+
   try {
     process.kill(pid, 0);
+
     return true;
   } catch (err) {
     return err && err.code === "EPERM";
@@ -168,6 +175,7 @@ function stop() {
     const config = loadConfigSafe();
     const ports = resolvePorts(config).map((d) => d.port);
     const results = probePorts(ports);
+
     for (const row of results) {
       if (row.listening && row.pid) {
         try {
@@ -199,6 +207,7 @@ function stop() {
   } catch (_) {
     /* ignore */
   }
+
   return { stopped: killed, pid };
 }
 
@@ -210,14 +219,17 @@ function stop() {
  */
 function waitPortFree(port, timeoutMs = 10000) {
   const start = Date.now();
+
   while (Date.now() - start < timeoutMs) {
     if (!isPortListening(port)) return true;
     // Busy-wait with a short sleep to avoid spinning on CPU.
     const until = Date.now() + 50;
+
     while (Date.now() < until) {
       /* sleep */
     }
   }
+
   return false;
 }
 
@@ -230,18 +242,23 @@ function restart() {
   stop();
   // Give the OS time to release sockets after process termination.
   const until = Date.now() + 500;
+
   while (Date.now() < until) {
     /* brief pause */
   }
+
   for (const { port } of resolvePorts(loadConfigSafe())) {
     if (!waitPortFree(port)) {
       console.log(
         `OllaSieve: port :${port} still in use after stop; try 'OllaSieve.cmd stop' then 'OllaSieve.cmd serve' manually.`
       );
+
       return { restarted: false };
     }
   }
+
   console.log("OllaSieve: stopped. Run 'OllaSieve.cmd serve' to start again.");
+
   return { restarted: false };
 }
 
@@ -271,7 +288,9 @@ function resolvePorts(config) {
     classPort: 11401,
     gatewayPort: 9091,
   };
+
   const cfg = config && config.server ? config.server : fallbackPorts;
+
   return PORT_DEFS.map(({ key, label }) => ({
     label,
     port: Number(cfg[key]) || Number(fallbackPorts[key]),
@@ -285,11 +304,13 @@ function resolvePorts(config) {
 function loadConfigSafe() {
   try {
     const { loadConfig } = require("./common/config");
+
     return loadConfig();
   } catch (_) {
     return null;
   }
 }
+
 /**
  * Extracts the listener PID from one netstat/ss output row. Prefers an
  * explicit `pid=N` token (ss -ltnp); on `netstat -ano` (Windows) the PID is
@@ -299,10 +320,13 @@ function loadConfigSafe() {
  */
 function listenerPid(line) {
   const ss = line.match(/pid=(\d+)/);
+
   if (ss) return Number(ss[1]);
   const tokens = line.trim().split(/\s+/);
   const last = tokens[tokens.length - 1];
+
   if (/^\d+$/.test(last)) return Number(last);
+
   return null;
 }
 
@@ -319,12 +343,16 @@ function listenerPid(line) {
  */
 function parseListenerLines(output, ports) {
   const lines = (output || "").split(/\r?\n/);
+
   return ports.map((port) => {
     const anchor = new RegExp("[:.]" + port + "\\b");
+
     for (const line of lines) {
       if (!anchor.test(line) || !/LISTEN/i.test(line)) continue;
+
       return { port: port, listening: true, pid: listenerPid(line) };
     }
+
     return { port: port, listening: false, pid: null };
   });
 }
@@ -341,6 +369,7 @@ function parseListenerLines(output, ports) {
 function probePorts(ports) {
   let cmd;
   let args;
+
   if (process.platform === "win32") {
     cmd = "netstat";
     args = ["-ano"];
@@ -351,13 +380,16 @@ function probePorts(ports) {
     cmd = "netstat";
     args = ["-ltn"];
   }
+
   const down = ports.map((port) => ({ port, listening: false, pid: null }));
   let res;
+
   try {
     res = spawnSync(cmd, args, { encoding: "utf8", timeout: 5000 });
   } catch (_) {
     return down;
   }
+
   return parseListenerLines((res && res.stdout) || "", ports);
 }
 
@@ -368,6 +400,7 @@ function probePorts(ports) {
  */
 function isPortListening(port) {
   const row = probePorts([port])[0];
+
   return Boolean(row && row.listening);
 }
 
@@ -384,6 +417,7 @@ function status() {
   console.log("");
   const pid = readPid();
   const pidAlive = pid ? isProcessRunning(pid) : false;
+
   if (pid && pidAlive) {
     console.log("OllaSieve: running (PID " + pid + ")");
   } else if (pid) {
@@ -422,6 +456,7 @@ function status() {
       "OllaSieve: " + active.length + " of " + ports.length + " ports active"
     );
   }
+
   return { pid: pid, ports: results };
 }
 
@@ -441,6 +476,7 @@ function runCommand(command, _args) {
       return status();
     case "help":
       printHelp();
+
       return 0;
     default:
       return null;
