@@ -2,10 +2,12 @@
   "*.{js,mjs,cjs,jsx,tsx,ts}": [
     "node scripts/fix-slop.js",
     "node scripts/fix-comments.js",
-    "oxlint",
-    "prettier --write"
+    "oxlint --fix",
+    "prettier --write",
+    "git add"
   ],
   "*.md": [
-    "node scripts/fix-slop.js"
+    "node scripts/fix-slop.js",
+    "git add"
   ]
 }
