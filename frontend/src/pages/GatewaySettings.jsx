@@ -148,24 +148,32 @@ export default function GatewaySettings() {
           {t("accounts.title")}
         </h2>
         <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
-          <input
-            className="rounded bg-gray-950/60 px-2 py-1"
-            placeholder={t("accounts.providerId")}
-            value={form.provider_id}
-            onChange={(e) => setForm({ ...form, provider_id: e.target.value })}
-          />
-          <input
-            className="rounded bg-gray-950/60 px-2 py-1"
-            placeholder={t("accounts.label")}
-            value={form.label}
-            onChange={(e) => setForm({ ...form, label: e.target.value })}
-          />
-          <input
-            className="rounded bg-gray-950/60 px-2 py-1"
-            placeholder={t("accounts.authType")}
-            value={form.auth_type}
-            onChange={(e) => setForm({ ...form, auth_type: e.target.value })}
-          />
+          <label className="flex flex-col gap-1">
+            <span className="text-gray-400">{t("accounts.providerId")}</span>
+            <input
+              className="rounded bg-gray-950/60 px-2 py-1"
+              value={form.provider_id}
+              onChange={(e) =>
+                setForm({ ...form, provider_id: e.target.value })
+              }
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-gray-400">{t("accounts.label")}</span>
+            <input
+              className="rounded bg-gray-950/60 px-2 py-1"
+              value={form.label}
+              onChange={(e) => setForm({ ...form, label: e.target.value })}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-gray-400">{t("accounts.authType")}</span>
+            <input
+              className="rounded bg-gray-950/60 px-2 py-1"
+              value={form.auth_type}
+              onChange={(e) => setForm({ ...form, auth_type: e.target.value })}
+            />
+          </label>
         </div>
         <div className="mt-2 flex gap-2">
           <button
