@@ -149,7 +149,7 @@ function readSource(sourcePath, accountsDb) {
         providers.push({
           id: r.integration_id,
           name: r.label || r.integration_id,
-          auth: r.integration_id,
+          auth: null,
           enabled: true,
         });
       }
