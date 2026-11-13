@@ -8,19 +8,179 @@
  */
 
 const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const crypto = require("crypto");
 
 /**
- * Reads the provider list from a Pull source file.
- * @param {string} sourcePath - Path of the OpenChamber providers JSON.
- * @returns {{providers: Array<object>}} Parsed source.
+ * Strips JSONC comments and trailing commas so opencode.jsonc can be parsed.
+ * @param {string} text - Raw file contents.
+ * @returns {string} Cleaned JSON text.
  */
-function readSource(sourcePath) {
+function stripJsonc(text) {
+  let out = "";
+  let i = 0;
+  const n = text.length;
+  let inString = false;
+
+  while (i < n) {
+    const c = text[i];
+
+    if (inString) {
+      out += c;
+
+      if (c === "\\" && i + 1 < n) {
+        out += text[i + 1];
+        i += 2;
+        continue;
+      }
+
+      if (c === '"') inString = false;
+      i += 1;
+      continue;
+    }
+
+    if (c === '"') {
+      inString = true;
+      out += c;
+      i += 1;
+      continue;
+    }
+
+    if (c === "/" && i + 1 < n && text[i + 1] === "/") {
+      while (i < n && text[i] !== "\n") i += 1;
+      continue;
+    }
+
+    if (c === "/" && i + 1 < n && text[i + 1] === "*") {
+      i += 2;
+
+      while (i < n && !(text[i] === "*" && i + 1 < n && text[i + 1] === "/"))
+        i += 1;
+      i += 2;
+      continue;
+    }
+
+    out += c;
+    i += 1;
+  }
+
+  // drop trailing commas before } or ]
+  out = out.replace(/,\s*([}\]])/g, "$1");
+
+  return out;
+}
+
+/**
+ * Reads the provider list from a Pull source file.
+ *
+ * Supports two shapes:
+ *   - OllaSieve's own: { providers: [ { id, name, auth, enabled } ] }
+ *   - OpenCode's opencode.jsonc: { providers: { id: { name, settings: { baseURL }, ... } }, disabled_providers: [...] }
+ *
+ * @param {string} sourcePath - Path of the source file.
+ * @param {import("better-sqlite3").Database} [accountsDb] - Accounts DB for credential lookup.
+ * @returns {{providers: Array<object>}} Normalised provider list.
+ */
+function readSource(sourcePath, accountsDb) {
+  // OpenCode stores its provider credentials in a SQLite DB. Read from a copy
+  // so the live, locked file is never touched.
+  if (sourcePath && sourcePath.toLowerCase().endsWith(".db")) {
+    if (!fs.existsSync(sourcePath)) return { providers: [] };
+
+    const tmpPath = path.join(os.tmpdir(), `ollasieve-pull-${Date.now()}.db`);
+
+    try {
+      fs.copyFileSync(sourcePath, tmpPath);
+      const Database = require("better-sqlite3");
+      const db = new Database(tmpPath, { readonly: true });
+
+      const rows = db
+        .prepare(
+          "SELECT integration_id, label FROM credential WHERE active = 1"
+        )
+        .all();
+
+      db.close();
+
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch (e) {
+        /* best effort */
+      }
+
+      const seen = new Set();
+      const providers = [];
+
+      for (const r of rows) {
+        if (!r.integration_id || seen.has(r.integration_id)) continue;
+        seen.add(r.integration_id);
+        providers.push({
+          id: r.integration_id,
+          name: r.label || r.integration_id,
+          auth: r.integration_id,
+          enabled: true,
+        });
+      }
+
+      return { providers };
+    } catch (e) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch (_) {
+        /* best effort */
+      }
+
+      return { providers: [] };
+    }
+  }
+
+  // helper to resolve auth_type for a provider id from the credential store
+  function resolveAuth(id) {
+    if (!accountsDb) return null;
+
+    try {
+      const row = accountsDb
+        .prepare(
+          "SELECT integration_id FROM credential WHERE integration_id = ? AND active = 1 LIMIT 1"
+        )
+        .get(id);
+
+      return row ? row.integration_id : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   if (!sourcePath || !fs.existsSync(sourcePath)) {
     return { providers: [] };
   }
 
-  const raw = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+  let raw;
+
+  try {
+    raw = JSON.parse(stripJsonc(fs.readFileSync(sourcePath, "utf8")));
+  } catch (e) {
+    return { providers: [] };
+  }
+
+  // OpenCode / opencode.jsonc shape: providers is an object keyed by id.
+  if (raw.providers && !Array.isArray(raw.providers)) {
+    const disabled = new Set(raw.disabled_providers || []);
+    const providers = [];
+
+    for (const [id, spec] of Object.entries(raw.providers)) {
+      if (!spec || typeof spec !== "object") continue;
+      providers.push({
+        id,
+        name: spec.name || id,
+        auth: resolveAuth(id),
+        enabled: !disabled.has(id),
+      });
+    }
+
+    return { providers };
+  }
 
   return { providers: Array.isArray(raw.providers) ? raw.providers : [] };
 }

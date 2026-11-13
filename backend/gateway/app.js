@@ -18,6 +18,7 @@ const express = require("express");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 const { openEntity, closeDatabase } = require("../common/db");
 
 const {
@@ -834,10 +835,29 @@ function createGatewayApp(config, options = {}) {
     });
   });
 
-  /** Pull source path: config override, else the repo's OpenChamber export. */
+  /** Pull source path: config override, else OpenCode's provider config, else the repo export. */
+  const opencodeDbPath = path.join(
+    os.homedir(),
+    ".local",
+    "share",
+    "opencode",
+    "opencode.db"
+  );
+
+  const opencodeConfigPath = path.join(
+    os.homedir(),
+    ".config",
+    "opencode",
+    "opencode.jsonc"
+  );
+
   const pullSourcePath =
     (config.pull && config.pull.sourcePath) ||
-    path.join(__dirname, "..", "..", "openchamber-providers.json");
+    (fs.existsSync(opencodeDbPath)
+      ? opencodeDbPath
+      : fs.existsSync(opencodeConfigPath)
+        ? opencodeConfigPath
+        : path.join(__dirname, "..", "..", "openchamber-providers.json"));
 
   /**
    * @openapi
@@ -849,7 +869,7 @@ function createGatewayApp(config, options = {}) {
    *         description: OK
    */
   app.get("/api/pull/preview", (req, res) => {
-    const source = pull.readSource(pullSourcePath);
+    const source = pull.readSource(pullSourcePath, accountsDb);
     res.json(pull.preview(accountsDb, source));
   });
 
@@ -863,7 +883,7 @@ function createGatewayApp(config, options = {}) {
    *         description: OK
    */
   app.post("/api/pull", (req, res) => {
-    const source = pull.readSource(pullSourcePath);
+    const source = pull.readSource(pullSourcePath, accountsDb);
     const plan = pull.preview(accountsDb, source);
     // Capture the pre-pull rows so Undo can restore them.
     const captured = captureTable(accountsDb, "accounts", "accounts");
