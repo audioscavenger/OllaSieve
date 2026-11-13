@@ -19,6 +19,8 @@ export default function GatewaySettings() {
     auth_type: "",
   });
 
+  const [editingId, setEditingId] = useState(null);
+
   const [token, setToken] = useState("");
   const [logWidth, setLogWidth] = useState("0");
 
@@ -47,12 +49,32 @@ export default function GatewaySettings() {
 
   async function add() {
     try {
-      await api.createAccount(form);
+      if (editingId) {
+        await api.updateAccount(editingId, form);
+        setEditingId(null);
+      } else {
+        await api.createAccount(form);
+      }
+
       setForm({ provider_id: "", label: "", auth_type: "" });
       await load();
     } catch (e) {
       setMsg(e && e.error ? e.error : t("errors.generic"));
     }
+  }
+
+  function startEdit(account) {
+    setEditingId(account.id);
+    setForm({
+      provider_id: account.provider_id || "",
+      label: account.label || "",
+      auth_type: account.auth_type || "",
+    });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setForm({ provider_id: "", label: "", auth_type: "" });
   }
 
   async function remove(id) {
@@ -145,20 +167,36 @@ export default function GatewaySettings() {
             onChange={(e) => setForm({ ...form, auth_type: e.target.value })}
           />
         </div>
-        <button
-          onClick={add}
-          className="mt-2 rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-medium hover:bg-blue-500"
-        >
-          {t("common.add")}
-        </button>
+        <div className="mt-2 flex gap-2">
+          <button
+            onClick={add}
+            className="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-medium hover:bg-blue-500"
+          >
+            {editingId ? t("common.save") : t("common.add")}
+          </button>
+          {editingId && (
+            <button
+              onClick={cancelEdit}
+              className="rounded-lg border border-gray-700 px-3 py-1.5 text-[11px] hover:bg-gray-800"
+            >
+              {t("common.cancel")}
+            </button>
+          )}
+        </div>
         <div className="mt-2 space-y-1.5">
           {accounts.map((account) => (
             <div
               key={account.id}
-              className="flex items-center justify-between rounded-lg bg-gray-950/60 px-3 py-1.5 text-[11px]"
+              className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded-lg bg-gray-950/60 px-3 py-1.5 text-[11px]"
             >
-              <span className="text-gray-200">{account.label}</span>
+              <span className="truncate text-gray-200">{account.label}</span>
               <span className="text-gray-500">{account.provider_id}</span>
+              <button
+                onClick={() => startEdit(account)}
+                className="px-2 text-blue-400 hover:text-blue-300"
+              >
+                {t("common.edit")}
+              </button>
               <button
                 onClick={() => remove(account.id)}
                 className="px-2 text-red-400 hover:text-red-300"

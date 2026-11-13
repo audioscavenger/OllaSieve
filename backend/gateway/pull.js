@@ -101,6 +101,30 @@ function readSource(sourcePath, accountsDb) {
         )
         .all();
 
+      // Only import LLM providers: those present in OpenCode's model catalog,
+      // plus local ollama instances (which are not in the public catalog).
+      let catalogIds = new Set();
+
+      try {
+        const catRow = db
+          .prepare("SELECT value FROM kv WHERE key = 'models-dev:v2:catalog'")
+          .get();
+
+        if (catRow && catRow.value) {
+          const parsed = JSON.parse(catRow.value);
+
+          const body =
+            typeof parsed.body === "string"
+              ? JSON.parse(parsed.body)
+              : parsed.body;
+
+          if (body && typeof body === "object")
+            catalogIds = new Set(Object.keys(body));
+        }
+      } catch (e) {
+        /* catalog unavailable; fall back to all credentials */
+      }
+
       db.close();
 
       try {
@@ -114,6 +138,13 @@ function readSource(sourcePath, accountsDb) {
 
       for (const r of rows) {
         if (!r.integration_id || seen.has(r.integration_id)) continue;
+
+        const isLlm =
+          catalogIds.size === 0 ||
+          catalogIds.has(r.integration_id) ||
+          r.integration_id.startsWith("ollama");
+
+        if (!isLlm) continue;
         seen.add(r.integration_id);
         providers.push({
           id: r.integration_id,

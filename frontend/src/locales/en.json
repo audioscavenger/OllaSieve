@@ -67,7 +67,8 @@
     "add": "Add",
     "remove": "Remove",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "edit": "Edit"
   },
   "settings": {
     "gatewayTitle": "Gateway Settings"
