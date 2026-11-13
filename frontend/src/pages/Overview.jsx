@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import * as api from "../services/api.mjs";
 import { usePoll } from "../hooks/usePoll.mjs";
 
@@ -9,6 +10,7 @@ import { usePoll } from "../hooks/usePoll.mjs";
  */
 export default function Overview() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [components, setComponents] = useState([]);
   const [error, setError] = useState(null);
 
@@ -28,7 +30,10 @@ export default function Overview() {
           <h1 className="text-xl font-semibold">{t("overview.title")}</h1>
           <p className="text-[11px] text-gray-500">{t("overview.subtitle")}</p>
         </div>
-        <button className="rounded-lg border border-gray-700 px-3 py-1.5 text-[11px] hover:bg-gray-800">
+        <button
+          onClick={() => navigate("/gateway/settings")}
+          className="rounded-lg border border-gray-700 px-3 py-1.5 text-[11px] hover:bg-gray-800"
+        >
           {t("overview.pull")}
         </button>
       </div>
