@@ -37,6 +37,23 @@ function Shell() {
     }
   });
 
+  const [fontScale, setFontScale] = useState(() => {
+    try {
+      return Number(localStorage.getItem("fontScale")) || 1;
+    } catch (_) {
+      return 1;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      document.documentElement.style.zoom = String(fontScale);
+      localStorage.setItem("fontScale", String(fontScale));
+    } catch (_) {
+      /* ignore */
+    }
+  }, [fontScale]);
+
   async function loadStatus() {
     try {
       const data = await api.getStatus();
@@ -113,6 +130,15 @@ function Shell() {
         components={components}
         autoMode={autoMode}
         sounds={sounds}
+        fontScale={fontScale}
+        onToggleFontScale={() =>
+          setFontScale((s) => {
+            const steps = [0.9, 1, 1.15, 1.3, 1.5];
+            const i = steps.indexOf(s);
+
+            return steps[(i + 1) % steps.length];
+          })
+        }
         onToggleAuto={handleToggleAuto}
         onToggleSounds={handleToggleSounds}
         onStart={handleStart}

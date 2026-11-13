@@ -15,6 +15,7 @@
   "navbar": {
     "auto": "AUTO",
     "sounds": "Sounds",
+    "textSize": "Text size",
     "surf": "OllaSurf",
     "class": "OllaClass",
     "running": "running",

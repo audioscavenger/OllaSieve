@@ -8,8 +8,10 @@ import { useTranslation } from "react-i18next";
  * @param {Array} props.components - status components.
  * @param {boolean} props.autoMode - AUTO toggle state.
  * @param {boolean} props.sounds - sounds toggle.
+ * @param {number} [props.fontScale=1] - UI font scale.
  * @param {Function} props.onToggleAuto - toggle auto.
  * @param {Function} props.onToggleSounds - toggle sounds.
+ * @param {Function} [props.onToggleFontScale] - cycle font scale.
  * @param {Function} props.onStart - start component.
  * @param {Function} props.onStop - stop component.
  * @returns {JSX.Element}
@@ -18,8 +20,10 @@ export default function Navbar({
   components = [],
   autoMode,
   sounds,
+  fontScale = 1,
   onToggleAuto,
   onToggleSounds,
+  onToggleFontScale,
   onStart,
   onStop,
 }) {
@@ -72,6 +76,12 @@ export default function Navbar({
           sounds ? t("navbar.on") : t("navbar.off"),
           sounds,
           onToggleSounds
+        )}
+        {pill(
+          t("navbar.textSize"),
+          `${Math.round(fontScale * 100)}%`,
+          fontScale !== 1,
+          onToggleFontScale
         )}
         {pill(
           t("navbar.surf"),
