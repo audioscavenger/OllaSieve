@@ -48,6 +48,8 @@ function Shell() {
   useEffect(() => {
     try {
       document.documentElement.style.zoom = String(fontScale);
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
       localStorage.setItem("fontScale", String(fontScale));
     } catch (_) {
       /* ignore */

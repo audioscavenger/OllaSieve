@@ -3,7 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
-    @apply bg-gray-900 text-white;
+    @apply h-full overflow-hidden bg-gray-900 text-white;
+  }
+  #root {
+    @apply h-full overflow-hidden;
   }
 }
