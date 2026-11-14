@@ -45,12 +45,16 @@ A provider refusal (HTTP 429 or 403) or a cap hit, surfaced as an out-of-band st
 _Avoid_: Rate limit (a breach is any refusal or cap hit, not only a 429), error (the reply did not fail; the provider declined)
 
 **Provider**:
-An upstream AI model service OllaSurf routes to (e.g. OpenCode, OpenRouter, Gemini, Ollama). Has a base URL, an API key, and one or several caps per model.
+An upstream AI model service OllaSurf routes to (e.g. OpenCode, OpenRouter, Gemini, Ollama). Has a base URL, a type (llm, websearch, or tool), a model list with capabilities and limits, and one or more accounts.
 _Avoid_: Backend, upstream, endpoint
 
 **Account**:
-One login at one provider (two Gemini logins are two accounts). Keyed by the provider's `integration_id` plus a label; carries a credential pointer, never the secret.
-_Avoid_: Credential, login (prefer Account for the row)
+One login at one provider (two Google logins are two accounts). Keyed by the provider's id plus a label; carries a Credential (API key or OAuth token) and a status. A provider can have many accounts.
+_Avoid_: Login (prefer Account for the row)
+
+**Credential**:
+The secret material for an account, stored as plaintext JSON mirroring OpenCode: `{"type":"key","key":"..."}` for an API key, or `{"type":"oauth",...}` for an OAuth token pair. Multiple credentials per provider are distinguished by label and enabled via an active flag. Never returned to a client.
+_Avoid_: Secret, token (prefer Credential for the stored value), auth_type (removed)
 
 **Sequential exhaustion**:
 Routing that uses one model until its cap is hit before switching to the next in the pool's rank. Not load-balancing. Minimizes warm-up and maximizes free-tier use.

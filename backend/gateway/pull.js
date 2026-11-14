@@ -1,12 +1,12 @@
 /*
  * backend/gateway/pull.js - Pull provider config from OpenChamber with a preview.
  *
- * Pull is read-only on the source side: it reads the OpenChamber providers file,
- * diffs it against the accounts table, and returns what would be added, changed,
- * conflicting or ignored. Applying it writes in one transaction, so a failure
- * leaves the previous state intact; Undo restores the snapshot captured first.
+ * Pull is read-only on the source side: it reads the OpenChamber/OpenCode
+ * provider definitions and credentials, diffs them against the accounts table,
+ * and returns what would be added, changed, conflicting or ignored. Applying it
+ * writes in one transaction, so a failure leaves the previous state intact;
+ * Undo restores the snapshot captured first.
  */
-
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -22,218 +22,268 @@ function stripJsonc(text) {
   let i = 0;
   const n = text.length;
   let inString = false;
-
   while (i < n) {
     const c = text[i];
-
     if (inString) {
       out += c;
-
       if (c === "\\" && i + 1 < n) {
         out += text[i + 1];
         i += 2;
         continue;
       }
-
       if (c === '"') inString = false;
       i += 1;
       continue;
     }
-
     if (c === '"') {
       inString = true;
       out += c;
       i += 1;
       continue;
     }
-
     if (c === "/" && i + 1 < n && text[i + 1] === "/") {
       while (i < n && text[i] !== "\n") i += 1;
       continue;
     }
-
     if (c === "/" && i + 1 < n && text[i + 1] === "*") {
       i += 2;
-
       while (i < n && !(text[i] === "*" && i + 1 < n && text[i + 1] === "/"))
         i += 1;
       i += 2;
       continue;
     }
-
     out += c;
     i += 1;
   }
-
-  // drop trailing commas before } or ]
   out = out.replace(/,\s*([}\]])/g, "$1");
-
   return out;
 }
 
 /**
- * Reads the provider list from a Pull source file.
+ * Loads provider definitions from opencode.jsonc and the models-dev catalog.
+ * Returns a map: providerId -> { id, name, base_url, type, models, enabled }.
+ * @returns {Map<string, object>}
+ */
+function loadProviderDefs() {
+  const defs = new Map();
+
+  // 1. models-dev catalog (235+ providers)
+  const dbPath = path.join(
+    os.homedir(),
+    ".local",
+    "share",
+    "opencode",
+    "opencode.db"
+  );
+  if (fs.existsSync(dbPath)) {
+    const tmp = path.join(os.tmpdir(), `ollasieve-defs-${Date.now()}.db`);
+    try {
+      fs.copyFileSync(dbPath, tmp);
+      const Database = require("better-sqlite3");
+      const db = new Database(tmp, { readonly: true });
+      const row = db
+        .prepare("SELECT value FROM kv WHERE key = 'models-dev:v2:catalog'")
+        .get();
+      db.close();
+      try {
+        fs.unlinkSync(tmp);
+      } catch (e) {
+        /* best effort */
+      }
+      if (row && row.value) {
+        const parsed = JSON.parse(row.value);
+        const body =
+          typeof parsed.body === "string"
+            ? JSON.parse(parsed.body)
+            : parsed.body;
+        if (body && typeof body === "object") {
+          for (const [id, spec] of Object.entries(body)) {
+            if (!spec || typeof spec !== "object") continue;
+            const api = spec.api || {};
+            defs.set(id, {
+              id,
+              name: spec.name || id,
+              base_url: api.baseURL || api.baseUrl || null,
+              type: "llm",
+              models: spec.models || null,
+              enabled: true,
+            });
+          }
+        }
+      }
+    } catch (e) {
+      try {
+        fs.unlinkSync(tmp);
+      } catch (_) {
+        /* best effort */
+      }
+    }
+  }
+
+  // 2. opencode.jsonc (custom providers override catalog)
+  const configPath = path.join(
+    os.homedir(),
+    ".config",
+    "opencode",
+    "opencode.jsonc"
+  );
+  if (fs.existsSync(configPath)) {
+    try {
+      const raw = JSON.parse(stripJsonc(fs.readFileSync(configPath, "utf8")));
+      const disabled = new Set(raw.disabled_providers || []);
+      for (const [id, spec] of Object.entries(raw.providers || {})) {
+        if (!spec || typeof spec !== "object") continue;
+        const s = spec.settings || {};
+        defs.set(id, {
+          id,
+          name: spec.name || id,
+          base_url: s.baseURL || s.baseUrl || defs.get(id)?.base_url || null,
+          type: "llm",
+          models: spec.models || defs.get(id)?.models || null,
+          enabled: !disabled.has(id),
+        });
+      }
+    } catch (e) {
+      /* ignore parse errors */
+    }
+  }
+
+  return defs;
+}
+
+/**
+ * Reads provider definitions and credentials from a Pull source.
  *
- * Supports two shapes:
- *   - OllaSieve's own: { providers: [ { id, name, auth, enabled } ] }
- *   - OpenCode's opencode.jsonc: { providers: { id: { name, settings: { baseURL }, ... } }, disabled_providers: [...] }
+ * Supports:
+ *   - OpenCode DB (path ends with .db): reads credential table + catalog defs
+ *   - opencode.jsonc: reads providers map
+ *   - OllaSieve format: { providers: [ { id, name, auth, enabled } ] }
  *
  * @param {string} sourcePath - Path of the source file.
- * @param {import("better-sqlite3").Database} [accountsDb] - Accounts DB for credential lookup.
- * @returns {{providers: Array<object>}} Normalised provider list.
+ * @returns {{providers: Array<object>, accounts: Array<object>}} Normalised data.
  */
-function readSource(sourcePath, accountsDb) {
-  // OpenCode stores its provider credentials in a SQLite DB. Read from a copy
-  // so the live, locked file is never touched.
+function readSource(sourcePath) {
+  const defs = loadProviderDefs();
+
+  // OpenCode DB: read credentials, enrich with defs
   if (sourcePath && sourcePath.toLowerCase().endsWith(".db")) {
-    if (!fs.existsSync(sourcePath)) return { providers: [] };
-
-    const tmpPath = path.join(os.tmpdir(), `ollasieve-pull-${Date.now()}.db`);
-
+    if (!fs.existsSync(sourcePath)) return { providers: [], accounts: [] };
+    const tmp = path.join(os.tmpdir(), `ollasieve-pull-${Date.now()}.db`);
     try {
-      fs.copyFileSync(sourcePath, tmpPath);
+      fs.copyFileSync(sourcePath, tmp);
       const Database = require("better-sqlite3");
-      const db = new Database(tmpPath, { readonly: true });
+      const db = new Database(tmp, { readonly: true });
 
-      const rows = db
-        .prepare(
-          "SELECT integration_id, label FROM credential WHERE active = 1"
-        )
-        .all();
-
-      // Only import LLM providers: those present in OpenCode's model catalog,
-      // plus local ollama instances (which are not in the public catalog).
-      let catalogIds = new Set();
-
-      try {
-        const catRow = db
-          .prepare("SELECT value FROM kv WHERE key = 'models-dev:v2:catalog'")
-          .get();
-
-        if (catRow && catRow.value) {
-          const parsed = JSON.parse(catRow.value);
-
-          const body =
-            typeof parsed.body === "string"
-              ? JSON.parse(parsed.body)
-              : parsed.body;
-
-          if (body && typeof body === "object")
-            catalogIds = new Set(Object.keys(body));
-        }
-      } catch (e) {
-        /* catalog unavailable; fall back to all credentials */
+      // providers: from defs, filtered to LLM (in defs or ollama prefix)
+      const providers = [];
+      for (const [id, def] of defs) {
+        if (id.startsWith("mcp_")) continue;
+        providers.push(def);
       }
 
+      // accounts: one per credential row
+      const rows = db
+        .prepare("SELECT integration_id, label, value, active FROM credential")
+        .all();
       db.close();
-
       try {
-        fs.unlinkSync(tmpPath);
+        fs.unlinkSync(tmp);
       } catch (e) {
         /* best effort */
       }
 
       const seen = new Set();
-      const providers = [];
-
+      const accounts = [];
       for (const r of rows) {
-        if (!r.integration_id || seen.has(r.integration_id)) continue;
-
+        if (!r.integration_id) continue;
+        const key = `${r.integration_id}::${r.label}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        // Only import LLM providers
+        const def = defs.get(r.integration_id);
         const isLlm =
-          catalogIds.size === 0 ||
-          catalogIds.has(r.integration_id) ||
+          defs.size === 0 ||
+          defs.has(r.integration_id) ||
           r.integration_id.startsWith("ollama");
-
         if (!isLlm) continue;
-        seen.add(r.integration_id);
-        providers.push({
-          id: r.integration_id,
-          name: r.label || r.integration_id,
-          auth: null,
-          enabled: true,
+        accounts.push({
+          provider_id: r.integration_id,
+          label: r.label || r.integration_id,
+          credential: r.value,
+          enabled: r.active === 1,
         });
       }
 
-      return { providers };
+      return { providers, accounts };
     } catch (e) {
       try {
-        fs.unlinkSync(tmpPath);
+        fs.unlinkSync(tmp);
       } catch (_) {
         /* best effort */
       }
-
-      return { providers: [] };
+      return { providers: [], accounts: [] };
     }
   }
 
-  // helper to resolve auth_type for a provider id from the credential store
-  function resolveAuth(id) {
-    if (!accountsDb) return null;
-
+  // opencode.jsonc
+  if (sourcePath && sourcePath.toLowerCase().endsWith(".jsonc")) {
     try {
-      const row = accountsDb
-        .prepare(
-          "SELECT integration_id FROM credential WHERE integration_id = ? AND active = 1 LIMIT 1"
-        )
-        .get(id);
-
-      return row ? row.integration_id : null;
+      const raw = JSON.parse(stripJsonc(fs.readFileSync(sourcePath, "utf8")));
+      const disabled = new Set(raw.disabled_providers || []);
+      const providers = [];
+      for (const [id, spec] of Object.entries(raw.providers || {})) {
+        if (!spec || typeof spec !== "object") continue;
+        const s = spec.settings || {};
+        providers.push({
+          id,
+          name: spec.name || id,
+          base_url: s.baseURL || s.baseUrl || null,
+          type: "llm",
+          models: spec.models || null,
+          enabled: !disabled.has(id),
+        });
+      }
+      return { providers, accounts: [] };
     } catch (e) {
-      return null;
+      return { providers: [], accounts: [] };
     }
   }
 
-  if (!sourcePath || !fs.existsSync(sourcePath)) {
-    return { providers: [] };
-  }
-
-  let raw;
-
+  // OllaSieve format: { providers: [...] } (legacy) or { providers: [...], accounts: [...] }.
+  if (!fs.existsSync(sourcePath)) return { providers: [], accounts: [] };
   try {
-    raw = JSON.parse(stripJsonc(fs.readFileSync(sourcePath, "utf8")));
-  } catch (e) {
-    return { providers: [] };
-  }
-
-  // OpenCode / opencode.jsonc shape: providers is an object keyed by id.
-  if (raw.providers && !Array.isArray(raw.providers)) {
-    const disabled = new Set(raw.disabled_providers || []);
-    const providers = [];
-
-    for (const [id, spec] of Object.entries(raw.providers)) {
-      if (!spec || typeof spec !== "object") continue;
-      providers.push({
-        id,
-        name: spec.name || id,
-        auth: resolveAuth(id),
-        enabled: !disabled.has(id),
-      });
+    const raw = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+    const providers = Array.isArray(raw.providers) ? raw.providers : [];
+    let accounts = Array.isArray(raw.accounts) ? raw.accounts : [];
+    // Legacy compat: generate one account per enabled provider.
+    if (accounts.length === 0 && providers.length > 0) {
+      accounts = providers.map((p) => ({
+        provider_id: p.id,
+        label: p.name || p.id,
+        credential: p.auth || null,
+        enabled: p.enabled !== false,
+      }));
     }
-
-    return { providers };
+    return { providers, accounts };
+  } catch (e) {
+    return { providers: [], accounts: [] };
   }
-
-  return { providers: Array.isArray(raw.providers) ? raw.providers : [] };
 }
 
 /**
  * Diffs the source against the accounts table.
- *
  * @param {import("better-sqlite3").Database} accountsDb - Accounts entity.
- * @param {{providers: Array<object>}} source - Pull source.
+ * @param {{providers: Array, accounts: Array}} source - Pull source.
  * @returns {{added: Array, changed: Array, conflicting: Array, ignored: Array, counts: object}}
  */
 function preview(accountsDb, source) {
   const accounts = accountsDb
-    .prepare("SELECT id, provider_id, label, auth_type FROM accounts")
+    .prepare("SELECT id, provider_id, label, credential FROM accounts")
     .all();
 
-  const byProvider = new Map();
-
-  for (const account of accounts) {
-    if (!byProvider.has(account.provider_id))
-      byProvider.set(account.provider_id, []);
-    byProvider.get(account.provider_id).push(account);
+  const byKey = new Map();
+  for (const a of accounts) {
+    byKey.set(`${a.provider_id}::${a.label}`, a);
   }
 
   const added = [];
@@ -242,53 +292,40 @@ function preview(accountsDb, source) {
   const ignored = [];
   const seen = new Set();
 
-  for (const provider of source.providers || []) {
-    const id = provider && provider.id;
-
+  for (const acct of source.accounts || []) {
+    const id = acct.provider_id;
     if (!id) {
       ignored.push({ provider: null, reason: "missing id" });
       continue;
     }
-
-    if (seen.has(id)) {
+    const key = `${id}::${acct.label}`;
+    if (seen.has(key)) {
       conflicting.push({ provider: id, reason: "duplicate in source" });
       continue;
     }
+    seen.add(key);
 
-    seen.add(id);
-
-    if (provider.enabled === false) {
+    if (acct.enabled === false) {
       ignored.push({ provider: id, reason: "disabled" });
       continue;
     }
 
-    const existing = byProvider.get(id) || [];
-    const label = provider.name || id;
-
-    if (existing.length === 0) {
-      added.push({ provider_id: id, label, auth_type: provider.auth || null });
-      continue;
-    }
-
-    const match = existing[0];
-
-    if (
-      match.label !== label ||
-      (match.auth_type || null) !== (provider.auth || null)
-    ) {
-      changed.push({
-        id: match.id,
+    const existing = byKey.get(key);
+    if (!existing) {
+      added.push({
         provider_id: id,
-        from: { label: match.label, auth_type: match.auth_type },
-        to: { label, auth_type: provider.auth || null },
+        label: acct.label,
+        credential: acct.credential || null,
       });
       continue;
     }
 
-    if (existing.length > 1) {
-      conflicting.push({
-        provider: id,
-        reason: "multiple accounts share this provider",
+    if ((existing.credential || null) !== (acct.credential || null)) {
+      changed.push({
+        id: existing.id,
+        provider_id: id,
+        from: { label: existing.label, credential: existing.credential },
+        to: { label: acct.label, credential: acct.credential },
       });
     }
   }
@@ -317,12 +354,12 @@ function apply(accountsDb, plan) {
   const now = new Date().toISOString();
 
   const insert = accountsDb.prepare(
-    `INSERT INTO accounts (id, provider_id, label, auth_type, status, created_at, updated_at)
+    `INSERT INTO accounts (id, provider_id, label, credential, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, 'unknown', ?, ?)`
   );
 
   const update = accountsDb.prepare(
-    "UPDATE accounts SET label = ?, auth_type = ?, updated_at = ? WHERE id = ?"
+    "UPDATE accounts SET credential = ?, updated_at = ? WHERE id = ?"
   );
 
   const run = accountsDb.transaction(() => {
@@ -331,14 +368,14 @@ function apply(accountsDb, plan) {
         crypto.randomUUID(),
         row.provider_id,
         row.label,
-        row.auth_type,
+        row.credential || null,
         now,
         now
       );
     }
 
     for (const row of plan.changed || []) {
-      update.run(row.to.label, row.to.auth_type, now, row.id);
+      update.run(row.to.credential, now, row.id);
     }
   });
 

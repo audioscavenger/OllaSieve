@@ -30,7 +30,7 @@ const path = require("path");
  */
 const ENTITY_VERSIONS = {
   settings: 2,
-  accounts: 1,
+  accounts: 2,
   usage: 2,
   catalog: 1,
 };
@@ -88,12 +88,21 @@ const ENTITY_SCHEMAS = {
   `,
   accounts: `
     CREATE TABLE IF NOT EXISTS meta (entity TEXT PRIMARY KEY, version INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS providers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      base_url TEXT,
+      type TEXT NOT NULL DEFAULT 'llm',
+      models TEXT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
     CREATE TABLE IF NOT EXISTS accounts (
       id TEXT PRIMARY KEY,
       provider_id TEXT NOT NULL,
       label TEXT NOT NULL,
-      auth_type TEXT,
-      credential_ref TEXT,
+      credential TEXT,
       status TEXT NOT NULL DEFAULT 'unknown',
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
@@ -282,10 +291,72 @@ function dropPoolsNameUnique(db) {
  * @param {number} _to - Target version.
  * @returns {void}
  */
+/**
+ * Migrates the accounts entity to the v2 schema: splits provider definitions
+ * into a providers table and stores credentials on accounts. Rebuilds the
+ * accounts table when an older schema (auth_type / credential_ref) is present,
+ * preserving rows.
+ *
+ * @param {import("better-sqlite3").Database} db - Accounts database.
+ * @returns {void}
+ */
+function migrateAccountsSchema(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS providers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      base_url TEXT,
+      type TEXT NOT NULL DEFAULT 'llm',
+      models TEXT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
+  `);
+
+  const columns = db.prepare("PRAGMA table_info(accounts)").all();
+  const hasOldColumns =
+    columns.some((c) => c.name === "auth_type") ||
+    columns.some((c) => c.name === "credential_ref");
+  const hasCredential = columns.some((c) => c.name === "credential");
+
+  if (columns.length > 0 && (hasOldColumns || !hasCredential)) {
+    db.exec(`
+      BEGIN;
+      CREATE TABLE accounts_new (
+        id TEXT PRIMARY KEY,
+        provider_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        credential TEXT,
+        status TEXT NOT NULL DEFAULT 'unknown',
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+      );
+      INSERT INTO accounts_new (id, provider_id, label, credential, status, created_at, updated_at)
+        SELECT id, provider_id, label, NULL, status, created_at, updated_at FROM accounts;
+      DROP TABLE accounts;
+      ALTER TABLE accounts_new RENAME TO accounts;
+      COMMIT;
+    `);
+  }
+
+  // Seed a provider row for every distinct provider_id already in accounts.
+  const providers = db
+    .prepare("SELECT DISTINCT provider_id FROM accounts")
+    .all();
+  const insert = db.prepare(
+    "INSERT OR IGNORE INTO providers (id, name, base_url, type, models, enabled) VALUES (?, ?, NULL, 'llm', NULL, 1)"
+  );
+  for (const p of providers) {
+    insert.run(p.provider_id, p.provider_id);
+  }
+}
+
 function runMigrations(db, entity, _from, _to) {
   ensureAddedColumns(db, entity);
 
   if (entity === "settings") dropPoolsNameUnique(db);
+  if (entity === "accounts") migrateAccountsSchema(db);
 }
 
 /**

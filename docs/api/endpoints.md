@@ -35,6 +35,8 @@ This file is the single canonical list of OllaSieve API endpoints. Every route m
 | PUT    | `/api/accounts/:id`                           | Gateway        | `backend/gateway/app.js` | `putGatewayAccount`            |
 | DELETE | `/api/accounts/:id`                           | Gateway        | `backend/gateway/app.js` | `deleteGatewayAccount`         |
 | POST   | `/api/accounts/:providerId/resolveCredential` | Gateway        | `backend/gateway/app.js` | `postGatewayResolveCredential` |
+| GET    | `/api/providers`                              | Gateway        | `backend/gateway/app.js` | `getGatewayProviders`           |
+| GET    | `/api/providers/:id`                          | Gateway        | `backend/gateway/app.js` | `getGatewayProvider`            |
 | GET    | `/api/pools`                                  | Gateway        | `backend/gateway/app.js` | `getGatewayPools`              |
 | POST   | `/api/pools`                                  | Gateway        | `backend/gateway/app.js` | `postGatewayPool`              |
 | PUT    | `/api/pools/:id`                              | Gateway        | `backend/gateway/app.js` | `putGatewayPool`               |

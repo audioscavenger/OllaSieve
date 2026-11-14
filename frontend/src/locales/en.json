@@ -77,7 +77,8 @@
     "title": "Accounts",
     "providerId": "provider id",
     "label": "label",
-    "authType": "auth type"
+    "credential": "credential (API key)",
+    "baseUrl": "base URL"
   },
   "pull": {
     "title": "Pull and undo",
