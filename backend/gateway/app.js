@@ -822,6 +822,41 @@ function createGatewayApp(config, options = {}) {
 
   /**
    * @openapi
+   * /api/providers:
+   *   get:
+   *     operationId: getGatewayProviders
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/providers", (req, res) => {
+    const providers = accountsDb
+      .prepare("SELECT * FROM providers ORDER BY id")
+      .all();
+    res.json({ providers });
+  });
+
+  /**
+   * @openapi
+   * /api/providers/{id}:
+   *   get:
+   *     operationId: getGatewayProvider
+   *     responses:
+   *       '200':
+   *         description: OK
+   */
+  app.get("/api/providers/:id", (req, res) => {
+    const provider = accountsDb
+      .prepare("SELECT * FROM providers WHERE id = ?")
+      .get(req.params.id);
+    if (!provider) {
+      return res.status(404).json({ error: "Provider not found" });
+    }
+    res.json(provider);
+  });
+
+  /**
+   * @openapi
    * /api/accounts/{providerId}/resolveCredential:
    *   post:
    *     operationId: postGatewayResolveCredential
@@ -869,7 +904,7 @@ function createGatewayApp(config, options = {}) {
    *         description: OK
    */
   app.get("/api/pull/preview", (req, res) => {
-    const source = pull.readSource(pullSourcePath, accountsDb);
+    const source = pull.readSource(pullSourcePath);
     res.json(pull.preview(accountsDb, source));
   });
 
@@ -883,8 +918,32 @@ function createGatewayApp(config, options = {}) {
    *         description: OK
    */
   app.post("/api/pull", (req, res) => {
-    const source = pull.readSource(pullSourcePath, accountsDb);
+    const source = pull.readSource(pullSourcePath);
     const plan = pull.preview(accountsDb, source);
+
+    // Upsert provider definitions so accounts can reference them.
+    const upsertProvider = accountsDb.prepare(
+      `INSERT INTO providers (id, name, base_url, type, models, enabled, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f', 'now'))
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         base_url = excluded.base_url,
+         type = excluded.type,
+         models = excluded.models,
+         enabled = excluded.enabled,
+         updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now')`
+    );
+    for (const p of source.providers || []) {
+      upsertProvider.run(
+        p.id,
+        p.name || p.id,
+        p.base_url || null,
+        p.type || "llm",
+        p.models ? JSON.stringify(p.models) : null,
+        p.enabled === false ? 0 : 1
+      );
+    }
+
     // Capture the pre-pull rows so Undo can restore them.
     const captured = captureTable(accountsDb, "accounts", "accounts");
 

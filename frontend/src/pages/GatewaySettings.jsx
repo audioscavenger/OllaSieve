@@ -45,18 +45,25 @@ export default function GatewaySettings() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function add() {
     try {
       if (editingId) {
-        await api.updateAccount(editingId, form);
+        const payload = { label: form.label };
+        if (form.credential) payload.credential = form.credential;
+        await api.updateAccount(editingId, payload);
         setEditingId(null);
       } else {
-        await api.createAccount(form);
+        await api.createAccount({
+          provider_id: form.provider_id,
+          label: form.label,
+          credential: form.credential || null,
+        });
       }
 
-      setForm({ provider_id: "", label: "", auth_type: "" });
+      setForm({ provider_id: "", label: "", credential: "" });
       await load();
     } catch (e) {
       setMsg(e && e.error ? e.error : t("errors.generic"));
@@ -68,13 +75,14 @@ export default function GatewaySettings() {
     setForm({
       provider_id: account.provider_id || "",
       label: account.label || "",
-      auth_type: account.auth_type || "",
+      credential: "",
+      base_url: account.base_url || "",
     });
   }
 
   function cancelEdit() {
     setEditingId(null);
-    setForm({ provider_id: "", label: "", auth_type: "" });
+    setForm({ provider_id: "", label: "", credential: "" });
   }
 
   async function remove(id) {
@@ -167,11 +175,13 @@ export default function GatewaySettings() {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-gray-400">{t("accounts.authType")}</span>
+            <span className="text-gray-400">{t("accounts.credential")}</span>
             <input
+              type="password"
               className="rounded bg-gray-950/60 px-2 py-1"
-              value={form.auth_type}
-              onChange={(e) => setForm({ ...form, auth_type: e.target.value })}
+              placeholder="sk-..."
+              value={form.credential || ""}
+              onChange={(e) => setForm({ ...form, credential: e.target.value })}
             />
           </label>
         </div>
@@ -195,10 +205,16 @@ export default function GatewaySettings() {
           {accounts.map((account) => (
             <div
               key={account.id}
-              className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded-lg bg-gray-950/60 px-3 py-1.5 text-[11px]"
+              className="grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-lg bg-gray-950/60 px-3 py-1.5 text-[11px]"
             >
-              <span className="truncate text-gray-200">{account.label}</span>
-              <span className="text-gray-500">{account.provider_id}</span>
+              <div className="min-w-0">
+                <div className="truncate text-gray-200">{account.label}</div>
+                <div className="truncate text-[10px] text-gray-500">
+                  {account.provider_id}
+                  {account.base_url ? ` · ${account.base_url}` : ""}
+                  {account.provider_type ? ` · ${account.provider_type}` : ""}
+                </div>
+              </div>
               <button
                 onClick={() => startEdit(account)}
                 className="px-2 text-blue-400 hover:text-blue-300"
