@@ -83,7 +83,8 @@ function createAccount(db, input) {
     account.updated_at
   );
 
-  return account;
+  const { credential: _c, ...publicAccount } = account;
+  return publicAccount;
 }
 
 /**

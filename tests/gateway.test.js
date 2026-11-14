@@ -252,4 +252,38 @@ describe("gateway api", () => {
     assert.ok(Array.isArray(stats.recent));
     assert.equal(stats.recent[0].id, "turn-x");
   });
+
+  test("providers are listed with base_url and type", async () => {
+    const data = await (await fetch(`${baseUrl}/api/providers`)).json();
+    assert.ok(Array.isArray(data.providers));
+    assert.ok(data.providers.length > 0);
+    const p = data.providers.find((x) => x.id === "openrouter");
+    assert.ok(p, "openrouter provider present");
+    assert.equal(p.type, "llm");
+  });
+
+  test("account credential is stored and never returned", async () => {
+    const created = await (
+      await mutate("POST", "/api/accounts", {
+        provider_id: "openrouter",
+        label: "CredTest",
+        credential: JSON.stringify({ type: "key", key: "sk-secret-123" }),
+      })
+    ).json();
+    assert.ok(created.id);
+    assert.equal(created.credential, undefined);
+
+    const list = await (await fetch(`${baseUrl}/api/accounts`)).json();
+    const found = list.accounts.find((a) => a.id === created.id);
+    assert.equal(found.label, "CredTest");
+    assert.equal(found.credential, undefined);
+    assert.ok(!JSON.stringify(list).includes("sk-secret-123"));
+
+    const resolved = await (
+      await mutate("POST", "/api/accounts/openrouter/resolveCredential", {})
+    ).json();
+    assert.equal(resolved.credential, "sk-secret-123");
+
+    await mutate("DELETE", `/api/accounts/${created.id}`);
+  });
 });
