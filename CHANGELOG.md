@@ -48,6 +48,7 @@
 
 ## Released
 
+* [x] 0.4.0 - Gateway provider/account parity prep: font-size toggle in navbar, pull reads from OpenCode credential store (12 providers), account edit/remove, labeled form fields, Overview Pull button wired, no outer scrollbar when zoomed. Research: OpenChamber provider files + wayfinder 88/89/90. Spec #96 published. Wayfinder map #87 complete.
 * [x] 0.3.0 - Ticket #44: Directory split - moved all server code from `src/` to `backend/`, created `frontend/` for React, updated entry point, package.json scripts, lint glob, tests, and docs. Green, no behaviour change. All 60 tests pass (1 environmental tev1 health check failure).
 * [x] 0.3.0 - Ticket #45: Gateway skeleton - in-process Gateway app on :9091, settings.db opener, generated token persisted, Origin check on mutations, /api/health, snapshot store for undo. All 60 tests pass.
 * [x] 0.3.0 - Ticket #46: Adapter failure shape - RealAdapter.call returns { status, headers, body } on non-2xx instead of throwing; headers exposed on response; MockAdapter aligned. All tests pass.
