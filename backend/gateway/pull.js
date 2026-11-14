@@ -208,6 +208,7 @@ function readSource(sourcePath) {
         if (!isLlm) continue;
         accounts.push({
           provider_id: r.integration_id,
+          integration_id: r.integration_id,
           label: r.label || r.integration_id,
           credential: r.value,
           enabled: r.active === 1,
@@ -314,6 +315,7 @@ function preview(accountsDb, source) {
     if (!existing) {
       added.push({
         provider_id: id,
+        integration_id: acct.integration_id || id,
         label: acct.label,
         credential: acct.credential || null,
       });
@@ -354,12 +356,8 @@ function apply(accountsDb, plan) {
   const now = new Date().toISOString();
 
   const insert = accountsDb.prepare(
-    `INSERT INTO accounts (id, provider_id, label, credential, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'unknown', ?, ?)`
-  );
-
-  const update = accountsDb.prepare(
-    "UPDATE accounts SET credential = ?, updated_at = ? WHERE id = ?"
+    `INSERT INTO accounts (id, provider_id, integration_id, label, credential, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'unknown', ?, ?)`
   );
 
   const run = accountsDb.transaction(() => {
@@ -367,16 +365,15 @@ function apply(accountsDb, plan) {
       insert.run(
         crypto.randomUUID(),
         row.provider_id,
+        row.integration_id || row.provider_id,
         row.label,
         row.credential || null,
         now,
         now
       );
     }
-
-    for (const row of plan.changed || []) {
-      update.run(row.to.credential, now, row.id);
-    }
+    // Re-pull never overwrites an existing account's credential or label;
+    // user edits are preserved. "changed" entries are informational only.
   });
 
   run();

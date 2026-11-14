@@ -53,6 +53,9 @@ const ENTITY_ADDED_COLUMNS = {
       definition: "INTEGER DEFAULT 0",
     },
   ],
+  accounts: [
+    { table: "accounts", column: "integration_id", definition: "TEXT" },
+  ],
 };
 
 /**
@@ -101,6 +104,7 @@ const ENTITY_SCHEMAS = {
     CREATE TABLE IF NOT EXISTS accounts (
       id TEXT PRIMARY KEY,
       provider_id TEXT NOT NULL,
+      integration_id TEXT,
       label TEXT NOT NULL,
       credential TEXT,
       status TEXT NOT NULL DEFAULT 'unknown',
@@ -192,6 +196,7 @@ function openEntity(entity, dbPath) {
   const db = new Database(dbPath);
   db.pragma("journal_mode = WAL");
   db.pragma("busy_timeout = 5000");
+  db.pragma("foreign_keys = ON");
   db.exec(ENTITY_SCHEMAS[entity]);
   ensureAddedColumns(db, entity);
 
@@ -326,14 +331,15 @@ function migrateAccountsSchema(db) {
       CREATE TABLE accounts_new (
         id TEXT PRIMARY KEY,
         provider_id TEXT NOT NULL,
+        integration_id TEXT,
         label TEXT NOT NULL,
         credential TEXT,
         status TEXT NOT NULL DEFAULT 'unknown',
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
       );
-      INSERT INTO accounts_new (id, provider_id, label, credential, status, created_at, updated_at)
-        SELECT id, provider_id, label, NULL, status, created_at, updated_at FROM accounts;
+      INSERT INTO accounts_new (id, provider_id, integration_id, label, credential, status, created_at, updated_at)
+        SELECT id, provider_id, provider_id, NULL, status, created_at, updated_at FROM accounts;
       DROP TABLE accounts;
       ALTER TABLE accounts_new RENAME TO accounts;
       COMMIT;

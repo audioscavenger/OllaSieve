@@ -10,7 +10,7 @@ const crypto = require("crypto");
 
 /** Columns safe to return to a client; credential_ref never leaves the process. */
 const PUBLIC_COLUMNS =
-  "id, provider_id, label, credential, status, created_at, updated_at";
+  "id, provider_id, integration_id, label, status, created_at, updated_at";
 
 /**
  * Creates a new account.
@@ -18,29 +18,64 @@ const PUBLIC_COLUMNS =
  * @param {object} input - { provider_id, label, credential }.
  * @returns {object} Created account (no secret).
  */
+/**
+ * Validates a credential value: must be null or a JSON string with a
+ * "type" field ("key" or "oauth") and the corresponding secret field.
+ * @param {string|null} credential - Credential value.
+ * @returns {void}
+ * @throws {Error} When the value is malformed.
+ */
+function validateCredential(credential) {
+  if (credential === null || credential === undefined) return;
+  let parsed;
+  try {
+    parsed = JSON.parse(credential);
+  } catch (e) {
+    throw new Error("credential must be valid JSON");
+  }
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("credential must be a JSON object");
+  }
+  if (parsed.type !== "key" && parsed.type !== "oauth") {
+    throw new Error("credential type must be 'key' or 'oauth'");
+  }
+  if (parsed.type === "key" && typeof parsed.key !== "string") {
+    throw new Error("key credential requires a string 'key' field");
+  }
+  if (parsed.type === "oauth" && typeof parsed.access !== "string") {
+    throw new Error("oauth credential requires a string 'access' field");
+  }
+}
+
 function createAccount(db, input) {
-  const { provider_id, label, credential } = input || {};
+  const { provider_id, label, credential, integration_id } = input || {};
 
   if (!provider_id || !label) {
     throw new Error("provider_id and label are required");
   }
 
+  const credValue =
+    credential === undefined || credential === "" ? null : credential;
+  validateCredential(credValue);
+
   const account = {
     id: crypto.randomUUID(),
     provider_id,
+    integration_id: integration_id || provider_id,
     label,
-    credential: credential || null,
+    credential: credValue,
     status: "unknown",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
 
   db.prepare(
-    `INSERT INTO accounts (id, provider_id, label, credential, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO accounts (id, provider_id, integration_id, label, credential, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     account.id,
     account.provider_id,
+    account.integration_id,
     account.label,
     account.credential,
     account.status,
@@ -61,7 +96,7 @@ function getAccount(db, id) {
   return (
     db
       .prepare(
-        `SELECT a.id, a.provider_id, a.label, a.status, a.created_at, a.updated_at,
+        `SELECT a.id, a.provider_id, a.integration_id, a.label, a.status, a.created_at, a.updated_at,
                 p.name AS provider_name, p.base_url, p.type AS provider_type, p.models, p.enabled
          FROM accounts a LEFT JOIN providers p ON p.id = a.provider_id
          WHERE a.id = ?`
@@ -78,7 +113,7 @@ function getAccount(db, id) {
 function listAccounts(db) {
   return db
     .prepare(
-      `SELECT a.id, a.provider_id, a.label, a.status, a.created_at, a.updated_at,
+      `SELECT a.id, a.provider_id, a.integration_id, a.label, a.status, a.created_at, a.updated_at,
               p.name AS provider_name, p.base_url, p.type AS provider_type
        FROM accounts a LEFT JOIN providers p ON p.id = a.provider_id
        ORDER BY a.created_at DESC`
@@ -99,6 +134,13 @@ function updateAccount(db, id, updates) {
   const fields = Object.keys(updates || {}).filter(
     (key) => allowed.includes(key) && updates[key] !== undefined
   );
+
+  if (fields.includes("credential")) {
+    const v =
+      updates.credential === "" ? null : updates.credential;
+    validateCredential(v);
+    updates.credential = v;
+  }
 
   if (fields.length === 0) {
     throw new Error("No fields to update");
@@ -137,9 +179,9 @@ function resolveCredential(db, providerId) {
   // Stored credential (plaintext JSON {type,key}) takes precedence.
   const stored = db
     .prepare(
-      "SELECT credential FROM accounts WHERE provider_id = ? AND credential IS NOT NULL LIMIT 1"
+      "SELECT credential FROM accounts WHERE (integration_id = ? OR provider_id = ?) AND credential IS NOT NULL LIMIT 1"
     )
-    .get(providerId);
+    .get(providerId, providerId);
 
   if (stored && stored.credential) {
     try {
