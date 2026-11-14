@@ -1,3 +1,17 @@
+# Changelog
+
+## Bugs
+
+- `npm install` fails on Node 24: better-sqlite3 ^11.0.0 has no Node 24 prebuilt binary (v11 predates it), and the node-gyp fallback needs Python (absent here). Bumped to ^12.11.1, which ships a Node 24 win32-x64 prebuild; no code changes, suite green, `npm audit` clean. Recorded as ADR 0003.
+- npm 11 gates third-party install-script execution behind an approval list, so better-sqlite3's build could be silently skipped. The approval is now committed in `package.json` (`allowScripts`), and README documents `npm install-scripts approve better-sqlite3` as the recovery step if it is ever lost.
+
+## Ideas
+
+* Malformed XML tool-call stall from OpenRouter `openrouter/free` pool: dynamically routed free models emit raw XML-like tool syntax (e.g. `<dots_function_call> <invoke name="read"> ...`) instead of structured JSON, so the agent loop stalls forever waiting for valid output. Workaround: pin a specific free model known to support tool calling natively (e.g. `cohere/north-mini-code:free` or `poolside/laguna-s-2.1:free`), or run a proxy/rescue filter that converts malformed XML back into JSON function calls. Recovering from malformed XML crashes is a core offer of OllaSurf.
+* A funny-looking, large button on the top left or right of the Gateway page to enable AI sounds. Pair a set of sound files in a folder, played during what the agent is doing: shovel, dirt moving, hammer, drill, saw, scribble sounds for thinking; trash diving, dirt and gravel moving, digging for research; fart and burp noises when thinking outputs some stuff; poop dumps in water when research outputs some stuff; painful expressions like hammering your finger when thinking outputs "oops I accidently removed such and such"; large and wet poop dump sounds or vomit when thinking is over and agent outputs a result. Start with keyword detection instead of tev1 style, using keywords I have seen so far: thinking, is plotting something, is spinning wheels, is scratching his head, etc.
+* I just realized using an auto model from ollasurf will inevitably lose all providers statistics that openchamber collects for opencode zen, openrouter etc. We need to think this through and either accept the loss, or find an easy way to get them updated somehow.
+* Replace tev1 by an in-house classifier: how hard is it to guess what work a prompt entails without a model, just by keyword smart detection? Problem statement (not definitive): tev1:0.8b on CPU takes more than 4s and times out the classifier call, while tev1:4b - the useful model - can only run on GPU. tev1 also lacks context on what is asked: "continue where you left off" (sent when the agent stalls) is hard to classify; "fix this function in whatever script" seems simple until the agent discovers it affects a dozen scripts' structure, where tev1 would probably say "trivial". Leads to the question: is tev1 and classifiers just a dream? Possible axes of solutions (not definitive): keyword smart detection to estimate prompt scope without a model; an in-house keyword classifier as fast path; hybrid in-house classifier with model fallback; full replacement of tev1 by an in-house classifier.
+
 ## Unreleased
 
 ## Released
