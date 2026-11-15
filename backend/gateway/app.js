@@ -871,20 +871,13 @@ function createGatewayApp(config, options = {}) {
   });
 
   /** Pull source path: config override, else OpenCode's provider config, else the repo export. */
-  const opencodeDbPath = path.join(
-    os.homedir(),
-    ".local",
-    "share",
-    "opencode",
-    "opencode.db"
-  );
+  const opencodeDbPath =
+    (config.opencode && config.opencode.dbPath) ||
+    path.join(os.homedir(), ".local", "share", "opencode", "opencode.db");
 
-  const opencodeConfigPath = path.join(
-    os.homedir(),
-    ".config",
-    "opencode",
-    "opencode.jsonc"
-  );
+  const opencodeConfigPath =
+    (config.opencode && config.opencode.configPath) ||
+    path.join(os.homedir(), ".config", "opencode", "opencode.jsonc");
 
   const pullSourcePath =
     (config.pull && config.pull.sourcePath) ||

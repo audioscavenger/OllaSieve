@@ -18,6 +18,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 
 /**
  * Default configuration. A user's ollasieve.config.json is deep-merged into
@@ -48,6 +49,12 @@ const DEFAULT_CONFIG = {
     // 0 means auto-detect (process.stdout.columns, fallback 80).
     // Positive value fixes the log truncation width in columns.
     width: 0,
+  },
+  opencode: {
+    // Path to the OpenCode SQLite database (locked while OpenCode runs; copied before read).
+    dbPath: path.join(os.homedir(), ".local", "share", "opencode", "opencode.db"),
+    // Path to the OpenCode JSONC config (provider definitions).
+    configPath: path.join(os.homedir(), ".config", "opencode", "opencode.jsonc"),
   },
   class: {
     enabled: true,

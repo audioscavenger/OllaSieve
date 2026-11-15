@@ -11,53 +11,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
-
-/**
- * Strips JSONC comments and trailing commas so opencode.jsonc can be parsed.
- * @param {string} text - Raw file contents.
- * @returns {string} Cleaned JSON text.
- */
-function stripJsonc(text) {
-  let out = "";
-  let i = 0;
-  const n = text.length;
-  let inString = false;
-  while (i < n) {
-    const c = text[i];
-    if (inString) {
-      out += c;
-      if (c === "\\" && i + 1 < n) {
-        out += text[i + 1];
-        i += 2;
-        continue;
-      }
-      if (c === '"') inString = false;
-      i += 1;
-      continue;
-    }
-    if (c === '"') {
-      inString = true;
-      out += c;
-      i += 1;
-      continue;
-    }
-    if (c === "/" && i + 1 < n && text[i + 1] === "/") {
-      while (i < n && text[i] !== "\n") i += 1;
-      continue;
-    }
-    if (c === "/" && i + 1 < n && text[i + 1] === "*") {
-      i += 2;
-      while (i < n && !(text[i] === "*" && i + 1 < n && text[i + 1] === "/"))
-        i += 1;
-      i += 2;
-      continue;
-    }
-    out += c;
-    i += 1;
-  }
-  out = out.replace(/,\s*([}\]])/g, "$1");
-  return out;
-}
+const { readFromLockedDb } = require("../common/db-pull");
+const { parseJsonc } = require("../common/jsonc");
 
 /**
  * Loads provider definitions from opencode.jsonc and the models-dev catalog.
@@ -76,21 +31,11 @@ function loadProviderDefs() {
     "opencode.db"
   );
   if (fs.existsSync(dbPath)) {
-    const tmp = path.join(os.tmpdir(), `ollasieve-defs-${Date.now()}.db`);
-    try {
-      fs.copyFileSync(dbPath, tmp);
-      const Database = require("better-sqlite3");
-      const db = new Database(tmp, { readonly: true });
-      const row = db
-        .prepare("SELECT value FROM kv WHERE key = 'models-dev:v2:catalog'")
-        .get();
-      db.close();
+    const row = readFromLockedDb(dbPath, (db) =>
+      db.prepare("SELECT value FROM kv WHERE key = 'models-dev:v2:catalog'").get()
+    );
+    if (row && row.value) {
       try {
-        fs.unlinkSync(tmp);
-      } catch (e) {
-        /* best effort */
-      }
-      if (row && row.value) {
         const parsed = JSON.parse(row.value);
         const body =
           typeof parsed.body === "string"
@@ -110,12 +55,8 @@ function loadProviderDefs() {
             });
           }
         }
-      }
-    } catch (e) {
-      try {
-        fs.unlinkSync(tmp);
-      } catch (_) {
-        /* best effort */
+      } catch (e) {
+        /* ignore parse errors */
       }
     }
   }
@@ -129,7 +70,7 @@ function loadProviderDefs() {
   );
   if (fs.existsSync(configPath)) {
     try {
-      const raw = JSON.parse(stripJsonc(fs.readFileSync(configPath, "utf8")));
+      const raw = parseJsonc(fs.readFileSync(configPath, "utf8"));
       const disabled = new Set(raw.disabled_providers || []);
       for (const [id, spec] of Object.entries(raw.providers || {})) {
         if (!spec || typeof spec !== "object") continue;
@@ -229,7 +170,7 @@ function readSource(sourcePath) {
   // opencode.jsonc
   if (sourcePath && sourcePath.toLowerCase().endsWith(".jsonc")) {
     try {
-      const raw = JSON.parse(stripJsonc(fs.readFileSync(sourcePath, "utf8")));
+      const raw = parseJsonc(fs.readFileSync(sourcePath, "utf8"));
       const disabled = new Set(raw.disabled_providers || []);
       const providers = [];
       for (const [id, spec] of Object.entries(raw.providers || {})) {
